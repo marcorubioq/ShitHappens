@@ -1,0 +1,10 @@
+{
+  "name": "@sh/server",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@sh/shared": "0.0.1",
+    "@sh/simulation": "0.0.1"
+  }
+}

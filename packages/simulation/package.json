@@ -1,0 +1,11 @@
+{
+  "name": "@sh/simulation",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@sh/shared": "0.0.1",
+    "@dimforge/rapier3d-compat": "0.21.0"
+  }
+}

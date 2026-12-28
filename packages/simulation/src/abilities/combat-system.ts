@@ -1,0 +1,459 @@
+import {
+  DEFAULT_COMBAT,
+  NO_ABILITIES,
+  validateCombat,
+  validateInput,
+} from '@sh/shared';
+import type {
+  Ability,
+  CombatConfig,
+  CombatEvent,
+  CombatSnapshot,
+  CombatStateSnapshot,
+  PlayerInput,
+  StreamSnapshot,
+  TrapSnapshot,
+  Vector3,
+} from '@sh/shared';
+import type { CharacterSimulation } from '../characters/character-simulation';
+import { rotate } from '../characters/math';
+import { CombatGeometry } from './combat-geometry';
+
+export interface CombatActor {
+  id: string;
+  character: CharacterSimulation;
+  respawning: boolean;
+}
+interface State extends CombatStateSnapshot {
+  lastSeq: number;
+}
+function state(): State {
+  return {
+    cooldowns: { pee: 0, vomit: 0, trap: 0, dash: 0 },
+    channeling: false,
+    channelRemaining: 0,
+    windup: null,
+    stunRemaining: 0,
+    immunityRemaining: 0,
+    airDashUsed: false,
+    lastSeq: -1,
+  };
+}
+export class CombatSystem {
+  readonly config: Readonly<CombatConfig>;
+  private readonly states = new Map<string, State>();
+  private readonly uses: Record<string, Record<Ability, number>> = {};
+  private traps: TrapSnapshot[] = [];
+  private streams: StreamSnapshot[] = [];
+  private events: CombatEvent[] = [];
+  private nextId = 0;
+  constructor(
+    private readonly geometry: CombatGeometry,
+    config: Partial<CombatConfig> = {},
+    private readonly onHit: (
+      victim: string,
+      attacker: string,
+    ) => void = () => {},
+  ) {
+    this.config = Object.freeze({ ...DEFAULT_COMBAT, ...config });
+    validateCombat(this.config);
+  }
+  private get(id: string): State {
+    let s = this.states.get(id);
+    if (!s) {
+      s = state();
+      this.states.set(id, s);
+    }
+    return s;
+  }
+  control(id: string): { stunned: boolean; movementScale: number } {
+    const s = this.get(id);
+    return {
+      stunned: s.stunRemaining > 0,
+      movementScale: s.channeling ? this.config.peeMobility : 1,
+    };
+  }
+  private stopChannel(s: State): void {
+    if (s.channeling) s.cooldowns.pee = this.config.peeCooldown;
+    s.channeling = false;
+    s.channelRemaining = 0;
+  }
+  private use(id: string, ability: Ability): void {
+    this.uses[id] ??= { pee: 0, vomit: 0, trap: 0, dash: 0 };
+    this.uses[id][ability]++;
+  }
+  step(
+    dt: number,
+    actors: readonly CombatActor[],
+    commands: ReadonlyMap<string, PlayerInput | undefined>,
+  ): void {
+    this.streams = [];
+    this.events = this.events
+      .map((event) => ({ ...event, remaining: event.remaining - dt }))
+      .filter((event) => event.remaining > 0);
+    for (const actor of actors) {
+      const s = this.get(actor.id);
+      const body = actor.character.snapshot();
+      for (const ability of Object.keys(s.cooldowns) as Ability[])
+        s.cooldowns[ability] = Math.max(0, s.cooldowns[ability] - dt);
+      s.stunRemaining = Math.max(0, s.stunRemaining - dt);
+      s.immunityRemaining = Math.max(0, s.immunityRemaining - dt);
+      if (body.grounded) s.airDashUsed = false;
+      let input = commands.get(actor.id);
+      if (input) {
+        validateInput(input);
+        if (input.seq <= s.lastSeq) input = undefined;
+        else s.lastSeq = input.seq;
+      }
+      const request = input?.abilities ?? NO_ABILITIES;
+      let acted = false;
+      const eligible =
+        !actor.respawning &&
+        !['downed', 'recovering', 'fallen', 'hanging'].includes(body.state) &&
+        s.stunRemaining === 0;
+      if (!eligible) {
+        this.stopChannel(s);
+        s.windup = null;
+        continue;
+      }
+      if (s.windup) {
+        s.windup.remaining -= dt;
+        if (s.windup.remaining <= 0) {
+          const ability = s.windup.ability;
+          s.windup = null;
+          if (ability === 'vomit') this.vomit(actor, actors);
+          else this.plant(actor);
+        }
+      }
+      if (!s.windup && request.vomitPressed && s.cooldowns.vomit === 0) {
+        acted = true;
+        this.stopChannel(s);
+        s.windup = { ability: 'vomit', remaining: this.config.vomitWindup };
+        s.cooldowns.vomit = this.config.vomitCooldown;
+        this.use(actor.id, 'vomit');
+      } else if (
+        !s.windup &&
+        request.trapPressed &&
+        s.cooldowns.trap === 0 &&
+        body.grounded
+      ) {
+        acted = true;
+        this.stopChannel(s);
+        s.windup = { ability: 'trap', remaining: this.config.trapWindup };
+        s.cooldowns.trap = this.config.trapCooldown;
+        this.use(actor.id, 'trap');
+      } else if (
+        !s.windup &&
+        request.dashPressed &&
+        s.cooldowns.dash === 0 &&
+        (body.grounded || !s.airDashUsed)
+      ) {
+        acted = true;
+        this.stopChannel(s);
+        this.dash(actor, actors);
+        s.cooldowns.dash = this.config.dashCooldown;
+        // Spending a dash, even on the takeoff tick, cannot grant a second aerial dash.
+        s.airDashUsed = true;
+        this.use(actor.id, 'dash');
+      }
+      if (
+        s.channeling &&
+        (!request.peeHeld || s.windup || s.channelRemaining <= 0)
+      )
+        this.stopChannel(s);
+      if (
+        !s.channeling &&
+        !s.windup &&
+        !acted &&
+        request.peeHeld &&
+        s.cooldowns.pee === 0
+      ) {
+        s.channeling = true;
+        s.channelRemaining = this.config.peeMaxSeconds;
+        this.use(actor.id, 'pee');
+      }
+      if (s.channeling) {
+        this.pee(actor, actors);
+        s.channelRemaining = Math.max(0, s.channelRemaining - dt);
+        if (s.channelRemaining === 0) this.stopChannel(s);
+      }
+    }
+    this.updateTraps(dt, actors);
+    // A later actor may stun an earlier channeler during the same fixed tick.
+    this.streams = this.streams.filter(
+      (stream) => this.get(stream.actorId).channeling,
+    );
+  }
+  private direction(actor: CombatActor): Vector3 {
+    const forward = rotate(actor.character.snapshot().body.rotation, {
+      x: 0,
+      y: 0,
+      z: 1,
+    });
+    const length = Math.hypot(forward.x, forward.z) || 1;
+    return { x: forward.x / length, y: 0, z: forward.z / length };
+  }
+  private targetPoint(actor: CombatActor): Vector3 {
+    const snapshot = actor.character.snapshot();
+    return snapshot.grip
+      ? { ...snapshot.grip.anchor, y: snapshot.grip.anchor.y + 0.08 }
+      : snapshot.body.position;
+  }
+  private pee(actor: CombatActor, actors: readonly CombatActor[]): void {
+    const origin = actor.character.snapshot().body.position;
+    const direction = this.direction(actor);
+    const range = this.geometry.distance(
+      origin,
+      direction,
+      this.config.peeRange,
+    );
+    let nearest: CombatActor | undefined;
+    let hitDistance = range;
+    for (const target of actors) {
+      if (target.id === actor.id || target.respawning) continue;
+      const p = this.targetPoint(target);
+      const dx = p.x - origin.x;
+      const dz = p.z - origin.z;
+      const along = dx * direction.x + dz * direction.z;
+      const lateral = Math.abs(dx * direction.z - dz * direction.x);
+      if (
+        along >= 0 &&
+        along < hitDistance &&
+        lateral < this.config.peeWidth &&
+        Math.abs(p.y - origin.y) < 0.9 &&
+        this.geometry.visible(origin, p)
+      ) {
+        nearest = target;
+        hitDistance = along;
+      }
+    }
+    if (nearest) {
+      this.onHit(nearest.id, actor.id);
+      nearest.character.addCombatForce({
+        x: direction.x * this.config.peeAcceleration * 60,
+        y: 0,
+        z: direction.z * this.config.peeAcceleration * 60,
+      });
+    }
+    this.streams.push({
+      actorId: actor.id,
+      origin: { ...origin },
+      end: {
+        x: origin.x + direction.x * hitDistance,
+        y: origin.y,
+        z: origin.z + direction.z * hitDistance,
+      },
+    });
+  }
+  private vomit(actor: CombatActor, actors: readonly CombatActor[]): void {
+    const origin = actor.character.snapshot().body.position;
+    const direction = this.direction(actor);
+    this.event('vomit', actor.id, origin, direction);
+    for (const target of actors) {
+      if (target.id === actor.id || target.respawning) continue;
+      const p = this.targetPoint(target);
+      const dx = p.x - origin.x;
+      const dz = p.z - origin.z;
+      const distance = Math.hypot(dx, dz);
+      if (
+        distance < 0.001 ||
+        distance > this.config.vomitRange ||
+        Math.abs(p.y - origin.y) > 1 ||
+        (dx * direction.x + dz * direction.z) / distance <
+          Math.cos(this.config.vomitHalfAngle) ||
+        !this.geometry.visible(origin, p)
+      )
+        continue;
+      const s = this.get(target.id);
+      if (s.immunityRemaining > 0) continue;
+      s.stunRemaining = this.config.vomitStun;
+      s.immunityRemaining = this.config.vomitStun + this.config.stunImmunity;
+      this.stopChannel(s);
+      s.windup = null;
+      target.character.applyImpact(
+        {
+          x: (dx / distance) * this.config.vomitImpulse,
+          y: 0,
+          z: (dz / distance) * this.config.vomitImpulse,
+        },
+        { x: 0, y: 0, z: 0 },
+        false,
+      );
+      this.onHit(target.id, actor.id);
+    }
+  }
+  private plant(actor: CombatActor): void {
+    const body = actor.character.snapshot();
+    if (!body.grounded) return;
+    const direction = this.direction(actor);
+    const position = this.geometry.ground({
+      x:
+        body.body.position.x -
+        direction.x *
+          (actor.character.config.radius + this.config.trapRadius + 0.25),
+      y: body.body.position.y,
+      z:
+        body.body.position.z -
+        direction.z *
+          (actor.character.config.radius + this.config.trapRadius + 0.25),
+    });
+    if (!position) return;
+    while (
+      this.traps.filter((trap) => trap.ownerId === actor.id).length >=
+      this.config.trapLimit
+    ) {
+      const oldest = this.traps.find((trap) => trap.ownerId === actor.id)!;
+      this.traps = this.traps.filter((trap) => trap.id !== oldest.id);
+    }
+    this.traps.push({
+      id: this.nextId++,
+      ownerId: actor.id,
+      position,
+      remaining: this.config.trapLife,
+      age: 0,
+    });
+  }
+  private updateTraps(dt: number, actors: readonly CombatActor[]): void {
+    this.traps = this.traps.filter((trap) => {
+      trap.remaining -= dt;
+      trap.age += dt;
+      if (trap.remaining <= 0) return false;
+      if (trap.age < this.config.trapArmSeconds) return true;
+      for (const actor of actors) {
+        if (
+          actor.respawning ||
+          (actor.id === trap.ownerId && trap.age < this.config.trapOwnerGrace)
+        )
+          continue;
+        const p = this.targetPoint(actor);
+        const dx = p.x - trap.position.x;
+        const dz = p.z - trap.position.z;
+        const distance = Math.hypot(dx, dz);
+        if (
+          distance > this.config.trapRadius + actor.character.config.radius ||
+          Math.abs(p.y - trap.position.y) > 1 ||
+          !this.geometry.visible(
+            { ...trap.position, y: trap.position.y + 0.3 },
+            p,
+          )
+        )
+          continue;
+        const length = distance || 1;
+        actor.character.applyImpact(
+          {
+            x: (dx / length) * this.config.trapImpulse,
+            y: 40,
+            z: (dz / length) * this.config.trapImpulse,
+          },
+          { x: 16, y: 0, z: -16 },
+          true,
+        );
+        this.stopChannel(this.get(actor.id));
+        this.get(actor.id).windup = null;
+        this.event('trap-trigger', actor.id, trap.position, {
+          x: 0,
+          y: 1,
+          z: 0,
+        });
+        this.onHit(actor.id, trap.ownerId);
+        return false;
+      }
+      return true;
+    });
+  }
+  private dash(actor: CombatActor, actors: readonly CombatActor[]): void {
+    const origin = actor.character.snapshot().body.position;
+    const direction = this.direction(actor);
+    const momentum = this.config.dashSpeed * (actor.character.config.mass + 4);
+    actor.character.applyImpact(
+      { x: direction.x * momentum, y: 0, z: direction.z * momentum },
+      { x: 0, y: 0, z: 0 },
+      false,
+    );
+    this.event('dash', actor.id, origin, direction);
+    for (const target of actors) {
+      if (target.id === actor.id || target.respawning) continue;
+      const p = this.targetPoint(target);
+      const distance = Math.hypot(p.x - origin.x, p.z - origin.z);
+      if (
+        distance < 0.001 ||
+        distance > this.config.dashRadius ||
+        Math.abs(p.y - origin.y) > 1.2 ||
+        !this.geometry.visible(origin, p)
+      )
+        continue;
+      target.character.applyImpact(
+        {
+          x: ((p.x - origin.x) / distance) * this.config.dashKnockback,
+          y: 25,
+          z: ((p.z - origin.z) / distance) * this.config.dashKnockback,
+        },
+        { x: 0, y: 0, z: 0 },
+        false,
+      );
+      this.onHit(target.id, actor.id);
+    }
+  }
+  private event(
+    kind: CombatEvent['kind'],
+    actorId: string,
+    position: Vector3,
+    direction: Vector3,
+  ): void {
+    this.events.push({
+      id: this.nextId++,
+      kind,
+      actorId,
+      position: { ...position },
+      direction,
+      remaining: 0.35,
+    });
+  }
+  clearActor(id: string): void {
+    this.states.delete(id);
+    this.traps = this.traps.filter((trap) => trap.ownerId !== id);
+    this.streams = this.streams.filter((stream) => stream.actorId !== id);
+  }
+  reset(): void {
+    this.states.clear();
+    this.traps = [];
+    this.streams = [];
+    this.events = [];
+    this.nextId = 0;
+    for (const key of Object.keys(this.uses)) delete this.uses[key];
+  }
+  snapshot(): CombatSnapshot {
+    const actors: Record<string, CombatStateSnapshot> = {};
+    for (const [id, s] of this.states)
+      actors[id] = {
+        cooldowns: { ...s.cooldowns },
+        channeling: s.channeling,
+        channelRemaining: s.channelRemaining,
+        windup: s.windup ? { ...s.windup } : null,
+        stunRemaining: s.stunRemaining,
+        immunityRemaining: s.immunityRemaining,
+        airDashUsed: s.airDashUsed,
+      };
+    return {
+      config: this.config,
+      actors,
+      traps: this.traps.map((trap) => ({
+        ...trap,
+        position: { ...trap.position },
+      })),
+      streams: this.streams.map((stream) => ({
+        ...stream,
+        origin: { ...stream.origin },
+        end: { ...stream.end },
+      })),
+      events: this.events.map((event) => ({
+        ...event,
+        position: { ...event.position },
+        direction: { ...event.direction },
+      })),
+      uses: Object.fromEntries(
+        Object.entries(this.uses).map(([id, counts]) => [id, { ...counts }]),
+      ),
+    };
+  }
+}

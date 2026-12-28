@@ -1,0 +1,79 @@
+import type { Ability, CombatSnapshot } from '@sh/shared';
+import type { LabController } from './controller';
+
+const abilities: readonly [Ability, string, string][] = [
+  ['pee', 'Mear', 'Q'],
+  ['vomit', 'Vomitar', 'E'],
+  ['trap', 'Cagar', 'R'],
+  ['dash', 'Peo', 'SHIFT'],
+];
+export function CombatHud({
+  controller,
+  combat,
+  respawning,
+}: {
+  controller: LabController;
+  combat: CombatSnapshot;
+  respawning: boolean;
+}) {
+  const state = combat.actors['player-0'];
+  const stunned = (state?.stunRemaining ?? 0) > 0;
+  const selected = controller.selectedSkill();
+  return (
+    <div className="combat-hud" aria-label="Habilidades">
+      <div className="combat-status" role="status">
+        {stunned
+          ? `Aturdido · ${state!.stunRemaining.toFixed(1)} s`
+          : state?.windup
+            ? `${state.windup.ability === 'vomit' ? 'Preparando vómito' : 'Preparando trampa'} · ${state.windup.remaining.toFixed(1)} s`
+            : state?.channeling
+              ? `Chorro · ${state.channelRemaining.toFixed(1)} s`
+              : state && state.immunityRemaining > 0
+                ? `Protección anti-stun · ${state.immunityRemaining.toFixed(1)} s`
+                : selected
+                  ? `${abilities.find(([id]) => id === selected)![1]} seleccionado · clic izquierdo${selected === 'pee' ? ' mantenido' : ''}`
+                  : 'Selecciona Q / E / R y usa clic izquierdo'}
+      </div>
+      <div className="ability-slots">
+        {abilities.map(([id, name, key]) => {
+          const cooldown = state?.cooldowns[id] ?? 0;
+          const active = id === 'pee' && state?.channeling;
+          return (
+            <button
+              key={id}
+              data-testid={`ability-${id}`}
+              data-cooldown={cooldown.toFixed(2)}
+              aria-label={name}
+              aria-pressed={id === 'dash' ? undefined : selected === id}
+              data-selected={selected === id}
+              disabled={
+                id === 'dash' &&
+                (respawning || stunned || cooldown > 0 || !!state?.windup)
+              }
+              className={`ability${active ? ' active' : ''}${selected === id ? ' selected' : ''}`}
+              onClick={
+                id === 'dash'
+                  ? () => controller.useAbility('dash')
+                  : () => controller.selectSkill(id)
+              }
+            >
+              <small>{key}</small>
+              <b>{name}</b>
+              <span>
+                {cooldown > 0
+                  ? `${cooldown.toFixed(1)} s`
+                  : active
+                    ? 'ACTIVO'
+                    : id === 'dash' && state?.airDashUsed
+                      ? '1 AÉREO USADO'
+                      : selected === id
+                        ? 'SELECCIONADO'
+                        : 'LISTO'}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

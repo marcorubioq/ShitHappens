@@ -1,0 +1,114 @@
+# Shit Happens
+
+Prototipo de arena física 3D para navegador. **H4 Arena implementada, pendiente de playtest y aceptación humana.** Mapa de 32 × 32 m con cuatro agujeros, plataformas altas sin rampas, peligros, agarre de bordes y KOs con atribución. Entrenamiento con 0–3 bots que usan las cuatro habilidades. Sin multiplayer todavía.
+
+## Inicio local
+
+Referencia: **Node 24.24.0 LTS**, npm 11 o superior. `.nvmrc` fija la versión de referencia; también se comprobó con el runtime instalado Node 26.3.1. No requiere servicios, credenciales ni configuración de entorno.
+
+```powershell
+npm ci
+npm run dev
+```
+
+Abrir http://127.0.0.1:5173, dejar **Arena vertical**, elegir 0–3 bots y pulsar **Empezar entrenamiento**. También puede elegirse la plataforma plana. Escape o Menú vuelve a la selección. Tras caer al vacío se vuelve automáticamente en 3 segundos; caer a un piso inferior no elimina. Cerca de un borde se puede quedar colgado: aguanta tres segundos y pulsa Espacio para subir. Sin cuenta atrás; los ataques pueden soltarte. Requiere WebGL2. La pestaña oculta suspende la simulación y descarta el tiempo acumulado al regresar. Perder foco libera las teclas mantenidas.
+
+| Control                            | Acción                                    |
+| ---------------------------------- | ----------------------------------------- |
+| WASD / flechas                     | Movimiento relativo a cámara              |
+| Espacio                            | Un salto por pulsación, con suelo válido  |
+| Mantener y arrastrar botón derecho | Orbitar cámara                            |
+| Rueda                              | Acercar / alejar                          |
+| I / Probar impacto                 | Impulso físico de prueba y derribo        |
+| Q / E / R                          | Seleccionar mear / vomitar / trampa       |
+| Clic izquierdo                     | Ejecutar selección; mantener para mear    |
+| Shift                              | Peo / dash inmediato                      |
+| Reiniciar (botón)                  | Reinicia entrenamiento, bots y caídas     |
+| F2 / Física                        | Panel de parámetros, colliders y métricas |
+| Pausar / Reanudar                  | Pausa local                               |
+
+La cámara acompaña la posición y conserva el ángulo elegido: retroceder o desplazarse lateralmente no la hace girar. Mantener el botón derecho permite orbitar, rueda ajusta distancia y **C / Centrar cámara** recentra solo cuando lo pides. Q/E/R seleccionan una habilidad sin lanzarla; el botón izquierdo sobre el escenario ejecuta la selección. La carrera conserva velocidad nominal 6,5 m/s y aceleración máxima 24 m/s². Gravedad -16 m/s² y control aéreo reducido para dar peso. Respuesta más pronta y frenado al invertir; salto con 100 ms de margen tras borde y 120 ms de memoria antes de aterrizar, configurables en F2. El terreno que tapa al personaje se vuelve temporalmente transparente.
+
+**H / Ocultar UI** oculta los paneles y deja visibles las habilidades. H o el pequeño botón **Mostrar UI** restaura la interfaz. Escape abre el menú también en este modo; H no actúa al escribir en formularios.
+
+Las teclas de juego no se capturan al escribir en formularios. Cambiar parámetros requiere **Aplicar y reiniciar**; son cambios locales de debug. El panel permite comparar ragdoll híbrido, pasivo y activo experimental, restaurar valores y exportar/importar presets JSON versión 1 con validación.
+
+## Fart VFX Lab
+
+[Abrir laboratorio independiente](http://127.0.0.1:5173/?lab=fart), también disponible desde el menú. WASD/flechas para moverse, Espacio para saltar y Shift para expulsar. El panel permite reproducir desde uno o cuatro personajes, ajustar física y efectos en vivo, cambiar entre cámara orbital/gameplay, repetir, pausar e importar/exportar presets JSON. Gas procedural, ondas 3D, estela, deformación elástica y distorsión opcional apagada por defecto. Escenario con dummies físicos, diez cajas y plataformas de tres alturas. El entrenamiento y vómito se conservan. [Controles, arquitectura y validación](docs/FART_VFX_LAB.md).
+
+## Comandos
+
+| Comando                                         | Resultado                                                      |
+| ----------------------------------------------- | -------------------------------------------------------------- |
+| `npm ci`                                        | Instalación reproducible desde `package-lock.json`             |
+| `npm run dev`                                   | Cliente Vite en `127.0.0.1:5173`                               |
+| `npm run lint`                                  | ESLint, límites de imports y formato Prettier                  |
+| `npm run typecheck`                             | TypeScript strict; simulación sin biblioteca DOM               |
+| `npm test`                                      | 79 tests Vitest, incluyendo Rapier WASM real                   |
+| `npm test -- --reporter=verbose --silent=false` | Tests y mediciones de respuesta/articulaciones                 |
+| `npm run build`                                 | Tipos y build del cliente en `apps/client/dist`                |
+| `npm run preview`                               | Build local en `127.0.0.1:4173`                                |
+| `npx playwright install chromium`               | Instala el navegador de pruebas, una vez por entorno           |
+| `npm run test:e2e`                              | Trece pruebas Chromium contra la build; ejecutar build primero |
+| `npm run format`                                | Aplica formato                                                 |
+
+## Estructura
+
+- `apps/client`: render Three.js/WebGL2, cámara orbital, entrada humana; React únicamente para UI.
+- `packages/shared`: configuración validada, PlayerInput y snapshots serializables.
+- `packages/simulation`: CharacterSimulation, ragdoll incremental y acumulador, sin DOM, Three.js ni React. Se conserva GameSimulation de H0 con sus pruebas.
+- `apps/server`: workspace reservado, sin proceso de servidor ni salas.
+- `tests/e2e`: movimiento relativo a cámara, salto, pausa, impacto, recuperación, panel, presets, modos y pérdida de foco.
+- `.github/workflows/ci.yml`: instalación, lint, tipos, unitarios, build y Chromium en Node LTS.
+
+Los paquetes internos exponen TypeScript fuente para Vite, Vitest y tipos. No son paquetes distribuibles independientes todavía. El servidor tendrá compilación y ejecución propias en H5.
+
+## Verificación y límites
+
+Ver [arena y bordes H4](docs/H4_VALIDATION.md), [combate H3: controles y pruebas](docs/H3_VALIDATION.md), [verificación de H2](docs/H2_VALIDATION.md), [mediciones de H1](docs/H1_VALIDATION.md) y [roadmap](docs/ROADMAP.md). Los tests de Node conservan regresiones de H0. Las capturas se generan en test-results (salidas locales ignoradas por Git).
+
+Los tests automatizados no sustituyen el playtest humano. El panel mide FPS, frame time y coste medio de step en ventanas de ~0,5 s del navegador que lo ejecuta; no garantiza 60 FPS en el hardware objetivo. La CI está configurada, sin ejecución en GitHub porque no se publicó ningún cambio.
+
+El personaje usa una cápsula dinámica y cuatro extremidades pequeñas articuladas. El modo activo es un experimento limitado; no es un active ragdoll humanoide completo. No hay animación de marcha ni cámara con oclusión para entornos complejos. El entrenamiento base tiene una plataforma y bordes abiertos con respawn automático; Fart VFX Lab añade fixtures de prueba de distintas alturas y objetos dinámicos.
+
+`rapier3d-compat` integra WASM en JavaScript para la misma inicialización en Node y navegador. La build advierte de un chunk de aproximadamente 5,24 MB / 1,92 MB gzip; la advertencia permanece visible y la optimización se difiere. El render del Fart VFX Lab se carga aparte (≈42 kB).
+
+`meoncio.fbx` se conserva localmente, sin importar ni incluir en Git. Su licencia y pipeline GLB se revisarán antes de integrarlo. El RAR y la carpeta de extracción original se conservan e ignoran en Git; documentación y prompts están copiados a la raíz.
+
+## Documentación y fuentes oficiales
+
+[Inicio](START_HERE.md), [diseño](docs/GDD.md), [arquitectura](docs/ARCHITECTURE.md), [gameplay](docs/GAMEPLAY.md), [decisiones](docs/DECISIONS.md), [flujo de trabajo](docs/WORKFLOW.md).
+
+- [Rapier: inicialización y compat](https://rapier.rs/docs/user_guides/javascript/getting_started_js/)
+- [Rapier: fuerzas e impulsos](https://rapier.rs/docs/user_guides/javascript/rigid_body_forces_and_impulses/)
+- [Rapier: articulaciones](https://rapier.rs/docs/user_guides/javascript/joints/)
+- [Rapier: consultas de escena](https://rapier.rs/docs/user_guides/javascript/scene_queries/)
+- [Rapier: CCD](https://rapier.rs/docs/user_guides/javascript/rigid_body_ccd/)
+- [Three.js](https://threejs.org/docs/)
+- [Vite](https://vite.dev/guide/), [Vitest](https://vitest.dev/guide/), [Playwright](https://playwright.dev/docs/test-webserver)
+- [Node: versiones LTS](https://nodejs.org/en/about/previous-releases)
+
+Q/E/R seleccionan mear, vomitar y trampa; clic izquierdo ejecuta la selección (mantener para mear). Shift usa peo/dash. Botón derecho arrastrado orbita y C recentra. HUD muestra selección y cooldown; F2 configura parámetros locales.
+
+El dash inicial de 10 m/s superaba la distancia objetivo (≈5,5 m hasta frenar). Una medición con 8 m/s dio 4,042 m desde reposo en suelo libre; se adopta ese valor y una regresión de distancia. Spawn ahora descarta trampas enemigas cercanas. No se inicia arena H4 ni online, y el balance humano permanece pendiente.
+
+## D17 — Aproximación de líquido en tiempo real (2026-12-28)
+
+El usuario autorizó líquido visual balístico con caída y salpicaduras para el orine. Se elige pool CPU limitado con superficie conectada y gotas instanciadas, conservando historia de emisión, para equilibrar continuidad visual y coste en WebGL2. No se implementa SPH/PBF, presión, volumen conservado ni refracción de pantalla. Las partículas no intervienen en fuerzas/colisiones de gameplay; Rapier y las cuatro habilidades conservan sus reglas.
+
+Pausa y menú congelan el delta del efecto para no seguir emitiendo al detener simulación. Gen de vida limpia gotas antiguas, y los slots reutilizados verifican serial antes de conectar geometría. El acabado se afina tras inspección visual y se documenta como prototipo, pendiente de revisión humana.
+
+## D18 — Vómito viscoso sobre el modelo balístico (2026-12-28)
+
+Tras aprobar el orine, el usuario pide un vómito más desagradable. Se reutiliza el modelo visual con perfil independiente: ráfaga concentrada, grumos de colores, hilos y manchas efímeras. Se evitan nuevos cuerpos físicos y un solver volumétrico; las tres instancias compartidas y los pools limitan coste y memoria. No cambia la autoridad del combate ni el acabado del orine. La revisión humana del vómito sigue pendiente.
+
+El usuario pide corregir el abanico plano y conservar restos que reboten. Se sustituye el abanico cosmético por sección circular estrecha y se separa la comida del líquido: su reposo y vida de 4,5 s requieren un pool propio con rebote/fricción. Son consultas de suelo simples sin nuevos cuerpos Rapier; un cuarto mesh instanciado limita el coste. No se cambia el cono autoritativo de combate.
+
+## Entrega H2 — 2026-12-28
+
+Bots locales implementados. README explica cómo iniciar Entrenamiento y docs/H2_VALIDATION.md detalla las pruebas y el playtest de tres minutos pendiente. H3 no iniciado; esperar aceptación de H2 y autorización del siguiente hito.
+
+## Entrega H3 — 2026-12-28
+
+El usuario autoriza combate con «dale con eso». H3 implementado, sin atribuir un playtest de H2 no registrado. Ver docs/H3_VALIDATION.md y README para controles y pruebas. H4 no iniciado; esperar revisión humana y autorización.

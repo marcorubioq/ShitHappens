@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+# Original local deliveries; retain on disk, do not publish unlicensed assets.
+/Shit_Happens_Codex_Plan.rar
+/shit-happens-plan/
+/meoncio.fbx

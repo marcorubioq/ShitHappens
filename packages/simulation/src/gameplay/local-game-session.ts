@@ -1,0 +1,367 @@
+import RAPIER from '@dimforge/rapier3d-compat';
+import {
+  DEFAULT_CHARACTER,
+  DEFAULT_TRAINING,
+  PARTICIPANT_COLORS,
+  validateBots,
+  validateCharacter,
+  validateInput,
+  ARENA_SPAWNS,
+  arenaHeight,
+  arenaLedge,
+  ARENA_EXTENT,
+  arenaWalkable,
+} from '@sh/shared';
+import type {
+  CharacterConfig,
+  ParticipantSnapshot,
+  PlayerInput,
+  TrainingOptions,
+  TrainingSnapshot,
+  Vector3,
+  CombatConfig,
+} from '@sh/shared';
+import { CharacterSimulation } from '../characters/character-simulation';
+import { createLabWorld } from '../physics/lab-world';
+import { BotBrain } from '../bots/bot-brain';
+import { CombatSystem } from '../abilities/combat-system';
+import { CombatGeometry } from '../abilities/combat-geometry';
+import { ArenaPhysics } from '../arena/arena-physics';
+import { arenaSteer } from '../arena/arena-navigation';
+import { KoTracker } from '../arena/ko-tracker';
+
+interface Participant {
+  id: string;
+  character: CharacterSimulation;
+  brain: BotBrain | null;
+  spawn: Vector3;
+  generation: number;
+  respawning: boolean;
+  remaining: number;
+  falls: number;
+}
+export class LocalGameSession {
+  private tick = 0;
+  private disposed = false;
+  private readonly participants: Participant[] = [];
+  private readonly combat: CombatSystem;
+  private readonly arena: ArenaPhysics | null;
+  private readonly kos = new KoTracker();
+  private constructor(
+    private readonly world: RAPIER.World,
+    readonly config: Readonly<CharacterConfig>,
+    readonly options: Readonly<TrainingOptions>,
+    combatConfig: Partial<CombatConfig>,
+  ) {
+    this.arena = options.arena === 'vertical' ? new ArenaPhysics(world) : null;
+    this.combat = new CombatSystem(
+      new CombatGeometry(world),
+      combatConfig,
+      (victim, attacker) => {
+        const actor = this.participants.find((p) => p.id === victim);
+        if (actor && !actor.respawning)
+          this.kos.hit(
+            victim,
+            attacker,
+            actor.generation,
+            this.tick * this.config.fixedDelta,
+          );
+      },
+    );
+    const pads = this.spawnPoints();
+    for (let i = 0; i <= options.bots; i++) {
+      const id = `player-${i}`;
+      const spawn = pads[i]!;
+      const bit = 1 << (i + 2);
+      const groups = ((1 | bit) << 16) | (2 | (0x3c & ~bit));
+      const character = CharacterSimulation.attach(world, config, {
+        id,
+        position: spawn,
+        groups,
+        killPlane: options.killPlane,
+        heading: this.arena && i === 0 ? Math.PI : 0,
+      });
+      this.participants.push({
+        id,
+        character,
+        spawn,
+        brain: i
+          ? new BotBrain(id, options.botConfig, config.fixedDelta)
+          : null,
+        generation: 0,
+        respawning: false,
+        remaining: 0,
+        falls: 0,
+      });
+    }
+  }
+  static async create(
+    overrides: Partial<TrainingOptions> = {},
+    characterConfig: Partial<CharacterConfig> = {},
+    combatConfig: Partial<CombatConfig> = {},
+  ): Promise<LocalGameSession> {
+    const options = Object.freeze({
+      ...DEFAULT_TRAINING,
+      ...overrides,
+      botConfig: Object.freeze({
+        ...(overrides.botConfig ?? DEFAULT_TRAINING.botConfig),
+      }),
+    });
+    if (!Number.isInteger(options.bots) || options.bots < 0 || options.bots > 3)
+      throw new RangeError('Bots must be 0..3');
+    if (
+      options.arena !== undefined &&
+      options.arena !== 'flat' &&
+      options.arena !== 'vertical'
+    )
+      throw new RangeError('Unknown arena');
+    validateBots(options.botConfig);
+    if (
+      !Number.isFinite(options.killPlane) ||
+      options.killPlane < -50 ||
+      options.killPlane > -3 ||
+      !Number.isFinite(options.respawnSeconds) ||
+      options.respawnSeconds < 0.5 ||
+      options.respawnSeconds > 10
+    )
+      throw new RangeError('Invalid respawn configuration');
+    const config = Object.freeze({
+      ...DEFAULT_CHARACTER,
+      ...characterConfig,
+      ...(options.arena === 'vertical'
+        ? { groundHalfExtent: ARENA_EXTENT }
+        : {}),
+    });
+    validateCharacter(config);
+    const world = await createLabWorld(config, options.arena !== 'vertical');
+    try {
+      return new LocalGameSession(world, config, options, combatConfig);
+    } catch (error) {
+      world.free();
+      throw error;
+    }
+  }
+  step(humanInput?: PlayerInput): void {
+    this.assertAlive();
+    if (humanInput) validateInput(humanInput);
+    const before = this.snapshot().participants;
+    const commands = new Map<string, PlayerInput | undefined>();
+    for (const actor of this.participants) {
+      const own = before.find((p) => p.id === actor.id)!;
+      const command = actor.brain
+        ? actor.brain.input(
+            this.tick,
+            own.character,
+            before,
+            (x, z) => {
+              if (!this.arena) return this.hasGround(x, z);
+              const y = arenaHeight(x, z);
+              return (
+                y !== null &&
+                Math.abs(y - (own.character.body.position.y - 0.7)) < 1.1 &&
+                !this.arena.dangerous({ x, y: y + 0.7, z }, 0.25)
+              );
+            },
+            this.config.groundHalfExtent,
+            this.combat.control(actor.id).stunned,
+            this.arena ? arenaSteer : undefined,
+          )
+        : humanInput;
+      commands.set(actor.id, actor.respawning ? undefined : command);
+      actor.character.prepareStep(actor.respawning ? undefined : command, {
+        ...this.combat.control(actor.id),
+        traction: this.arena?.traction(own.character.body.position) ?? 1,
+      });
+    }
+    this.combat.step(this.config.fixedDelta, this.participants, commands);
+    this.arena?.step(this.config.fixedDelta, this.participants);
+    this.world.step();
+    this.tick++;
+    for (const actor of this.participants) {
+      actor.character.finishStep();
+      if (this.arena && !actor.respawning) {
+        const body = actor.character.snapshot().body;
+        const grip = arenaLedge(body.position, body.velocity);
+        if (grip) actor.character.grabLedge(grip.anchor, grip.inward);
+      }
+      if (
+        !actor.respawning &&
+        actor.character.snapshot().body.position.y < this.options.killPlane
+      ) {
+        actor.respawning = true;
+        actor.remaining = this.options.respawnSeconds;
+        actor.falls++;
+        actor.character.releaseLedge();
+        this.kos.fall(
+          actor.id,
+          actor.generation,
+          this.tick * this.config.fixedDelta,
+        );
+        this.combat.clearActor(actor.id);
+      } else if (actor.respawning) {
+        actor.remaining = Math.max(0, actor.remaining - this.config.fixedDelta);
+        if (actor.remaining <= 0) {
+          const spawn = this.safeSpawn(actor.id);
+          if (spawn) {
+            actor.character.reset(spawn);
+            actor.brain?.reset();
+            actor.generation++;
+            actor.respawning = false;
+            this.combat.clearActor(actor.id);
+            this.kos.clearLife(actor.id);
+          }
+        }
+      }
+    }
+  }
+  private spawnPoints(): Vector3[] {
+    if (this.arena) return ARENA_SPAWNS.map((p) => ({ ...p }));
+    const d = this.config.groundHalfExtent * 0.4;
+    const y = this.config.spawnHeight;
+    return [
+      [0, 0],
+      [-d, d],
+      [d, d],
+      [-d, -d],
+      [d, -d],
+      [0, -d],
+      [-d, 0],
+      [d, 0],
+      [0, d],
+    ].map(([x = 0, z = 0]) => ({ x, y, z }));
+  }
+  private hasGround(x: number, z: number): boolean {
+    const hit = this.world.castRayAndGetNormal(
+      new RAPIER.Ray({ x, y: 2, z }, { x: 0, y: -1, z: 0 }),
+      3,
+      true,
+      RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC,
+    );
+    return !!hit && hit.normal.y > 0.65;
+  }
+  private safeSpawn(id: string): Vector3 | undefined {
+    const traps = this.combat.snapshot().traps;
+    const others = this.participants
+      .filter((p) => p.id !== id && !p.respawning)
+      .map((p) => p.character.snapshot().body.position);
+    return this.spawnPoints()
+      .map((position) => ({
+        position,
+        clearance: Math.min(
+          100,
+          ...others.map((other) =>
+            Math.hypot(
+              position.x - other.x,
+              position.y - other.y,
+              position.z - other.z,
+            ),
+          ),
+        ),
+      }))
+      .filter(
+        (candidate) =>
+          candidate.clearance >=
+            Math.max(
+              2,
+              2 * (this.config.radius + this.config.halfSegment) + 0.6,
+            ) &&
+          (this.arena
+            ? arenaHeight(candidate.position.x, candidate.position.z) !==
+                null &&
+              arenaWalkable(
+                candidate.position.x,
+                candidate.position.z,
+                arenaHeight(candidate.position.x, candidate.position.z)!,
+                0.8,
+              ) &&
+              !this.arena.dangerous(candidate.position)
+            : this.hasGround(candidate.position.x, candidate.position.z)) &&
+          traps.every(
+            (trap) =>
+              Math.hypot(
+                candidate.position.x - trap.position.x,
+                candidate.position.z - trap.position.z,
+                candidate.position.y - trap.position.y,
+              ) >
+              this.combat.config.trapRadius + this.config.radius + 0.5,
+          ),
+      )
+      .sort((a, b) => b.clearance - a.clearance)[0]?.position;
+  }
+  snapshot(): TrainingSnapshot {
+    this.assertAlive();
+    const participants: ParticipantSnapshot[] = this.participants.map(
+      (p, i) => ({
+        id: p.id,
+        name: i ? `Bot ${i}` : 'Tú',
+        color: PARTICIPANT_COLORS[i]!,
+        isBot: !!p.brain,
+        character: p.character.snapshot(),
+        bot: p.brain
+          ? p.respawning
+            ? { ...p.brain.debug(), state: 'Respawning', target: null }
+            : p.brain.debug()
+          : null,
+        generation: p.generation,
+        respawning: p.respawning,
+        respawnRemaining: p.remaining,
+        falls: p.falls,
+        kos: this.kos.score(p.id),
+      }),
+    );
+    return {
+      ...(this.arena
+        ? { arena: { barAngle: this.arena.angle, kos: this.kos.snapshot() } }
+        : {}),
+      combat: this.combat.snapshot(),
+      tick: this.tick,
+      seconds: this.tick * this.config.fixedDelta,
+      options: this.options,
+      participants,
+    };
+  }
+  applyImpact(
+    id = 'player-0',
+    impulse?: Vector3,
+    torque?: Vector3,
+    knockdown = true,
+  ): void {
+    this.assertAlive();
+    const actor = this.participants.find((p) => p.id === id);
+    if (!actor) throw new RangeError('Unknown participant');
+    if (!actor.respawning)
+      actor.character.applyImpact(impulse, torque, knockdown);
+  }
+  reset(): void {
+    this.assertAlive();
+    this.tick = 0;
+    this.combat.reset();
+    this.arena?.reset();
+    this.kos.reset();
+    for (const actor of this.participants) {
+      actor.character.reset(actor.spawn);
+      actor.brain?.reset();
+      actor.generation++;
+      actor.respawning = false;
+      actor.remaining = 0;
+      actor.falls = 0;
+    }
+  }
+  debugRender(): { vertices: Float32Array; colors: Float32Array } {
+    this.assertAlive();
+    return this.world.debugRender();
+  }
+  get combatConfig(): Readonly<CombatConfig> {
+    return this.combat.config;
+  }
+  dispose(): void {
+    if (!this.disposed) {
+      for (const actor of this.participants) actor.character.dispose();
+      this.world.free();
+      this.disposed = true;
+    }
+  }
+  private assertAlive(): void {
+    if (this.disposed) throw new Error('Session disposed');
+  }
+}

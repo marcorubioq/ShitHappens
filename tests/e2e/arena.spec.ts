@@ -1,0 +1,201 @@
+import { expect, test } from '@playwright/test';
+
+test('H and the interface button hide all overlays except usable skills and allow restoring or opening the menu', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
+  await page.getByRole('button', { name: 'Empezar entrenamiento' }).click();
+  await expect(page.getByTestId('state')).toHaveAttribute(
+    'data-state',
+    'grounded',
+  );
+  await page.keyboard.press('F2');
+  const debug = page.getByRole('region', { name: 'Panel de física' });
+  await expect(debug).toBeVisible();
+  await debug.getByRole('spinbutton').first().focus();
+  await page.keyboard.press('KeyH');
+  await expect(page.locator('header')).toBeVisible();
+  await page.getByRole('button', { name: 'H · Ocultar UI' }).click();
+  await expect(page.locator('header')).toBeHidden();
+  await expect(debug).toBeHidden();
+  await expect(page.getByLabel('Estado del personaje')).toBeHidden();
+  await expect(page.getByLabel('KOs de la arena')).toBeHidden();
+  await expect(page.locator('footer')).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'Mear', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Vomitar', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Cagar', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Peo', exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press('KeyE');
+  await page.mouse.click(800, 400);
+  await expect
+    .poll(async () =>
+      Number(
+        await page.getByTestId('ability-vomit').getAttribute('data-cooldown'),
+      ),
+    )
+    .toBeGreaterThan(2);
+  await page.screenshot({ path: 'test-results/h4-skills-only.png' });
+  await page
+    .getByRole('button', { name: 'Mostrar interfaz', exact: true })
+    .click();
+  await expect(page.locator('header')).toBeVisible();
+  await expect(debug).toBeVisible();
+  await page.keyboard.press('KeyH');
+  await expect(page.locator('header')).toBeHidden();
+  await page.keyboard.press('KeyH');
+  await expect(page.locator('header')).toBeVisible();
+  await page.keyboard.press('KeyH');
+  await page.keyboard.press('Escape');
+  await expect(
+    page.getByRole('dialog', { name: 'Entrenamiento' }),
+  ).toBeVisible();
+  await expect(page.locator('header')).toBeVisible();
+});
+
+test('an interior hole causes one fall and a safe respawn', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
+  await page.getByRole('button', { name: 'Empezar entrenamiento' }).click();
+  await expect(page.getByTestId('state')).toHaveAttribute(
+    'data-state',
+    'grounded',
+  );
+  await page.keyboard.down('KeyW');
+  await expect(page.getByTestId('state')).toHaveAttribute(
+    'data-state',
+    'respawning',
+    { timeout: 12000 },
+  );
+  await page.keyboard.up('KeyW');
+  await expect(page.getByTestId('falls')).toHaveText('1');
+  await expect(page.getByTestId('kos-player-0')).toHaveText('0');
+  await expect(page.getByTestId('generation')).toHaveText('1', {
+    timeout: 10000,
+  });
+  await expect(page.getByTestId('state')).toHaveAttribute(
+    'data-state',
+    'grounded',
+  );
+  const x = Number(await page.getByTestId('position-x').textContent()),
+    z = Number(await page.getByTestId('position-z').textContent());
+  expect(x).toBeLessThan(-6);
+  expect(z).toBeGreaterThan(7);
+  await expect(page.getByTestId('falls')).toHaveText('1');
+});
+
+test('larger arena without ramps starts with holes, hides tuning and supports camera, abilities, pause and reset', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && /THREE|WebGL|shader/.test(m.text()))
+      errors.push(m.text());
+  });
+  await page.goto('/');
+  await expect(
+    page.getByRole('radio', { name: 'Arena vertical', exact: true }),
+  ).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
+  await page.getByRole('button', { name: 'Empezar entrenamiento' }).click();
+  await expect(page.getByTestId('state')).toHaveAttribute(
+    'data-state',
+    'grounded',
+    { timeout: 12000 },
+  );
+  await expect(
+    page.getByRole('region', { name: 'Configuración del peo' }),
+  ).toHaveCount(0);
+  await expect(page.getByLabel('KOs de la arena')).toBeVisible();
+  await page.screenshot({ path: 'test-results/h4-arena-start.png' });
+  await page.mouse.move(800, 400);
+  await page.mouse.wheel(0, 1200);
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: 'test-results/h4-larger-holes.png' });
+  await page.mouse.move(700, 420);
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.move(850, 400, { steps: 10 });
+  await page.mouse.up({ button: 'right' });
+  await page.keyboard.press('KeyE');
+  await expect(page.getByTestId('ability-vomit')).toHaveAttribute(
+    'data-cooldown',
+    '0.00',
+  );
+  await page.mouse.click(850, 400);
+  await expect
+    .poll(async () =>
+      Number(
+        await page.getByTestId('ability-vomit').getAttribute('data-cooldown'),
+      ),
+    )
+    .toBeGreaterThan(2);
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: 'test-results/h4-arena-vomit.png' });
+  await page.getByRole('button', { name: 'Pausar', exact: true }).click();
+  await page.waitForTimeout(150);
+  const tick = await page.getByTestId('tick').textContent();
+  await page.waitForTimeout(200);
+  expect(await page.getByTestId('tick').textContent()).toBe(tick);
+  await page.getByRole('button', { name: 'Reanudar', exact: true }).click();
+  await page.getByRole('button', { name: 'Reiniciar', exact: true }).click();
+  await expect(page.getByTestId('falls')).toHaveText('0');
+  await expect(page.getByTestId('kos-player-0')).toHaveText('0');
+  expect(errors).toEqual([]);
+});
+test('manual camera keeps reversals and strafing straight and supports recenter', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page
+    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
+    .click();
+  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
+  await page.getByRole('button', { name: 'Empezar entrenamiento' }).click();
+  await expect(page.getByTestId('state')).toHaveAttribute(
+    'data-state',
+    'grounded',
+  );
+  await page.keyboard.down('KeyD');
+  await page.waitForTimeout(700);
+  await page.keyboard.up('KeyD');
+  expect(
+    Number(await page.getByTestId('position-x').textContent()),
+  ).toBeLessThan(-1.5);
+  expect(
+    Math.abs(Number(await page.getByTestId('position-z').textContent())),
+  ).toBeLessThan(0.3);
+  await page.getByRole('button', { name: 'C · Centrar cámara' }).click();
+  await page.keyboard.press('KeyC');
+  await page.screenshot({ path: 'test-results/h4-chase-strafe.png' });
+  await page.getByRole('button', { name: 'Reiniciar', exact: true }).click();
+  await expect(page.getByTestId('state')).toHaveAttribute(
+    'data-state',
+    'grounded',
+  );
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(400);
+  await page.keyboard.up('KeyW');
+  expect(
+    Number(await page.getByTestId('position-z').textContent()),
+  ).toBeGreaterThan(0.6);
+  await page.keyboard.down('KeyS');
+  await page.waitForTimeout(600);
+  await page.keyboard.up('KeyS');
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(600);
+  await page.keyboard.up('KeyW');
+  expect(
+    Math.abs(Number(await page.getByTestId('position-x').textContent())),
+  ).toBeLessThan(0.3);
+});

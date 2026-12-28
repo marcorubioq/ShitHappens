@@ -1,0 +1,145 @@
+import type { Vector3 } from './index';
+
+export type Ability = 'pee' | 'vomit' | 'trap' | 'dash';
+export interface AbilityInput {
+  peeHeld: boolean;
+  vomitPressed: boolean;
+  trapPressed: boolean;
+  dashPressed: boolean;
+}
+export const NO_ABILITIES: Readonly<AbilityInput> = Object.freeze({
+  peeHeld: false,
+  vomitPressed: false,
+  trapPressed: false,
+  dashPressed: false,
+});
+export interface CombatConfig {
+  peeRange: number;
+  peeAcceleration: number;
+  peeMaxSeconds: number;
+  peeCooldown: number;
+  peeMobility: number;
+  peeWidth: number;
+  vomitRange: number;
+  vomitHalfAngle: number;
+  vomitWindup: number;
+  vomitStun: number;
+  vomitCooldown: number;
+  vomitImpulse: number;
+  stunImmunity: number;
+  trapWindup: number;
+  trapLife: number;
+  trapCooldown: number;
+  trapLimit: number;
+  trapRadius: number;
+  trapArmSeconds: number;
+  trapOwnerGrace: number;
+  trapImpulse: number;
+  dashSpeed: number;
+  dashCooldown: number;
+  dashRadius: number;
+  dashKnockback: number;
+}
+export const DEFAULT_COMBAT: Readonly<CombatConfig> = Object.freeze({
+  peeRange: 4,
+  peeAcceleration: 12,
+  peeMaxSeconds: 2,
+  peeCooldown: 2,
+  peeMobility: 0.45,
+  peeWidth: 0.45,
+  vomitRange: 2.5,
+  vomitHalfAngle: 0.75,
+  vomitWindup: 0.25,
+  vomitStun: 0.8,
+  vomitCooldown: 4,
+  vomitImpulse: 120,
+  stunImmunity: 0.9,
+  trapWindup: 0.4,
+  trapLife: 15,
+  trapCooldown: 6,
+  trapLimit: 2,
+  trapRadius: 0.55,
+  trapArmSeconds: 0.4,
+  trapOwnerGrace: 1,
+  trapImpulse: 160,
+  dashSpeed: 8,
+  dashCooldown: 3,
+  dashRadius: 2,
+  dashKnockback: 240,
+});
+export const COMBAT_FIELDS: Record<
+  keyof CombatConfig,
+  readonly [string, string, number, number, number]
+> = {
+  peeRange: ['Alcance chorro', 'm', 1, 8, 0.1],
+  peeAcceleration: ['Empuje chorro a 60 kg', 'm/s²', 1, 30, 0.5],
+  peeMaxSeconds: ['Canal máximo', 's', 0.1, 4, 0.1],
+  peeCooldown: ['Cooldown chorro', 's', 0.05, 10, 0.05],
+  peeMobility: ['Movilidad con chorro', '0–1', 0.1, 1, 0.05],
+  peeWidth: ['Anchura chorro', 'm', 0.1, 1, 0.05],
+  vomitRange: ['Alcance vómito', 'm', 0.5, 5, 0.1],
+  vomitHalfAngle: ['Semiángulo vómito', 'rad', 0.2, 1.5, 0.05],
+  vomitWindup: ['Preparación vómito', 's', 0.01, 1, 0.01],
+  vomitStun: ['Aturdimiento', 's', 0.1, 1.5, 0.05],
+  vomitCooldown: ['Cooldown vómito', 's', 0.05, 10, 0.05],
+  vomitImpulse: ['Impulso vómito', 'N·s', 0, 400, 5],
+  stunImmunity: ['Inmunidad tras stun', 's', 0.3, 2, 0.05],
+  trapWindup: ['Preparación trampa', 's', 0.01, 1, 0.01],
+  trapLife: ['Duración trampa', 's', 0.3, 30, 0.1],
+  trapCooldown: ['Cooldown trampa', 's', 0.05, 12, 0.05],
+  trapLimit: ['Máximo trampas/jugador', 'u', 1, 2, 1],
+  trapRadius: ['Radio trampa', 'm', 0.2, 1, 0.05],
+  trapArmSeconds: ['Armado trampa', 's', 0.05, 1, 0.05],
+  trapOwnerGrace: ['Gracia de dueño', 's', 0.5, 2, 0.05],
+  trapImpulse: ['Impulso trampa', 'N·s', 50, 400, 5],
+  dashSpeed: ['Impulso peo', 'm/s añadidos', 4, 15, 0.5],
+  dashCooldown: ['Cooldown peo', 's', 0.05, 10, 0.05],
+  dashRadius: ['Radio peo', 'm', 0.5, 4, 0.1],
+  dashKnockback: ['Empuje radial peo', 'N·s', 0, 500, 5],
+};
+export function validateCombat(config: CombatConfig): void {
+  for (const key of Object.keys(COMBAT_FIELDS) as (keyof CombatConfig)[]) {
+    const [, , min, max] = COMBAT_FIELDS[key];
+    if (!Number.isFinite(config[key]) || config[key] < min || config[key] > max)
+      throw new RangeError(`Invalid combat config: ${key} (${min}..${max})`);
+  }
+  if (!Number.isInteger(config.trapLimit))
+    throw new RangeError('Trap limit must be an integer');
+}
+export interface CombatStateSnapshot {
+  cooldowns: Record<Ability, number>;
+  channeling: boolean;
+  channelRemaining: number;
+  windup: { ability: 'vomit' | 'trap'; remaining: number } | null;
+  stunRemaining: number;
+  immunityRemaining: number;
+  airDashUsed: boolean;
+}
+export interface TrapSnapshot {
+  id: number;
+  ownerId: string;
+  position: Vector3;
+  remaining: number;
+  age: number;
+}
+export interface StreamSnapshot {
+  actorId: string;
+  origin: Vector3;
+  end: Vector3;
+}
+export interface CombatEvent {
+  id: number;
+  kind: 'vomit' | 'dash' | 'trap-trigger';
+  actorId: string;
+  position: Vector3;
+  direction: Vector3;
+  remaining: number;
+}
+export interface CombatSnapshot {
+  config: Readonly<CombatConfig>;
+  actors: Record<string, CombatStateSnapshot>;
+  traps: TrapSnapshot[];
+  streams: StreamSnapshot[];
+  events: CombatEvent[];
+  uses: Record<string, Record<Ability, number>>;
+}

@@ -1,0 +1,6 @@
+node_modules
+dist
+package-lock.json
+shit-happens-plan
+test-results
+playwright-report

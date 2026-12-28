@@ -1,0 +1,137 @@
+# Changelog
+
+## Unreleased — planificación
+
+- Paquete inicial de diseño, arquitectura y prompts H0–H7.
+- No se ha implementado ni probado código del videojuego.
+
+## H0 — aceptado tras revisión visual (2026-12-28)
+
+- Monorepo npm workspaces, cliente Three.js/WebGL2 con React UI, shared y simulation con Rapier WASM; workspace de servidor reservado.
+- Cubo dinámico sobre plataforma, caída repetible, pausa, snapshots y liberación de recursos.
+- Acumulador fijo, validación de configuración, CCD y predicción de contacto ajustada tras prueba física.
+- ESLint, Prettier, TypeScript strict, cinco tests Vitest y un smoke Playwright; CI configurada.
+- Documentación de comandos, versiones, resultados y limitaciones. Sin commit ni publicación y sin avanzar a H1.
+
+- El usuario acepta H0 tras revisar la escena. H1 continúa pendiente de autorización.
+
+## H1 — implementado, pendiente de playtest (2026-12-28)
+
+- Personaje dinámico con movimiento relativo a cámara, salto por pulsación, inercia, equilibrio, impacto, derribo, recuperación y caída al vacío.
+- Ragdoll incremental de cuatro articulaciones: pasivo, híbrido por defecto y activo experimental; comparativa medida.
+- Cámara orbital, malla provisional original con elasticidad visual, panel F2 local con colliders, parámetros, métricas y presets versionados.
+- 14 tests unitarios y dos pruebas Chromium; regresiones de H0 conservadas. Mediciones y límites en docs/H1_VALIDATION.md.
+- Pendiente aceptación humana. Sin bots, habilidades, publicación ni avance a H2.
+
+## Ajuste H1 — giros y salto (2026-12-28)
+
+- Giro físico coordinado de cara, torso y extremidades; torque amortiguado y ángulo corto, sin doble yaw visual.
+- Salto objetivo 1,1 m y gravedad efectiva ×1,4 durante salto voluntario: vuelo medido de 1,067 a 0,783 s y elevación de 1,435 a 1,060 m.
+- Parámetros nuevos en F2 y compatibilidad con presets v1 anteriores. Regresiones ampliadas a 16 tests, conservando impactos y estados.
+- Revisión solicitada tras primer playtest; pendiente nuevo visto bueno de H1.
+
+## H1 — suavizado al avanzar (2026-12-28)
+
+- Interpolación de posición/rotación entre ticks físicos y cámara siguiendo la misma pose de presentación.
+- Historial reiniciado al pausar, resetear, cambiar configuración o visibilidad; sin modificar física ni impactos.
+- 18 tests, con regresión numérica a 144 Hz y comprobación de quaternions; pendiente nueva revisión visual del usuario.
+
+## H1 — aceptado tras ajustes (2026-12-28)
+
+- El usuario confirma que movimiento, giro y salto se sienten mejor y autoriza H2. H1 queda aceptado; comienza trabajo local de bots en feat/h2-local-bots.
+
+## H2 — implementado, pendiente de playtest (2026-12-28)
+
+- Menú Entrenamiento con 0–3 bots y opciones de comportamiento; sin servicios externos.
+- Mundo físico compartido y mismo controlador para humanos/bots; IA de persecución, rodeo, evasión de bordes y recuperación.
+- Kill plane y respawn automático seguro, sin crear cuerpos adicionales; interpolación por generación.
+- Render de cuatro personajes por color y panel F2 de estados/targets y parámetros IA.
+- 28 tests y cuatro pruebas Chromium; protocolo de 180 s simulados documentado en docs/H2_VALIDATION.md. Playtest humano pendiente, H3 no iniciado.
+
+## H3 — combate implementado, pendiente de playtest (2026-12-28)
+
+- Chorro continuo, vómito en cono con stun/interrupción e inmunidad, trampa de un uso y peo con dash físico/knockback radial y límite aéreo.
+- Cooldowns, preparación y configuración compartidos con bots; señales procedurales y HUD. Panel F2 de parámetros de combate.
+- Apuntado con ratón; cámara pasa a botón central o Alt + izquierdo para separar disparo y giro.
+- 36 tests y cinco pruebas Chromium; 180 s simulados con uso de las cuatro habilidades por cada bot. Dash medido y ajustado a ≈4,04 m en suelo libre.
+- Informe en docs/H3_VALIDATION.md. Sin publicación ni avance a H4.
+
+## H3 — orine visual con caída (2026-12-28)
+
+- Chorro balístico con superficie continua cercana, fragmentación en gotas, inercia al girar y salpicaduras.
+- Pool limitado e instancias GPU, transparencia/brillo, pausa y limpieza de recursos. Sin cuerpos de partículas ni cambios en combate.
+- 41 tests y seis pruebas Chromium; capturas de arco/giro/drenaje revisadas. Pendiente visto bueno del usuario.
+
+## H3 — vómito viscoso (2026-12-28)
+
+- Ráfaga desde la boca con grumos verdes/ocres, hilos viscosos, gravedad y salpicaduras.
+- Manchas temporales; pools de partículas e instancias limitados, pausa y limpieza al reiniciar.
+- Orine aprobado conservado y reglas de combate sin cambios. Sin avance a H4.
+- Lint, tipos, build, 44 tests y siete pruebas Chromium correctos. Capturas revisadas; pendiente aprobación visual del usuario.
+
+### Revisión tubular y restos de comida
+
+- Sección circular del chorro y conexiones más gruesas para dar volumen tubular.
+- Trozos de comida poliédricos que giran, rebotan y reposan antes de desaparecer a los 4,5 s; pool limitado a 192.
+- Sin cambios en el orine ni reglas de combate. Capturas de ráfaga, restos y drenaje revisadas.
+
+## H3 — Fart VFX Lab independiente (2026-12-28)
+
+- Nueva entrada ?lab=fart con cuatro emisores, ButtSocket, explosión/chorro/estela de gas procedural, ondas 3D, líneas y distorsión opcional.
+- Squash & stretch con recuperación amortiguada, inclinación y movimiento secundario visual; collider separado.
+- Física con impulso, knockback radial, falloff, oclusión, CCD y carga aérea configurable; dummies, props y plataformas de prueba.
+- Panel en vivo, dos cámaras, métricas, repetición, restauración e importación/exportación JSON validada.
+- Entrenamiento y vómito conservados. Sin networking, nuevas dependencias ni avance a H4. Informe en docs/FART_VFX_LAB.md.
+- Lint, tipos, 55 tests, build y nueve pruebas Chromium correctos; capturas revisadas. Pendiente aprobación visual humana.
+
+## H4 — Arena vertical y agarre de bordes (2026-12-28)
+
+- Arena de tres alturas con rampas/descansos, barra giratoria, trampolín e hielo; datos compartidos entre collider/render y rutas de bots multinivel.
+- KO único por caída al vacío, crédito al último atacante válido y respawn seguro; caer a un piso inferior no elimina.
+- Agarre físico vulnerable a meao, vómito y trampa de caca. Subida con Espacio tras tres segundos; sin cuenta atrás.
+- Cámara más abierta con detección de terreno y VFX adaptados a superficies elevadas. Entrenamiento plano y Fart VFX Lab conservados.
+- Diez pruebas Chromium y protocolo de 180 s simulados correctos. Pendiente playtest humano; sin H5 ni publicación.
+- Lint, tipos, build y 69 tests correctos; informe en docs/H4_VALIDATION.md.
+
+### Cámara detrás y mayor velocidad
+
+- Seguimiento suave de la intención de movimiento, independiente del bamboleo físico y del apuntado en reposo; C/botón para recentrar.
+- Marco de movimiento estable al mantener teclas, altura suavizada en salto y terreno interpuesto temporalmente transparente.
+- Velocidad 6,5 m/s y aceleración máxima 30 m/s² para humano/bots, con respuesta más rápida y knockback conservado.
+- Fart VFX Lab conserva Orbital y actualiza Gameplay. H4 pendiente de revisión humana.
+- Lint, tipos, 73 tests, build y once pruebas Chromium correctos; capturas revisadas.
+
+### Órbita manual y nuevos controles
+
+- Cámara con botón derecho, sin autorrotación al retroceder o moverse lateralmente; C recentra por petición.
+- Q mantenida para mear, E para vomitar, R para trampa y Shift para peo. WASD conservado; reinicio por interfaz.
+- Botón izquierdo del escenario sin habilidades. HUD, ayuda y laboratorio actualizados; velocidad y física conservadas.
+
+Corrección del usuario antes del cierre: Q/E/R seleccionan y clic izquierdo usa la habilidad equipada; mantener para mear, un clic para vómito/trampa. Shift sigue directo. HUD destaca selección y sus botones seleccionan sin lanzar. El derecho permanece para cámara y cancela fuego mantenido.
+
+### Arena más grande, sin rampas y con agujeros
+
+- Base ampliada a 32 × 32 m con cuatro agujeros reales y caminos alrededor; rampas y descansos retirados.
+- Colliders, render, partículas y consultas de suelo coherentes; agarre en bordes interiores.
+- Bots con rutas alrededor de huecos y acceso por salto/agarre; respawns con margen de suelo. Hielo y trampolín reubicados.
+- Cámara y controles conservados; 75 tests y build correctos. Pendiente revisión humana.
+- Doce pruebas Chromium completas correctas, incluida caída por hueco y respawn seguro.
+
+### Ocultar UI excepto habilidades
+
+- H / Ocultar UI oculta paneles, cabecera y resto de overlays, conservando las habilidades utilizables.
+- H / Mostrar UI restaura; Escape mantiene el menú accesible. Formularios ignoran el atajo.
+- Sin cambios de cámara, controles de combate ni simulación.
+- Lint, tipos, 75 tests, build y trece casos Chromium correctos; captura de modo solo habilidades revisada.
+
+## H4: sensación de peso
+
+- Caída más rápida, menor control aéreo y aceleración algo más gradual con velocidad de carrera conservada.
+- Equilibrio compensado por gravedad; subida y trampolín ajustados para conservar acceso por impulsos. Bots saltan más cerca del destino.
+- Lint, tipos, 76 tests, build y 13 casos Chromium correctos.
+
+## H4: respuesta del movimiento y salto permisivo
+
+- Respuesta más pronta al acelerar y freno más firme al invertir, conservando inercia al soltar.
+- Salto con 100 ms de margen tras borde y 120 ms de memoria antes de aterrizar, sin doble salto.
+- Parámetros configurables en F2 y compatibilidad con presets anteriores; regresiones de borde, memoria, impactos, reset e inversión.
