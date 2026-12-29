@@ -317,6 +317,14 @@ async function start() {
       await replaceSession({ ...simulation.options }, config);
       broadcast(true);
     },
+    async applyLootConfig(config) {
+      if (host() || guest() || simulation.options.arena !== 'loot')
+        throw new Error('Mercancia disponible solo en El Botin local.');
+      await replaceSession(
+        { ...simulation.options, lootConfig: config },
+        simulation.config,
+      );
+    },
     async applyCombatConfig(config) {
       if (guest()) throw new Error('Solo el anfitrión cambia el combate.');
       await replaceSession(

@@ -44,3 +44,7 @@ Dos humanos, anfitrión autoritativo y hasta dos bots con las mismas reglas. Sal
 ## Excepcion autorizada: El Botin
 
 El usuario autoriza una segunda variante local manteniendo el mapa original. [GDD El Botin](loot/GAME_DESIGN_LOOT.md) especifica el modo futuro; entrega actual limitada a auditoria y geometria estatica L0/L1. Imagen isometrica aprobada para distribucion espacial, GDD para funciones. Mercancias, robos, entregas y doradas quedan pendientes de validar geometria. No cambia alcance del online en pausa ni acepta automaticamente hitos.
+
+## Avance autorizado a L2
+
+Tras el greybox, usuario autoriza recoger con F una caca normal, transporte con manos sobre cabeza, perdida fisica y recuperacion. Esta implementacion parcial valida la mercancia antes de entregas/robo/doradas. No implica aceptacion global de El Botin ni autorizacion para avanzar mas fases.

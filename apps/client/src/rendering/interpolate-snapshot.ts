@@ -54,6 +54,35 @@ export function interpolateTraining(
 ): TrainingSnapshot {
   return {
     ...current,
+    ...(current.loot
+      ? {
+          loot: {
+            ...current.loot,
+            items: current.loot.items.map((item) => {
+              const before = previous.loot?.items.find(
+                (p) => p.id === item.id && p.revision === item.revision,
+              );
+              if (
+                !before ||
+                item.state === 'carried' ||
+                item.state === 'recovery_pending'
+              )
+                return item;
+              return {
+                ...item,
+                position: interpolateVector(
+                  before.position,
+                  item.position,
+                  alpha,
+                ),
+                rotation: new Quaternion()
+                  .copy(before.rotation)
+                  .slerp(new Quaternion().copy(item.rotation), alpha),
+              };
+            }),
+          },
+        }
+      : {}),
     participants: current.participants.map((participant) => {
       const before = previous.participants.find((p) => p.id === participant.id);
       if (!before || before.generation !== participant.generation)

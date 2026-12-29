@@ -63,3 +63,7 @@ Revisión vigente de cámara: clic en escenario captura cursor; mover mouse gira
 ## Trabajo actual - El Botin L1
 
 Segunda arena local seleccionable, original conservado. Greybox segun imagen isometrica aprobada, antes de mercancias/robos/doradas. Ver [AUDIT](docs/loot/AUDIT.md), [plan](docs/loot/IMPLEMENTATION_PLAN.md), [layout](docs/loot/ARENA_LAYOUT.md) y [pruebas](docs/loot/TEST_PLAN.md). Requiere revision humana de geometria, colisiones y circulacion antes de L2. Multiplayer en pausa.
+
+## Trabajo vigente - El Botin L2 autorizado
+
+Usuario pide continuar con mercancia basica tras greybox: una normal, F recoge, transporte sobre cabeza con manos, perdida por derribo/colgado/KO y recuperacion fisica. Ver docs/loot/LOOT_STATE_MACHINE.md y TEST_PLAN.md. L3 entregas, L4 spawns multiples, L5 robo y L6 doradas siguen pendientes de aprobacion. Ambas arenas y combate actual conservados; red en pausa.

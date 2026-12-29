@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DebugPanel } from './DebugPanel';
 import { TrainingMenu } from './TrainingMenu';
+import { LootHud } from './LootHud';
 import { CombatHud } from './CombatHud';
 import type { LabController } from './controller';
 import { isEditing } from '../input/player-input';
@@ -162,6 +163,7 @@ export function App({ controller }: { controller: LabController }) {
           {(mouseCaptured || mouseFallback) && (
             <div className="camera-reticle" aria-hidden="true" />
           )}
+          <LootHud session={session} />
           {session.match && (
             <MatchHud
               match={session.match}

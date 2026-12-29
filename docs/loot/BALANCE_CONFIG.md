@@ -16,3 +16,20 @@
 Entregas normal/dorada 5/15, KO 1; dos normales y una dorada maxima; reposicion 3 s; aviso 2 s; oportunidades doradas 25/55/85 s; robo 0.8 s a 1 H; proteccion de robo 1 s y de recogida anterior 0.5 s. Preparacion 3 s e intermedio 5 s. No implementar ni simular estos parametros hasta sus fases.
 
 Pendientes: ajuste humano de anchuras, dificultad de rampas con combate, uso real de todas las rutas y camara a traves de coberturas. No afirmar balance a partir de tests tecnicos.
+
+## L2 activo - una caca normal
+
+DEFAULT_LOOT en shared/loot.ts; rangos, unidades y pasos en LOOT_FIELDS, validados por validateLoot. TrainingOptions.lootConfig permite ajustar la sesion local. Panel F2 > Mercancia normal L2 (solo servidor de desarrollo) aplica y reconstruye la sesion.
+
+| Parametro                   | Default                                                        |
+| --------------------------- | -------------------------------------------------------------- |
+| Recogida                    | F, rango 3D 1.35 m, autoPickup false                           |
+| Cuerpo libre                | esfera radio 0.25 m, masa 1.5 kg                               |
+| Contacto                    | restitucion 0.3, friccion 0.7                                  |
+| Anclaje                     | +1.02 m sobre torso, 0.06 m hacia delante                      |
+| Salida al perder            | hereda 70% de velocidad, +1.5 m/s vertical y +1.2 m/s frontal  |
+| Proteccion antiguo portador | 0.5 s; los otros actores pueden recoger inmediatamente         |
+| Recuperacion                | aviso 2 s, confirmacion de inaccesible/penetracion 3 s         |
+| Velocidad libre maxima      | 10 m/s, freno por impulso sobre la caca, nunca sobre personaje |
+
+Una sola mercancia en L2; sin doradas ni entregas. El KO de prueba conserva puntuacion existente. No hay penalizacion de masa, velocidad, resistencia o habilidades al transportar. No hay liberacion voluntaria todavia.

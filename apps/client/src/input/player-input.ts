@@ -18,6 +18,7 @@ export function createPlayerInput(
 ) {
   const held = new Set<string>();
   let jump = false;
+  let interact = false;
   let seq = 0;
   let movementChord = '';
   let movementYaw = 0;
@@ -28,6 +29,7 @@ export function createPlayerInput(
   function clear() {
     held.clear();
     jump = false;
+    interact = false;
     fireHeld = false;
     cursor = null;
     movementChord = '';
@@ -52,6 +54,7 @@ export function createPlayerInput(
     if (event.code === 'Escape' && !event.repeat) actions.menu?.();
     if (
       [
+        'KeyF',
         'KeyW',
         'KeyA',
         'KeyS',
@@ -72,6 +75,7 @@ export function createPlayerInput(
       held.add(event.code);
       if (!event.repeat) {
         if (event.code === 'Space') jump = true;
+        if (event.code === 'KeyF') interact = true;
         if (event.code === 'KeyQ') selectSkill('pee');
         if (event.code === 'KeyE') selectSkill('vomit');
         if (event.code === 'KeyR') selectSkill('trap');
@@ -166,6 +170,7 @@ export function createPlayerInput(
         moveZ:
           (-right * Math.sin(inputYaw) - forward * Math.cos(inputYaw)) / length,
         jumpPressed: jump,
+        interactPressed: interact,
         abilities: {
           ...NO_ABILITIES,
           ...pressed,
@@ -176,6 +181,7 @@ export function createPlayerInput(
         ...(aim ? { aim } : {}),
       };
       jump = false;
+      interact = false;
       pressed = { vomitPressed: false, trapPressed: false, dashPressed: false };
       return result;
     },

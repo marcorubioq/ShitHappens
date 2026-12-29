@@ -4,6 +4,7 @@ import type {
   CharacterSnapshot,
   TrainingSnapshot,
   CombatConfig,
+  LootConfig,
   Ability,
   MatchConfig,
   NetworkStatus,
@@ -48,6 +49,7 @@ export interface LabController {
   showColliders(value: boolean): void;
   applyConfig(config: CharacterConfig): Promise<void>;
   applyCombatConfig(config: CombatConfig): Promise<void>;
+  applyLootConfig(config: LootConfig): Promise<void>;
   useAbility(ability: Exclude<Ability, 'pee'>): void;
   selectSkill(skill: Exclude<Ability, 'dash'>): void;
   selectedSkill(): Exclude<Ability, 'dash'> | null;

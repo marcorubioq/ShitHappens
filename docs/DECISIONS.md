@@ -221,3 +221,9 @@ Se anaden repisas inferiores recuperables exigidas por GDD, bajo los vacios de r
 ## Giro rapido solo durante el ataque
 
 Correccion expresa del usuario: seleccionar una skill no debe orientar hacia la mira. Se retira aimHeld introducido para la seleccion; CombatSystem.control conserva prioridad de apuntado solo para canal/preparacion/carga o ataque valido que empieza. Se mantiene aimTurnSpeed=2 por torque. Movimiento normal, geometria y fases de El Botin sin cambios. No se modifica networking ni se inicia L2.
+
+## L2 autorizado: una mercancia de prueba
+
+Se implementa una sola normal para validar recoger/transporte/perdida antes de scoring y spawns multiples. No se utiliza la trampa de combate como mercancia: su identidad y fisicas son independientes. La carga no pesa sobre el actor; collider desactivado y pose visual con manos. Caida/rebote usa Rapier, no interpolacion como autoridad. Proteccion solo al antiguo portador evita recogida instantanea propia sin bloquear rivales.
+
+Orden de actor lexicografico decide F simultaneo en esta fase. Si un golpe deja derribado al actor en el mismo tick, la invalidacion impide recoger. Antes de agregar entregas/robo se ampliara el orden de eventos segun GDD. Recuperacion no elimina objetos accesibles por antiguedad; conserva repisas. Se reutilizan cinco marcas, seleccion circular simple para reponer una unidad inaccesible, no el spawn manager ponderado de L4.

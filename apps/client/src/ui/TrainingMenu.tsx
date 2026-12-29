@@ -178,9 +178,9 @@ export function TrainingMenu({ controller }: { controller: LabController }) {
             </div>
             {arena === 'loot' && (
               <p className="menu-hint" role="note">
-                Greybox local de La Fabrica: valida rutas, rampas y caidas. Sin
-                mercancias ni entregas todavia. F6 cambia entre gameplay,
-                isometrica, superior y libre.
+                El Botin L2: F recoge una caca normal; cae al ser derribado. Sin
+                entregas todavia. F6 cambia entre gameplay, isometrica, superior
+                y libre.
               </p>
             )}
             <p className="menu-hint">

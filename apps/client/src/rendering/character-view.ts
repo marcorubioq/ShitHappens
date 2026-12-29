@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { lootCarryYaw } from '@sh/shared';
 import type {
+  Vector3,
   CharacterSnapshot,
   CombatEvent,
   CombatStateSnapshot,
@@ -103,6 +105,7 @@ export function createCharacterView(scene: THREE.Scene, color = '#d9f76a') {
   const gestures = new CharacterGestures();
   const up = new THREE.Vector3(0, 1, 0);
   const shoulder = new THREE.Vector3();
+  const carryHands = [new THREE.Vector3(), new THREE.Vector3()];
   const reach = new THREE.Vector3();
   const visualRotation = new THREE.Quaternion();
   const visualOffset = new THREE.Vector3();
@@ -124,10 +127,19 @@ export function createCharacterView(scene: THREE.Scene, color = '#d9f76a') {
       combat?: CombatStateSnapshot,
       event?: CombatEvent,
       context: GestureContext = {},
+      carried?: Vector3,
     ) {
       const motion = animation.update(snapshot, dt, combat, event);
       const gesture = gestures.update(snapshot, dt, combat, context);
-      const supports = gripHands(snapshot);
+      if (carried)
+        carryHands.forEach((hand, index) =>
+          hand
+            .set(index === 0 ? -0.24 : 0.24, -0.14, 0)
+            .applyAxisAngle(up, lootCarryYaw(snapshot))
+            .add(carried),
+        );
+      const carrySupports = carried ? carryHands : null;
+      const supports = gripHands(snapshot) ?? carrySupports;
       root.userData.gesture = gesture.name;
       hands.forEach((hand, index) => {
         hand.visible = !!supports && root.visible;

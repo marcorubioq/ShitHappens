@@ -280,3 +280,12 @@ Corrección del usuario antes del cierre: Q/E/R seleccionan y clic izquierdo usa
 - Giro rapido hacia reticula solo durante disparo de chorro o preparacion/carga de vomito.
 - Seleccionar Q/E conserva orientacion de locomocion, por aclaracion del usuario.
 - aimTurnSpeed=2 configurable en F2, sin snap ni cambios de velocidad.
+
+## El Botin L2 - normal recogible y transporte
+
+- F contextual recoge una normal con validacion de distancia/vision/estado y propiedad unica.
+- Transporte sobre cabeza con dos manos, sin modificar velocidad, salto o habilidades; perdida por derribo, colgado o KO.
+- Cuerpo libre Rapier con rebote, movimiento heredado, limite de velocidad y proteccion breve del antiguo portador.
+- Recuperacion de vacio/inaccesible/incrustacion y persistencia en repisas; pool de una unidad, reset y cierre de ronda limpios.
+- Aviso F y estado de portador; configuracion local F2 y recogida automatica opcional. Bots solo recogen oportunistamente con mismas reglas.
+- Mantiene arena original y modos/laboratorios; sin entregas, robo, doradas, spawns multiples ni nuevas pruebas multiplayer.

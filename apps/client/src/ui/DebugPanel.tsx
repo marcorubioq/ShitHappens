@@ -8,6 +8,7 @@ import type {
 } from '@sh/shared';
 import type { LabController, LabMetrics } from './controller';
 import { BotDebug } from './BotDebug';
+import { LootDebug } from './LootDebug';
 import { CombatDebug } from './CombatDebug';
 
 const fields: [
@@ -242,6 +243,9 @@ export function DebugPanel({
       </details>
       <BotDebug controller={controller} session={session} />
       <CombatDebug controller={controller} combat={session.combat} />
+      {import.meta.env.DEV && session.loot && (
+        <LootDebug controller={controller} loot={session.loot} />
+      )}
       <p role="status" className="debug-note">
         {message}
       </p>

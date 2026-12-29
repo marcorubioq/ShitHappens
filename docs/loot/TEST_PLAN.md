@@ -27,3 +27,23 @@ Casos de recogida, robo, doradas, duplicaciones y scoring del GDD se agregan sol
 Chromium final: 11/11 pruebas correctas (1.2 min de bateria automatizada, no partida grabada). Incluye cuatro regresiones de arena original, dos de Fart VFX Lab, tres de camara/captura de mouse, carga de vomito y seleccion/inspeccion/regreso del greybox. Capturas en test-results/loot-greybox-final/loot-greybox-local-factory-2c5bd-nd-exposes-inspection-views-chromium/ (factory-isometric.png, factory-top.png, factory-free.png).
 
 Limites L1: agarre en labios planos expuestos; costados de rampas no ofrecen agarre nuevo. Marcadores de inodoros/tuberia son visuales y no interactivos. No se valida estrategia de transporte ni rendimiento de GPU real. No se ha ejecutado nueva prueba entre equipos.
+
+## L2 - pruebas de mercancia basica
+
+loot-system.test.ts: recogida y simultaneidad, propietario unico y pool fijo, impacto leve vs derribo, impulso heredado y recogida inmediata por otro actor, colgado/respawn, fin/reset de ronda, permanencia de repisa inferior, recuperacion de vacio y penetracion, rango y pared, secuencia F obsoleta, recogida automatica opcional, limite de velocidad y sesion original sin loot. Recorrido con PlayerInput verifica recoger, saltar y disparar conservando la mercancia.
+
+loot-carry.spec.ts: recorrido humano con teclado hasta la mercancia, F manual, pose visual, salto, liberacion mediante impacto de prueba. Recorrido dirigido, no partida grabada ni playtest humano. Ajuste del test: direcciones WASD se calculan respecto al yaw real de camara para no confundir controles con coordenadas del mapa.
+
+Revisar manualmente apoyo de manos, seguimiento en giros, perdida en combate y claridad del aviso F. Aun no existen entregas, robo, doradas o spawns multiples. No ejecutar una partida grabada ni generar ZIP sin solicitud.
+
+### Resultados L2 y referencias de API
+
+- Lint y typecheck correctos; build correcto con advertencia preexistente de bundle grande.
+- Suite global: 144 assertions aprobadas en 32 archivos, pero ejecucion no limpia: un ECONNRESET asincrono en apps/server/src/signaling-server.test.ts, incidencia preexistente registrada en la tarea anterior. No se altera ni suprime ese test. Log test-results/loot-l2-unit-full.txt.
+- Nueve pruebas dirigidas de LootSystem aprobadas por separado. Se distinguen de playtest humano.
+- Prueba manual automatizada con teclado y F, salto y derribo aprobada en 26.2 s, captura normal-overhead-carry.png en test-results/loot-l2-north-route. Los intentos iniciales del script fallaban al usar direcciones fijas o atravesar coberturas; se corrigio el recorrido del test por la estacion norte, sin cambiar geometria/fisicas para aprobarlo.
+- Referencias consultadas: [Rapier RigidBody.setEnabled](https://rapier.rs/javascript3d/classes/RigidBody.html#setEnabled), [World.intersectionWithShape](https://rapier.rs/javascript3d/classes/World.html#intersectionWithShape). Firmas contrastadas con declaraciones de Rapier 0.21.0 instalado; lockfile conservado.
+
+Bateria final de navegador: loot-carry, loot-greybox, free-camera, vomit-charge: 7/7 pruebas aprobadas en 54.1 s. Captura revisada en test-results/loot-l2-browser-final/loot-carry-F-collects-a-no-47906-k-and-releases-on-knockdown-chromium/normal-overhead-carry.png. Multiplayer sigue en pausa; no se ejecuta una prueba entre clientes ni una partida grabada, ni se genera ZIP.
+
+El panel nuevo LootDebug se muestra solo con import.meta.env.DEV; no se muestra en builds de distribucion. Usa los validadores compartidos y reinicia sesion completa al aplicar.

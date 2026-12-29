@@ -325,3 +325,11 @@ Lobby local ofrece Arena abierta original, Plataforma de entrenamiento y El Boti
 Seleccionar Q/E no cambia orientacion ni inicia apuntado. Sin ataque, el personaje mira hacia su movimiento, incluido retroceso. Al disparar el chorro o preparar/cargar vomito, prioriza la mira y utiliza giro fisico rapido. Al terminar, vuelve a seguir el movimiento.
 
 Parametro aimTurnSpeed: multiplicador adimensional 1-3, default 2. Rigidez/limite de torque de yaw escalan con su cuadrado y amortiguacion con el multiplicador; no asigna rotacion ni elimina impulsos externos. F2 permite ajustarlo. Presets version 1 antiguos completan default. Test comparativo de giro 180 grados durante ataque: 1.05 s a 0.383 s hasta error menor de 10 grados.
+
+## El Botin L2 - recoger y transportar
+
+Hay una caca normal en el patio, sin puntuacion de entrega. F recoge dentro de 1.35 m con linea de vision; aviso contextual muestra objetivo valido. No recoge desde derribo, recuperacion, colgado, KO ni stun. Dos intentos simultaneos se resuelven por ID de actor estable; solo un portador.
+
+La caca se sostiene sobre la cabeza con ambas manos. Conserva velocidad, salto y ataques. Impactos leves/stun no liberan por si solos; derribo, borde colgado y KO si. Libre: esfera de 1.5 kg, radio 0.25 m, rebote 0.3 y friccion 0.7, hereda movimiento del portador; velocidad acotada 10 m/s. Antiguo portador espera 0.5 s; otro jugador puede recoger de inmediato. No existe robo ni soltar voluntario.
+
+Objeto accesible permanece sin caducidad, incluso en repisa inferior. Caida bajo kill plane o inaccesibilidad/penetracion confirmada 3 s reserva recuperacion 2 s antes de reaparecer en punto valido; si ocupado, espera. No son los spawns multiples ni los tiempos de dorada del GDD. Config en DEFAULT_LOOT/LOOT_FIELDS y F2 > Mercancia normal L2 (solo servidor de desarrollo). Sin L3 ni nuevas reglas de scoring.

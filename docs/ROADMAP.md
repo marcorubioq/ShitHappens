@@ -228,3 +228,7 @@ Segunda arena autorizada expresamente por el usuario, preservando Arena abierta.
 ### Ajuste autorizado tras greybox: giro al disparar
 
 Solo al disparar chorro o preparar/cargar vomito se orienta rapidamente hacia reticula. Seleccionar Q/E no cambia orientacion de locomocion. aimTurnSpeed=2 configurable 1-3. Mantener revision geometrica y L2 pendientes.
+
+## El Botin L2 - mercancia basica autorizada
+
+Una caca normal por ronda, recogida F con linea de vision, transporte sin penalizaciones, perdida fisica al derribo/colgado/KO, proteccion anterior 0.5 s y recuperacion si inaccesible. Una entidad/cuerpo reutilizable, estado en simulacion y pose visual independiente. F2 permite ajustar configuracion/autoPickup. Bots recogen oportunistamente con mismo PlayerInput, sin estrategia de entregas. No implementar L3-L6 ni obstaculos dinamicos; detenerse para probar transporte.

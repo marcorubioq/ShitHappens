@@ -1,5 +1,10 @@
 import * as THREE from 'three';
-import { factoryHeight, factoryWalkable, arenaBaseSafe } from '@sh/shared';
+import {
+  lootCarryPosition,
+  factoryHeight,
+  factoryWalkable,
+  arenaBaseSafe,
+} from '@sh/shared';
 import { headPoopContact } from '@sh/simulation';
 import type {
   CharacterConfig,
@@ -9,6 +14,7 @@ import type {
 } from '@sh/shared';
 import { createFollowCamera } from '../camera/follow-camera';
 import { createCharacterView } from './character-view';
+import { createLootView } from './loot-view';
 import { createCombatView } from './combat-view';
 import { createFactoryArenaView } from './factory-arena-view';
 import { createArenaView } from './arena-view';
@@ -106,6 +112,7 @@ export function createScene(
   const characters = new Map<string, ReturnType<typeof createCharacterView>>();
   const characterGenerations = new Map<string, number>();
   const fart = createArenaFartView(scene);
+  const loot = map === 'loot' ? createLootView(scene) : null;
   const combat = createCombatView(
     scene,
     config.groundHalfExtent,
@@ -348,6 +355,9 @@ export function createScene(
               (e) => e.kind === 'dash' && e.actorId === participant.id,
             ),
           },
+          snapshot.loot?.items.some((i) => i.carrierId === participant.id)
+            ? lootCarryPosition(participant.character, snapshot.loot.config)
+            : undefined,
         );
         if (participant.id === human.id) {
           const q = participant.character.body.rotation;
@@ -373,6 +383,9 @@ export function createScene(
         effectsDelta,
         snapshot.tick,
       );
+      loot?.update(snapshot, effectsDelta);
+      renderer.domElement.dataset.lootState =
+        snapshot.loot?.items[0]?.state ?? 'none';
       debug.visible = !!lines;
       if (lines) {
         debug.geometry.dispose();
@@ -396,6 +409,7 @@ export function createScene(
       scene.remove(headMarker);
       headMarker.geometry.dispose();
       headMarker.material.dispose();
+      loot?.dispose();
       combat.dispose();
       fart.dispose();
       arena?.dispose();
