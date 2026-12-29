@@ -44,6 +44,7 @@ export interface CharacterConfig {
   turnStrength: number;
   turnDamping: number;
   maxTurnTorque: number;
+  slopeBalance: number;
   balanceStrength: number;
   balanceDamping: number;
   maxTorque: number;
@@ -80,6 +81,7 @@ export const DEFAULT_CHARACTER: Readonly<CharacterConfig> = Object.freeze({
   turnStrength: 90,
   turnDamping: 28,
   maxTurnTorque: 90,
+  slopeBalance: 2,
   balanceStrength: 360,
   balanceDamping: 60,
   maxTorque: 360,
@@ -118,6 +120,7 @@ export const CHARACTER_RANGES: Readonly<
   turnStrength: [10, 180],
   turnDamping: [5, 60],
   maxTurnTorque: [10, 180],
+  slopeBalance: [1, 3],
   balanceStrength: [0, 400],
   balanceDamping: [0, 80],
   maxTorque: [20, 400],
@@ -226,6 +229,7 @@ export function parsePreset(text: string): CharacterConfig {
     'moveResponse',
     'reversalBraking',
     'jumpGravityScale',
+    'slopeBalance',
     'aimTurnSpeed',
     'turnStrength',
     'turnDamping',

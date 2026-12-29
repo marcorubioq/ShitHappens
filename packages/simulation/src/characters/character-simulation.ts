@@ -30,6 +30,7 @@ export class CharacterSimulation {
   private lastSeq = -1;
   private state: CharacterState = 'airborne';
   private grounded = false;
+  private groundNormal: Vector3 = { x: 0, y: 1, z: 0 };
   private downTime = 0;
   private recoveryTime = 0;
   private recoveryAirTime = 0;
@@ -288,15 +289,26 @@ export class CharacterSimulation {
         this.state === 'recovering' ? Math.min(1, this.recoveryTime / 0.15) : 1;
       const assistance =
         this.state === 'recovering' || this.recoveryGrace > 0 ? 1.35 : 1;
+      const slopeSupport =
+        control &&
+        this.grounded &&
+        this.groundNormal.y < 0.98 &&
+        this.impactTime === 0
+          ? this.config.slopeBalance
+          : 1;
       const gravityLoad = -this.config.gravity / 9.81;
       const torque = balanceTorque(
         this.body.rotation(),
         this.body.angvel(),
-        this.config.balanceStrength * recovery * gravityLoad * assistance,
+        this.config.balanceStrength *
+          recovery *
+          gravityLoad *
+          assistance *
+          slopeSupport,
         this.config.balanceDamping *
           Math.sqrt(gravityLoad) *
-          Math.sqrt(assistance),
-        this.config.maxTorque * gravityLoad * assistance,
+          Math.sqrt(assistance * slopeSupport),
+        this.config.maxTorque * gravityLoad * assistance * slopeSupport,
       );
       if (
         (control || this.grip) &&
@@ -339,6 +351,7 @@ export class CharacterSimulation {
     this.grounded = this.detectGround();
   }
   private detectGround(): boolean {
+    this.groundNormal = { x: 0, y: 1, z: 0 };
     if (this.grip) return false;
     if (this.jumpLock > 0) return false;
     const p = this.body.translation();
@@ -364,13 +377,14 @@ export class CharacterSimulation {
       );
       if (!hit || hit.normal.y <= 0.65) return false;
       const v = this.body.linvel();
-      return (
+      const valid =
         v.y <= 0.7 ||
         (hit.normal.y < 0.98 &&
           Math.abs(
             v.x * hit.normal.x + v.y * hit.normal.y + v.z * hit.normal.z,
-          ) < 0.9)
-      );
+          ) < 0.9);
+      if (valid) this.groundNormal = { ...hit.normal };
+      return valid;
     });
   }
   private transition(): void {

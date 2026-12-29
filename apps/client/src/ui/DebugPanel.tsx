@@ -36,6 +36,7 @@ const fields: [
   ['friction', 'Fricción', '0–1', 0.05],
   ['linearDamping', 'Amortiguación lineal', '1/s', 0.05],
   ['angularDamping', 'Amortiguación angular', '1/s', 0.1],
+  ['slopeBalance', 'Apoyo en pendientes', 'x', 0.1],
   ['balanceStrength', 'Equilibrio', 'N·m', 5],
   ['balanceDamping', 'Freno angular', 'N·m·s', 1],
   ['maxTorque', 'Torque máximo', 'N·m', 5],
