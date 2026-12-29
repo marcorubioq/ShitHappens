@@ -20,6 +20,16 @@ export function TrainingMenu({ controller }: { controller: LabController }) {
   const [config, setConfig] = useState<BotConfig>({
     ...controller.training().options.botConfig,
   });
+  const [capacity, setCapacity] = useState(network.settings?.capacity ?? 10);
+  const humans = network.role ? (network.players?.length ?? 1) : 1;
+  const actualBots = network.role === 'host' ? capacity - humans : bots;
+  const roomSettings = {
+    capacity,
+    bots: capacity - humans,
+    arena,
+    botConfig: config,
+    match,
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -27,25 +37,26 @@ export function TrainingMenu({ controller }: { controller: LabController }) {
     return () => clearInterval(timer);
   }, [controller]);
   useEffect(() => {
-    if (network.role === 'host' && bots > 2) setBots(2);
-    if (network.role && arena === 'loot') setArena('vertical');
-  }, [network.role, bots, arena]);
-  useEffect(() => {
-    if (network.role === 'host' && bots <= 2) {
+    if (network.role === 'host') {
       try {
-        if (arena !== 'loot')
-          controller.configureRoom({ bots, arena, botConfig: config, match });
+        controller.configureRoom({
+          capacity,
+          bots: capacity - humans,
+          arena,
+          botConfig: config,
+          match,
+        });
       } catch {
         /* Invalid form values remain editable until start. */
       }
     }
-  }, [controller, network.role, bots, arena, config, match]);
+  }, [controller, network.role, capacity, humans, arena, config, match]);
   async function start() {
     setBusy(true);
     setError('');
     try {
       validateMatch(match);
-      await controller.startTraining(bots, config, arena, match);
+      await controller.startTraining(actualBots, config, arena, match);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'No se pudo iniciar');
     } finally {
@@ -71,7 +82,11 @@ export function TrainingMenu({ controller }: { controller: LabController }) {
           <br />
           Empuja, interrumpe y hazlos caer.
         </p>
-        <PeerLobby controller={controller} network={network} />
+        <PeerLobby
+          controller={controller}
+          network={network}
+          settings={roomSettings}
+        />
         {network.role !== 'guest' && (
           <>
             <div
@@ -80,7 +95,7 @@ export function TrainingMenu({ controller }: { controller: LabController }) {
               className="bot-picker"
             >
               {(network.role === 'host'
-                ? [0, 1, 2]
+                ? Array.from({ length: 11 - humans }, (_, i) => i)
                 : [0, 1, 2, 3, 6, 9, 12]
               ).map((count) => (
                 <button
@@ -88,8 +103,12 @@ export function TrainingMenu({ controller }: { controller: LabController }) {
                   key={count}
                   type="button"
                   role="radio"
-                  aria-checked={count === bots}
-                  onClick={() => setBots(count)}
+                  aria-checked={count === actualBots}
+                  onClick={() =>
+                    network.role === 'host'
+                      ? setCapacity(humans + count)
+                      : setBots(count)
+                  }
                 >
                   <b>{count}</b>
                   <span>{count === 1 ? 'bot' : 'bots'}</span>
@@ -105,9 +124,7 @@ export function TrainingMenu({ controller }: { controller: LabController }) {
                 [
                   ['vertical', 'Arena abierta'],
                   ['flat', 'Plataforma de entrenamiento'],
-                  ...(!network.role
-                    ? [['loot', 'El Botin - greybox'] as const]
-                    : []),
+                  ['loot', 'El Botin - greybox'],
                 ] as const
               ).map(([value, label]) => (
                 <button
@@ -130,7 +147,7 @@ export function TrainingMenu({ controller }: { controller: LabController }) {
             </div>
             <p className="menu-hint">
               {network.role === 'host'
-                ? `Dos humanos + ${bots} bots. El anfitrión controla las rondas.`
+                ? `${humans} humanos + ${actualBots} bots = ${capacity} participantes. Máximo 10 humanos; entrada solo en lobby.`
                 : bots === 0
                   ? 'Solo tú: practica a tu ritmo.'
                   : `Tú + ${bots} ${bots === 1 ? 'bot' : 'bots'}. Persecución, choques y caídas físicas.`}

@@ -367,3 +367,44 @@ it('extends the ballistic urine stream with the configured combat range while re
   expect(reaches[1]!).toBeGreaterThan(5.5);
   expect(reaches[1]!).toBeLessThan(7);
 });
+
+it('prepares broad-phase bounds while preserving liquid contacts on transformed arena meshes', () => {
+  const geometry = new THREE.BoxGeometry(12, 0.5, 12),
+    material = new THREE.MeshBasicMaterial(),
+    mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(2, 2, 1);
+  mesh.rotation.z = 0.15;
+  mesh.updateMatrixWorld(true);
+  try {
+    const ray = new THREE.Raycaster(
+      new THREE.Vector3(2, 5, 1),
+      new THREE.Vector3(0, -1, 0),
+      0,
+      6,
+    );
+    const expected = ray.intersectObject(mesh)[0]!;
+    const collision = new LiquidCollision(20, [mesh], () => false);
+    expect(geometry.boundingBox).not.toBeNull();
+    const hit = collision.trace(
+      { x: 2, y: 5, z: 1 },
+      { x: 2, y: -1, z: 1 },
+      'none',
+      0.02,
+    );
+    expect(hit).not.toBeNull();
+    expect(hit!.point.x).toBeCloseTo(expected.point.x);
+    expect(hit!.point.y).toBeCloseTo(expected.point.y);
+    expect(hit!.point.z).toBeCloseTo(expected.point.z);
+    expect(
+      collision.trace(
+        { x: 2, y: 5, z: 1 },
+        { x: 2.1, y: 5, z: 1 },
+        'none',
+        0.02,
+      ),
+    ).toBeNull();
+  } finally {
+    geometry.dispose();
+    material.dispose();
+  }
+});

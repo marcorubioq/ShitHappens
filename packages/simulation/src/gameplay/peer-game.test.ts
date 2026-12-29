@@ -63,14 +63,14 @@ it.each([0, 2])(
       expect(decodePeerMessage('{bad')).toBeNull();
       expect(
         decodePeerMessage(
-          JSON.stringify({ version: 1, type: 'ping', time: Date.now() }),
+          JSON.stringify({ version: 2, type: 'ping', time: Date.now() }),
         )?.type,
       ).toBe('ping');
       expect(decodePeerMessage('x'.repeat(60_001))).toBeNull();
       expect(
         decodePeerMessage(
           JSON.stringify({
-            version: 1,
+            version: 2,
             type: 'input',
             epoch: 1,
             input: { seq: 1, moveX: 10, moveZ: 0, jumpPressed: false },
@@ -80,7 +80,7 @@ it.each([0, 2])(
       expect(
         decodePeerMessage(
           JSON.stringify({
-            version: 1,
+            version: 2,
             type: 'input',
             epoch: 1,
             input: { seq: 1, moveX: 0, moveZ: 0, jumpPressed: false },
@@ -89,6 +89,43 @@ it.each([0, 2])(
       ).toBe('input');
     } finally {
       session.dispose();
+    }
+  },
+);
+
+it.each(['flat', 'vertical', 'loot'] as const)(
+  'replicates ten humans in %s and replaces a disconnected guest in place',
+  async (arena) => {
+    const game = await LocalGameSession.create({ arena, humans: 10, bots: 0 });
+    try {
+      const before = game.snapshot();
+      expect(before.participants.filter((p) => !p.isBot)).toHaveLength(10);
+      game.setHumanControllers(
+        before.options.humanIds!.filter((id) => id !== 'player-7'),
+      );
+      const after = game.snapshot();
+      expect(after.participants).toHaveLength(10);
+      expect(after.participants[7]!.isBot).toBe(true);
+      expect(after.participants[7]!.character).toEqual(
+        before.participants[7]!.character,
+      );
+      for (let tick = 0; tick < 120; tick++) game.step();
+      const snapshot = game.snapshot();
+      const wire = encodePeerMessage({
+        type: 'start',
+        frame: { seq: 1, epoch: 1, paused: false, snapshot },
+      });
+      expect(decodePeerMessage(wire)?.type).toBe('start');
+      expect(wire.length).toBeLessThan(120000);
+      console.log(
+        JSON.stringify({
+          arena,
+          players: snapshot.participants.length,
+          bytes: wire.length,
+        }),
+      );
+    } finally {
+      game.dispose();
     }
   },
 );

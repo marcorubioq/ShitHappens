@@ -36,6 +36,16 @@ export function playerPerspective(
 export class PeerGame {
   readonly room: PeerRoom;
   readonly input = new RemoteInputBuffer();
+  private readonly inputs = new Map<string, RemoteInputBuffer>();
+  clearInputs() {
+    this.input.clear();
+    for (const buffer of this.inputs.values()) buffer.clear();
+  }
+  consumeInputs(now: number) {
+    return new Map(
+      [...this.inputs].map(([id, buffer]) => [id, buffer.consume(now)]),
+    );
+  }
   private sent = 0;
   private received = -1;
   private epoch = 0;
@@ -43,22 +53,35 @@ export class PeerGame {
     frame: (frame: PeerFrame, start: boolean) => void;
     lobby: () => void;
     closed: () => void;
+    roster?: () => void;
   }) {
     this.room = new PeerRoom({
       closed: hooks.closed,
-      message: (message: PeerMessage) => {
+      roster: () => {
+        const ids = new Set(this.room.snapshot().players?.map((p) => p.id));
+        for (const id of this.inputs.keys())
+          if (!ids.has(id)) this.inputs.delete(id);
+        hooks.roster?.();
+      },
+      message: (message: PeerMessage, id: string) => {
         const role = this.room.snapshot().role;
         if (
           role === 'host' &&
           (message.type === 'input' || message.type === 'action') &&
           message.epoch === this.epoch &&
           this.room.snapshot().phase === 'playing'
-        )
-          this.input.receive(
+        ) {
+          let buffer = this.inputs.get(id);
+          if (!buffer) {
+            buffer = id === 'player-1' ? this.input : new RemoteInputBuffer();
+            this.inputs.set(id, buffer);
+          }
+          buffer.receive(
             message.input,
             performance.now(),
             message.type === 'action',
           );
+        }
         if (role !== 'guest') return;
         if (message.type === 'settings') this.room.configure(message.settings);
         else if (message.type === 'lobby') {
@@ -75,7 +98,13 @@ export class PeerGame {
           this.received = f.seq;
           if (message.type === 'start') this.room.playing();
           hooks.frame(
-            { ...f, snapshot: playerPerspective(f.snapshot, 'player-1') },
+            {
+              ...f,
+              snapshot: playerPerspective(
+                f.snapshot,
+                this.room.snapshot().selfId ?? 'player-1',
+              ),
+            },
             message.type === 'start',
           );
         }
@@ -86,7 +115,8 @@ export class PeerGame {
     this.sent = 0;
     this.received = -1;
     this.epoch = 0;
-    this.input.clear();
+    this.clearInputs();
+    this.inputs.clear();
   }
   broadcast(
     snapshot: TrainingSnapshot,
@@ -116,6 +146,7 @@ export class PeerGame {
       input: {
         ...command,
         jumpPressed: false,
+        interactPressed: false,
         abilities: {
           ...abilities,
           vomitPressed: false,
@@ -126,6 +157,7 @@ export class PeerGame {
     });
     if (
       command.jumpPressed ||
+      command.interactPressed ||
       abilities.vomitPressed ||
       abilities.trapPressed ||
       abilities.dashPressed

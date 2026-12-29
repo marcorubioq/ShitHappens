@@ -11,6 +11,7 @@ const origins = process.env.P2P_ALLOWED_ORIGINS?.split(',')
   .map((s) => s.trim())
   .filter(Boolean);
 const signaling = createSignalingServer({
+  allowLoopbackOrigins: process.env.P2P_ALLOW_LOOPBACK_ORIGINS === '1',
   ...(iceServers ? { iceServers } : {}),
   ...(origins ? { origins } : {}),
 });

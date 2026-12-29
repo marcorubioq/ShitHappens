@@ -1,38 +1,46 @@
-SHIT HAPPENS - PLAYTEST LOCAL
+SHIT HAPPENS - PLAYTEST P2P HASTA 10 HUMANOS - SIN UI V3
 
-PARA JUGAR
-1. Extrae todo el ZIP (clic derecho -> Extraer todo).
-2. Abre la carpeta extraida y haz doble clic en Jugar.exe.
-3. Se abrira el juego en tu navegador. Pulsa Empezar entrenamiento: vienen 12 bots seleccionados.
+Todos deben extraer TODO el ZIP. Windows 10/11, Edge o Chrome con WebGL2.
+No necesitan instalar Node.js ni dependencias. No abrir juego/index.html directamente.
 
-Deja abierta la ventana del lanzador mientras juegas. Para terminar, cierra la
-pestana del juego y pulsa Cerrar en el lanzador.
+1. SOLO UNA PERSONA abre Servidor.cmd y deja esa ventana abierta.
+   El servidor muestra las direcciones LAN/VPN disponibles (puerto TCP 8787).
+2. TODOS abren Jugar.cmd y dejan esa ventana abierta.
+   Jugar.exe tambien esta disponible como lanzador alternativo.
+3. En el lobby, TODOS escriben la MISMA direccion del servidor en
+   "Servidor de salas": ws://IP-DEL-SERVIDOR:8787/signal
+   La persona que ejecuta el servidor puede usar ws://127.0.0.1:8787/signal
+4. Una persona pulsa Crear sala y comparte el codigo de seis caracteres.
+5. Los demas escriben ese codigo y pulsan Unirse. Esperen a que todos esten listos.
+6. El anfitrion elige mapa, bots y rondas, y pulsa Empezar partida.
 
-REQUISITOS
-Windows 10/11 y un navegador con WebGL2 (por ejemplo Edge o Chrome).
-No necesitas Node.js, Python ni instalar dependencias del proyecto.
-El juego funciona localmente sin conexion a Internet. No abras index.html
-directamente: utiliza Jugar.exe. Conserva la carpeta juego junto al lanzador.
+Por defecto hay 10 participantes: cada humano que entra reemplaza un bot.
+Maximo 10 humanos incluyendo anfitrion. Entradas solo desde lobby.
+Si sale un invitado durante la ronda, un bot toma su mismo personaje.
+Si sale el anfitrion, la sala termina. No hay migracion de anfitrion.
+El Botin L2 admite P2P: una mercancia normal, F recoge, perdida por derribo.
+Aun no hay entregas ni cacas doradas. La arena original sigue disponible.
+Interfaz anterior conservada: esta entrega NO incluye UI V3.
 
-Esta version es individual contra bots. Todavia NO tiene partidas online entre PCs.
-
-NOVEDADES
-12 bots por defecto. Cuatro placas rojas te lanzan hacia los agujeros.
-La helice central es mas grande, gira mas rapido y derriba al golpear.
+SI ESTAN EN REDES DISTINTAS
+La direccion 127.0.0.1 solo sirve en el mismo PC. Una IP privada de LAN no es
+accesible por Internet. Usen una VPN compartida o la IP publica del servidor
+con redireccion del puerto TCP 8787 en el router y permiso de firewall.
+Este paquete no modifica el firewall/router ni publica servidores automaticamente.
+La señalizacion se incluye; no se incluye un relay TURN. Algunas redes/NAT
+pueden impedir la conexion directa incluso cuando el codigo funciona.
+Para configurar TURN, copiar servidor/config.example.json como config.json
+junto a salas.cjs y agregar los servidores ICE autorizados. No compartan
+credenciales privadas al reenviar el ZIP. No hay garantia de Internet sin probar
+la red real. El rendimiento de diez PCs depende del anfitrion y su subida.
 
 CONTROLES
-WASD / flechas: moverte. Espacio: saltar.
-Boton derecho mantenido + raton: girar camara. Rueda: acercar/alejar.
-C: centrar camara. H: ocultar/restaurar UI conservando habilidades.
-Q: seleccionar meao. Clic izquierdo mantenido: usarlo.
-E: seleccionar vomito. Clic izquierdo: lanzarlo.
-R: seleccionar caca. En suelo, clic coloca una trampa.
-Con R seleccionada, cae sobre una cabeza para derribar y rebotar, sin clic.
-WASD permite redirigir ese segundo salto.
-Shift: peo/dash. Escape: menu.
-Si quedas colgado, aguanta tres segundos y pulsa Espacio cuando lo indique.
+Clic en escenario captura mouse. Mover mouse gira camara, rueda zoom.
+WASD/flechas mueve; Espacio salta/sube borde tras tres segundos.
+Q/E/R seleccionan meao/vomito/trampa; clic izquierdo usa. Mantener carga vomito.
+Shift: peo/dash. F: recoger mercancia en El Botin.
+Escape: menu. H: mostrar/ocultar auxiliares (ocultos al comenzar).
+Tab: marcador. F2: diagnosticos. F6: inspeccion de El Botin.
+Alt+Tab libera controles. Mantener la ventana del anfitrion activa para jugar.
 
-PARA CONTARNOS UN PROBLEMA
-Indica que estabas haciendo, que esperabas y que ocurrio. Si puedes, adjunta
-una captura o un video corto e indica el modelo de tu PC/navegador y la version
-del archivo VERSION.txt.
+Para informar problemas: VERSION.txt, PC/navegador, acciones realizadas y video.

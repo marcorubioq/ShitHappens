@@ -209,10 +209,16 @@ it('measures the running jump used to size greybox connections', async () => {
   }
 });
 
-it('keeps the new map local and advances three ordinary bot inputs without corrupting bodies', async () => {
-  await expect(
-    LocalGameSession.create({ arena: 'loot', humans: 2 }),
-  ).rejects.toThrow('local only');
+it('supports shared human controllers and advances three ordinary bot inputs without corrupting bodies', async () => {
+  const online = await LocalGameSession.create({
+    arena: 'loot',
+    humans: 2,
+    bots: 2,
+  });
+  expect(online.snapshot().participants.filter((p) => !p.isBot)).toHaveLength(
+    2,
+  );
+  online.dispose();
   const game = await LocalGameSession.create({ arena: 'loot' });
   try {
     expect(game.options.bots).toBe(3);

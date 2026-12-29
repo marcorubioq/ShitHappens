@@ -21,7 +21,7 @@ export interface LabMetrics {
 export interface LabController {
   hudRevision(): number;
   network(): NetworkStatus;
-  createRoom(): Promise<void>;
+  createRoom(settings?: RoomSettings): Promise<void>;
   joinRoom(code: string): Promise<void>;
   leaveRoom(): void;
   configureRoom(settings: RoomSettings): void;

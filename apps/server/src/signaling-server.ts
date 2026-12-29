@@ -9,18 +9,23 @@ interface IceServer {
 }
 interface Room {
   host: WebSocket;
-  guest: WebSocket | null;
+  guests: Map<string, WebSocket>;
+  ready: Set<string>;
+  capacity: number;
+  playing: boolean;
   created: number;
 }
 interface Member {
   code: string;
   role: 'host' | 'guest';
+  id: string;
 }
 export function createSignalingServer(
   options: {
     origins?: string[];
     iceServers?: IceServer[];
     maxRooms?: number;
+    allowLoopbackOrigins?: boolean;
   } = {},
 ) {
   const origins = new Set(
@@ -43,7 +48,7 @@ export function createSignalingServer(
     res.writeHead(req.url === '/health' ? 200 : 404, {
       'Content-Type': 'application/json',
     });
-    res.end(JSON.stringify({ service: 'Shit Happens signaling', version: 1 }));
+    res.end(JSON.stringify({ service: 'Shit Happens signaling', version: 2 }));
   });
   const wsServer = new WebSocketServer({
     noServer: true,
@@ -61,10 +66,17 @@ export function createSignalingServer(
     }
     if (
       req.url !== '/signal' ||
-      !origins.has(req.headers.origin ?? '') ||
+      !(
+        origins.has(req.headers.origin ?? '') ||
+        (options.allowLoopbackOrigins &&
+          /^http:\/\/(?:127\.0\.0\.1|localhost):[0-9]{1,5}$/.test(
+            req.headers.origin ?? '',
+          ))
+      ) ||
       ++rate.count > 30 ||
       wsServer.clients.size >= 220
     ) {
+      socket.on('error', () => {});
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
       return;
     }
@@ -75,6 +87,24 @@ export function createSignalingServer(
   const send = (ws: WebSocket, message: unknown) => {
     if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
   };
+  const roster = (room: Room) => [
+    { id: 'player-0', name: 'Anfitrion', ready: true },
+    ...Array.from(room.guests.keys())
+      .sort((a, b) => Number(a.slice(7)) - Number(b.slice(7)))
+      .map((id) => ({
+        id,
+        name: `Invitado ${id.slice(7)}`,
+        ready: room.ready.has(id),
+      })),
+  ];
+  const update = (room: Room) => {
+    for (const ws of [room.host, ...room.guests.values()])
+      send(ws, {
+        type: 'roster',
+        players: roster(room),
+        capacity: room.capacity,
+      });
+  };
   const remove = (ws: WebSocket) => {
     alive.delete(ws);
     const member = members.get(ws);
@@ -82,18 +112,21 @@ export function createSignalingServer(
     if (!member) return;
     const room = rooms.get(member.code);
     if (!room) return;
-    rooms.delete(member.code);
-    const other = member.role === 'host' ? room.guest : room.host;
-    if (other) {
-      members.delete(other);
-      send(other, {
-        type: 'left',
-        message:
-          member.role === 'host'
-            ? 'El anfitrión salió de la sala.'
-            : 'El invitado se desconectó.',
-      });
-      other.close(1000, 'Room closed');
+    if (member.role === 'host') {
+      rooms.delete(member.code);
+      for (const other of room.guests.values()) {
+        members.delete(other);
+        send(other, {
+          type: 'left',
+          message: 'El anfitrión salió de la sala.',
+        });
+        other.close(1000, 'Host left');
+      }
+    } else {
+      room.guests.delete(member.id);
+      room.ready.delete(member.id);
+      send(room.host, { type: 'peer-left', peerId: member.id });
+      update(room);
     }
   };
   wsServer.on('connection', (ws) => {
@@ -112,7 +145,7 @@ export function createSignalingServer(
         period = Date.now();
         count = 0;
       }
-      if (++count > 80) {
+      if (++count > 300) {
         ws.close(1008, 'Rate limit');
         return;
       }
@@ -123,7 +156,7 @@ export function createSignalingServer(
         ws.close(1008, 'Invalid JSON');
         return;
       }
-      if (m?.version !== 1) {
+      if (m?.version !== 2) {
         send(ws, {
           type: 'error',
           message: 'Versiones incompatibles. Recarga el juego.',
@@ -141,9 +174,28 @@ export function createSignalingServer(
           do {
             code = randomBytes(4).toString('hex').slice(0, 6).toUpperCase();
           } while (rooms.has(code));
-          rooms.set(code, { host: ws, guest: null, created: Date.now() });
-          members.set(ws, { code, role: 'host' });
-          send(ws, { type: 'joined', role: 'host', code, iceServers });
+          const capacity = m.capacity ?? 2;
+          if (!Number.isInteger(capacity) || capacity < 1 || capacity > 13) {
+            send(ws, { type: 'error', message: 'Capacidad invalida.' });
+            return;
+          }
+          rooms.set(code, {
+            host: ws,
+            guests: new Map(),
+            ready: new Set(),
+            capacity,
+            playing: false,
+            created: Date.now(),
+          });
+          members.set(ws, { code, role: 'host', id: 'player-0' });
+          send(ws, {
+            type: 'joined',
+            role: 'host',
+            id: 'player-0',
+            code,
+            iceServers,
+          });
+          update(rooms.get(code)!);
         } else if (
           m.type === 'join' &&
           typeof m.code === 'string' &&
@@ -154,17 +206,33 @@ export function createSignalingServer(
             send(ws, { type: 'error', message: 'No existe esa sala.' });
             return;
           }
-          if (room.guest) {
+          if (
+            room.playing ||
+            room.guests.size >= 9 ||
+            room.guests.size + 1 >= room.capacity
+          ) {
             send(ws, {
               type: 'error',
-              message: 'La sala ya tiene dos jugadores.',
+              message: room.playing
+                ? 'La ronda ya comenzo. Entra desde el lobby.'
+                : 'Sala llena.',
             });
             return;
           }
-          room.guest = ws;
-          members.set(ws, { code: m.code, role: 'guest' });
-          send(ws, { type: 'joined', role: 'guest', code: m.code, iceServers });
-          send(room.host, { type: 'peer' });
+          let index = 1;
+          while (room.guests.has(`player-${index}`)) index++;
+          const id = `player-${index}`;
+          room.guests.set(id, ws);
+          members.set(ws, { code: m.code, role: 'guest', id });
+          send(ws, {
+            type: 'joined',
+            role: 'guest',
+            id,
+            code: m.code,
+            iceServers,
+          });
+          send(room.host, { type: 'peer', peerId: id });
+          update(room);
         } else
           send(ws, {
             type: 'error',
@@ -172,24 +240,62 @@ export function createSignalingServer(
           });
         return;
       }
-      const room = rooms.get(member.code),
-        other = member.role === 'host' ? room?.guest : room?.host;
+      const room = rooms.get(member.code);
+      if (!room) return;
+      if (m.type === 'configure' && member.role === 'host') {
+        if (
+          Number.isInteger(m.capacity) &&
+          m.capacity >= room.guests.size + 1 &&
+          m.capacity <= 13 &&
+          !room.playing
+        ) {
+          room.capacity = m.capacity;
+          update(room);
+        }
+        return;
+      }
+      if (m.type === 'phase' && member.role === 'host') {
+        room.playing = m.playing === true;
+        send(ws, { type: 'phase', playing: room.playing });
+        return;
+      }
+      if (
+        m.type === 'ready' &&
+        member.role === 'host' &&
+        room.guests.has(m.peerId)
+      ) {
+        room.ready.add(m.peerId);
+        update(room);
+        return;
+      }
+      if (m.type === 'drop' && member.role === 'host') {
+        room.guests.get(m.peerId)?.close(1000, 'Peer disconnected');
+        return;
+      }
+      const other =
+        member.role === 'host'
+          ? room.guests.get(m.to ?? 'player-1')
+          : room.host;
       if (!other) return;
       if (
         m.type === 'description' &&
         m.description &&
         typeof m.description.sdp === 'string' &&
-        m.description.sdp.length <= 12_000 &&
+        m.description.sdp.length <= 24000 &&
         m.description.type === (member.role === 'host' ? 'offer' : 'answer')
       )
-        send(other, { type: 'description', description: m.description });
+        send(other, {
+          type: 'description',
+          from: member.id,
+          description: m.description,
+        });
       else if (
         m.type === 'ice' &&
         m.candidate &&
         typeof m.candidate.candidate === 'string' &&
         m.candidate.candidate.length < 4096
       )
-        send(other, { type: 'ice', candidate: m.candidate });
+        send(other, { type: 'ice', from: member.id, candidate: m.candidate });
     });
   });
   const heartbeat = setInterval(() => {
@@ -202,7 +308,7 @@ export function createSignalingServer(
       ws.ping();
     }
     for (const room of rooms.values())
-      if (!room.guest && Date.now() - room.created > 600_000)
+      if (room.guests.size === 0 && Date.now() - room.created > 600_000)
         room.host.close(1000, 'Room expired');
     for (const [address, rate] of upgrades)
       if (Date.now() - rate.time > 60_000) upgrades.delete(address);

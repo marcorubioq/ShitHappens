@@ -1,7 +1,7 @@
 param([switch]$SkipBuild)
 $ErrorActionPreference = 'Stop'
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-$buildId = 'H4-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
+$buildId = 'P2P10-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
 $outputRoot = Join-Path $projectRoot 'dist/playtest-windows'
 $staging = Join-Path $outputRoot $buildId
 $packageRoot = Join-Path $staging 'ShitHappens'
@@ -28,12 +28,12 @@ if ($LASTEXITCODE -ne 0) { throw 'La compilacion del lanzador fallo.' }
 
 Copy-Item -LiteralPath (Join-Path $projectRoot 'apps/client/dist') -Destination (Join-Path $packageRoot 'juego') -Recurse
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LEEME.txt') -Destination (Join-Path $packageRoot 'LEEME.txt')
-[IO.File]::WriteAllText((Join-Path $packageRoot 'VERSION.txt'), "Shit Happens - Playtest local`r`n$buildId`r`nArena abierta, 12 bots por defecto, nuevas trampas y helice reforzada. Sin online.`r`n", [Text.Encoding]::UTF8)
+[IO.File]::WriteAllText((Join-Path $packageRoot 'VERSION.txt'), "Shit Happens - Playtest P2P 10 humanos`r`n$buildId`r`nInterfaz anterior (sin V3). P2P hasta 10 humanos. El Botin L2 y arena original. Servidor portatil incluido.`r`n", [Text.Encoding]::UTF8)
 
 $licenses = Join-Path $packageRoot 'LICENCIAS'
 New-Item -ItemType Directory -Path $licenses | Out-Null
 $notices = @('Componentes de terceros incluidos en el juego compilado:', '')
-foreach ($name in @('three', 'react', 'react-dom', 'scheduler', '@dimforge/rapier3d-compat')) {
+foreach ($name in @('three', 'react', 'react-dom', 'scheduler', '@dimforge/rapier3d-compat', 'ws')) {
     $dependency = Join-Path $projectRoot ('node_modules/' + $name)
     $info = Get-Content -LiteralPath (Join-Path $dependency 'package.json') -Raw | ConvertFrom-Json
     $filename = ($name -replace '[@/]', '') + '-' + $info.version + '.txt'
@@ -41,6 +41,23 @@ foreach ($name in @('three', 'react', 'react-dom', 'scheduler', '@dimforge/rapie
     $notices += "$name $($info.version) - $($info.license) - LICENCIAS/$filename"
 }
 [IO.File]::WriteAllLines((Join-Path $packageRoot 'TERCEROS.txt'), $notices, [Text.Encoding]::UTF8)
+$runtime = Join-Path $packageRoot 'servidor'
+New-Item -ItemType Directory -Path $runtime -Force | Out-Null
+$nodePath = (Get-Command node.exe).Source
+Copy-Item -LiteralPath $nodePath -Destination (Join-Path $runtime 'node.exe')
+$nodeVersion = (& $nodePath --version).Trim()
+$nodeLicense = Join-Path $licenses ('node-' + $nodeVersion + '.txt')
+Invoke-WebRequest -Uri ("https://raw.githubusercontent.com/nodejs/node/" + $nodeVersion + "/LICENSE") -OutFile $nodeLicense
+Push-Location $projectRoot
+try {
+    & $nodePath --input-type=module -e "import {build} from 'esbuild'; await build({entryPoints:['apps/server/src/portable.ts'],bundle:true,platform:'node',format:'cjs',outfile:process.argv[1],external:['bufferutil','utf-8-validate']});" (Join-Path $runtime 'salas.cjs')
+    if ($LASTEXITCODE -ne 0) { throw 'Fallo al compilar el servidor portatil.' }
+} finally { Pop-Location }
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'serve-game.mjs') -Destination (Join-Path $runtime 'juego.mjs')
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Jugar.cmd') -Destination (Join-Path $packageRoot 'Jugar.cmd')
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Servidor.cmd') -Destination (Join-Path $packageRoot 'Servidor.cmd')
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'servidor.config.example.json') -Destination (Join-Path $runtime 'config.example.json')
+Add-Content -LiteralPath (Join-Path $packageRoot 'TERCEROS.txt') -Value ("Node.js " + $nodeVersion + " - licencia y avisos completos: LICENCIAS/" + [IO.Path]::GetFileName($nodeLicense))
 if (-not (Test-Path -LiteralPath (Join-Path $packageRoot 'juego/index.html'))) { throw 'Falta index.html en el paquete.' }
 Compress-Archive -LiteralPath $packageRoot -DestinationPath $archive -CompressionLevel Optimal
 Write-Output "PACKAGE_ROOT=$packageRoot"

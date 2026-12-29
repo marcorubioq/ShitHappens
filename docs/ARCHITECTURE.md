@@ -263,3 +263,11 @@ CharacterSimulation usa normal de sus rayos de soporte para multiplicador de equ
 BotBrain recibe LootSnapshot opcional; loot-goal.ts selecciona posicion/estado sin modificar mundo. LocalGameSession instancia un FactoryNavigator por bot para progreso/conexiones temporalmente evitadas, con limpieza al respawn/reset. NavigationMap acepta validacion de tramos y coste por arista; original conserva callbacks por defecto. Las rutas no saltan paredes al asociar nodo cercano y no inventan conexion cuando el destino es inaccesible.
 
 LabController.hudRevision separa reinicios de sesion de respawns normales: App oculta auxiliares al comenzar/reiniciar/revancha, sin depender de capturar un tick0 entre frames.
+
+## Tirones locales con bots - diagnostico y correccion (2026-12-29)
+
+Usuario vuelve a pausar UI V3 y reporta caidas repentinas de FPS/tirones de personajes en ZIP local con bots. No se atribuye a P2P. Se conserva menu anterior por defecto; V3 queda trabajo incompleto accesible solo con ?ui=v3 para retomarlo. ZIP/Drive anteriores conservados sin regenerar.
+
+Busqueda de rutas reemplaza barrido de todas las aristas/ordenacion repetida por adyacencia cacheada de geometria inmutable y cola de prioridad, conservando desempates y costes dinamicos. Decisiones de bots distribuidas entre ticks; mismos Hz configurados y reaccion, desfase inicial maximo 7 ticks a 8 Hz. No cambia controlador fisico, fuerzas, salto, combate ni geometria. Bounding boxes de mallas preparadas una vez para rayos cosmeticos de liquidos.
+
+Diagnostico corto con 12 bots en El Botin: p99 de step 26.47 -> 8.12 ms, maximo 34.58 -> 12.90 ms. No es garantia de FPS ni prueba humana; Chromium automatizado usa SwiftShader, no la GPU del usuario. Detalles y limites en docs/LOCAL_STUTTER_VALIDATION.md.

@@ -1,6 +1,9 @@
 import { validateInput, validateCharacter } from './character';
 import { validateBots } from './training';
 import { validateMatch } from './match';
+import { MAX_HUMANS, MAX_PARTICIPANTS, validPlayerId } from './room';
+import type { RoomPlayer } from './room';
+import { validateLoot } from './loot';
 import { validateCombat } from './combat';
 import type {
   PlayerInput,
@@ -10,16 +13,19 @@ import type {
 import type { BotConfig, TrainingSnapshot } from './training';
 import type { MatchConfig } from './match';
 
-export const PEER_VERSION = 1;
-export const MAX_PEER_MESSAGE = 60_000;
+export const PEER_VERSION = 2;
+export const MAX_PEER_MESSAGE = 120_000;
 export interface RoomSettings {
+  capacity?: number;
   bots: number;
-  arena: 'flat' | 'vertical';
+  arena: 'flat' | 'vertical' | 'loot';
   botConfig: BotConfig;
   match: MatchConfig;
 }
 export type PeerRole = 'host' | 'guest';
 export interface NetworkStatus {
+  selfId?: string;
+  players?: RoomPlayer[];
   role: PeerRole | null;
   phase:
     | 'idle'
@@ -51,10 +57,14 @@ export function validateRoomSettings(settings: RoomSettings) {
     !settings ||
     !Number.isInteger(settings.bots) ||
     settings.bots < 0 ||
-    settings.bots > 2 ||
-    !['flat', 'vertical'].includes(settings.arena)
+    settings.bots > 12 ||
+    !['flat', 'vertical', 'loot'].includes(settings.arena) ||
+    (settings.capacity !== undefined &&
+      (!Number.isInteger(settings.capacity) ||
+        settings.capacity < 1 ||
+        settings.capacity > MAX_PARTICIPANTS))
   )
-    throw new RangeError('La sala admite dos humanos y hasta dos bots.');
+    throw new RangeError('Capacidad de sala invalida (1-13 participantes).');
   validateBots(settings.botConfig);
   validateMatch(settings.match);
 }
@@ -173,15 +183,15 @@ export function decodePeerMessage(text: string): PeerMessage | null {
       s.tick < 0 ||
       !finite(s.seconds) ||
       !Array.isArray(s.participants) ||
-      s.participants.length < 2 ||
-      s.participants.length > 4
+      s.participants.length < 1 ||
+      s.participants.length > MAX_PARTICIPANTS
     )
       return null;
     if (new Set(s.participants.map((p) => p.id)).size !== s.participants.length)
       return null;
     for (const p of s.participants) {
       if (
-        !['player-0', 'player-1', 'player-2', 'player-3'].includes(p.id) ||
+        !validPlayerId(p.id) ||
         typeof p.name !== 'string' ||
         p.name.length > 40 ||
         !/^#[0-9a-f]{6}$/i.test(p.color) ||
@@ -196,16 +206,15 @@ export function decodePeerMessage(text: string): PeerMessage | null {
         return null;
       p.character.config = config;
     }
-    if (
-      !s.participants.some((p) => p.id === 'player-0') ||
-      !s.participants.some((p) => p.id === 'player-1')
-    )
-      return null;
+    if (!s.participants.some((p) => p.id === 'player-0')) return null;
     if (
       !s.options ||
-      s.options.humans !== 2 ||
+      !Number.isInteger(s.options.humans) ||
+      (s.options.humans ?? 0) < 1 ||
+      (s.options.humans ?? 0) > MAX_HUMANS ||
       s.options.bots < 0 ||
-      s.options.bots > 2
+      s.options.bots > 12 ||
+      s.options.bots + (s.options.humans ?? 0) !== s.participants.length
     )
       return null;
     validateBots(s.options.botConfig);
@@ -214,14 +223,27 @@ export function decodePeerMessage(text: string): PeerMessage | null {
       !Array.isArray(s.combat.events) ||
       s.combat.events.length > 64 ||
       !Array.isArray(s.combat.streams) ||
-      s.combat.streams.length > 4 ||
+      s.combat.streams.length > MAX_PARTICIPANTS ||
       !Array.isArray(s.combat.traps) ||
-      s.combat.traps.length > 8 ||
+      s.combat.traps.length > MAX_PARTICIPANTS * 2 ||
       !s.combat.actors
     )
       return null;
     validateCombat(s.combat.config);
     const ids = new Set(s.participants.map((p) => p.id));
+    if (
+      !Array.isArray(s.options.humanIds) ||
+      s.options.humanIds.length !== s.options.humans ||
+      new Set(s.options.humanIds).size !== s.options.humans ||
+      !s.options.humanIds.includes('player-0') ||
+      s.options.humanIds.some((id) => !ids.has(id)) ||
+      s.participants.some(
+        (p) =>
+          typeof p.isBot !== 'boolean' ||
+          p.isBot === s.options.humanIds!.includes(p.id),
+      )
+    )
+      return null;
     for (const id of ids) {
       const state = s.combat.actors[id];
       // Combat states are lazy: tick zero and a just-cleared life may not have one yet.
@@ -274,6 +296,72 @@ export function decodePeerMessage(text: string): PeerMessage | null {
         s.arena.kos.length > 8)
     )
       return null;
+    if (
+      s.start &&
+      (!finite(s.start.remainingSeconds) ||
+        s.start.remainingSeconds < 0 ||
+        s.start.remainingSeconds > 5 ||
+        !finite(s.start.goSeconds) ||
+        s.start.goSeconds < 0 ||
+        s.start.goSeconds > 1)
+    )
+      return null;
+    if (s.loot) {
+      validateLoot(s.loot.config);
+      if (
+        s.options.arena !== 'loot' ||
+        !Array.isArray(s.loot.items) ||
+        s.loot.items.length !== 1 ||
+        !Array.isArray(s.loot.events) ||
+        s.loot.events.length > 64 ||
+        !s.loot.targets
+      )
+        return null;
+      for (const item of s.loot.items)
+        if (
+          typeof item.id !== 'string' ||
+          item.id.length > 40 ||
+          item.type !== 'normal' ||
+          !['available', 'carried', 'dropped', 'recovery_pending'].includes(
+            item.state,
+          ) ||
+          !vector(item.position) ||
+          !vector(item.velocity) ||
+          !item.rotation ||
+          Object.values(item.rotation).length !== 4 ||
+          !Object.values(item.rotation).every(finite) ||
+          !finite(item.revision) ||
+          !finite(item.roundId) ||
+          !finite(item.protectionRemaining) ||
+          !finite(item.recoveryRemaining) ||
+          (item.carrierId !== null && !ids.has(item.carrierId)) ||
+          (item.lastCarrierId !== null && !ids.has(item.lastCarrierId)) ||
+          (item.state === 'carried') !== (item.carrierId !== null)
+        )
+          return null;
+      if (
+        !s.loot.events.every(
+          (e) =>
+            Number.isSafeInteger(e.id) &&
+            typeof e.itemId === 'string' &&
+            e.itemId.length < 40 &&
+            ['picked-up', 'dropped', 'recovering', 'respawned'].includes(
+              e.kind,
+            ) &&
+            (e.actorId === null || ids.has(e.actorId)) &&
+            finite(e.remaining),
+        )
+      )
+        return null;
+      if (
+        Object.entries(s.loot.targets).some(
+          ([id, target]) =>
+            !ids.has(id) ||
+            (target !== null && !s.loot!.items.some((i) => i.id === target)),
+        )
+      )
+        return null;
+    }
     if (s.match) {
       validateMatch(s.match.config);
       if (

@@ -46,7 +46,8 @@ export function validateBots(config: BotConfig): void {
 export interface TrainingOptions {
   countdownSeconds?: number;
   lootConfig?: Partial<LootConfig>;
-  humans?: 1 | 2;
+  humans?: number;
+  humanIds?: readonly string[];
   match?: MatchConfig;
   arena?: 'flat' | 'vertical' | 'loot';
   bots: number;

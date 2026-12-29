@@ -50,6 +50,8 @@ interface Participant {
   respawning: boolean;
   remaining: number;
   falls: number;
+  commandSeq: number;
+  sourceSeq: number;
 }
 export class LocalGameSession {
   private readonly match: RoundMatch | null;
@@ -64,6 +66,7 @@ export class LocalGameSession {
   private readonly surface: typeof arenaHeight;
   private readonly walkable: typeof arenaWalkable;
   private readonly kos = new KoTracker();
+  private humanIds = new Set<string>();
   private readonly navigators = new Map<string, FactoryNavigator>();
   private constructor(
     private readonly world: RAPIER.World,
@@ -101,9 +104,13 @@ export class LocalGameSession {
     );
     const pads = this.spawnPoints();
     const humans = options.humans ?? 1;
+    this.humanIds = new Set(
+      options.humanIds ??
+        Array.from({ length: humans }, (_, i) => `player-${i}`),
+    );
     for (let i = 0; i < options.bots + humans; i++) {
       const id = `player-${i}`;
-      if (options.arena === 'loot' && i >= humans)
+      if (options.arena === 'loot')
         this.navigators.set(id, new FactoryNavigator());
       const spawn = pads[i]!;
       const groups = participantGroups(i, options.bots + humans);
@@ -118,19 +125,21 @@ export class LocalGameSession {
         id,
         character,
         spawn,
-        brain:
-          i >= humans
-            ? new BotBrain(
-                id,
-                options.botConfig,
-                config.fixedDelta,
-                this.combat.config,
-              )
-            : null,
+        brain: !this.humanIds.has(id)
+          ? new BotBrain(
+              id,
+              options.botConfig,
+              config.fixedDelta,
+              this.combat.config,
+              i - 1,
+            )
+          : null,
         generation: 0,
         respawning: false,
         remaining: 0,
         falls: 0,
+        commandSeq: 0,
+        sourceSeq: -1,
       });
     }
     this.loot =
@@ -171,13 +180,12 @@ export class LocalGameSession {
       throw new RangeError(`Bots must be 0..${maxBots}`);
     if (
       (options.humans !== undefined &&
-        options.humans !== 1 &&
-        options.humans !== 2) ||
+        (!Number.isInteger(options.humans) ||
+          options.humans < 1 ||
+          options.humans > 10)) ||
       options.bots + (options.humans ?? 1) > 13
     )
       throw new RangeError('Invalid human slots');
-    if (options.arena === 'loot' && (options.humans ?? 1) !== 1)
-      throw new RangeError('El Botin greybox is local only');
     if (
       options.arena !== undefined &&
       options.arena !== 'flat' &&
@@ -192,6 +200,19 @@ export class LocalGameSession {
         options.countdownSeconds > 5)
     )
       throw new RangeError('Countdown must be 0..5 seconds');
+    if (
+      options.humanIds &&
+      (new Set(options.humanIds).size !== (options.humans ?? 1) ||
+        !options.humanIds.includes('player-0') ||
+        options.humanIds.some(
+          (id) =>
+            !Array.from(
+              { length: options.bots + (options.humans ?? 1) },
+              (_, i) => `player-${i}`,
+            ).includes(id),
+        ))
+    )
+      throw new RangeError('Invalid human slots');
     validateBots(options.botConfig);
     if (
       !Number.isFinite(options.killPlane) ||
@@ -280,6 +301,14 @@ export class LocalGameSession {
         })
       )
         command = { ...command, interactPressed: true };
+      if (command) {
+        validateInput(command);
+        if (command.seq <= actor.sourceSeq) command = undefined;
+        else {
+          actor.sourceSeq = command.seq;
+          command = { ...command, seq: actor.commandSeq++ };
+        }
+      }
       commands.set(actor.id, actor.respawning ? undefined : command);
       actor.character.prepareStep(actor.respawning ? undefined : command, {
         ...this.combat.control(actor.id, command),
@@ -321,6 +350,7 @@ export class LocalGameSession {
           if (spawn) {
             actor.character.reset(spawn);
             actor.brain?.reset();
+            actor.sourceSeq = -1;
             this.navigators.get(actor.id)?.reset();
             actor.generation++;
             actor.respawning = false;
@@ -417,14 +447,13 @@ export class LocalGameSession {
     const participants: ParticipantSnapshot[] = this.participants.map(
       (p, i) => ({
         id: p.id,
-        name:
-          i < (this.options.humans ?? 1)
-            ? this.options.humans === 2
-              ? i === 0
-                ? 'Anfitrión'
-                : 'Invitado'
+        name: !p.brain
+          ? p.id === 'player-0'
+            ? this.humanIds.size > 1
+              ? 'Anfitrión'
               : 'Tú'
-            : `Bot ${i - (this.options.humans ?? 1) + 1}`,
+            : `Invitado ${i}`
+          : `Bot ${i}`,
         color: PARTICIPANT_COLORS[i % PARTICIPANT_COLORS.length]!,
         isBot: !!p.brain,
         character: p.character.snapshot(),
@@ -462,9 +491,40 @@ export class LocalGameSession {
       combat: this.combat.snapshot(),
       tick: this.tick,
       seconds: this.tick * this.config.fixedDelta,
-      options: this.options,
+      options: {
+        ...this.options,
+        humans: this.humanIds.size,
+        humanIds: [...this.humanIds],
+        bots: this.participants.length - this.humanIds.size,
+      },
       participants,
     };
+  }
+  setHumanControllers(ids: readonly string[]): void {
+    if (
+      ids.length < 1 ||
+      ids.length > 10 ||
+      new Set(ids).size !== ids.length ||
+      !ids.includes('player-0') ||
+      ids.some((id) => !this.participants.some((p) => p.id === id))
+    )
+      throw new RangeError('Invalid human roster');
+    this.humanIds = new Set(ids);
+    for (const actor of this.participants) {
+      if (this.humanIds.has(actor.id)) {
+        if (actor.brain) actor.sourceSeq = -1;
+        actor.brain = null;
+      } else if (!actor.brain) {
+        actor.sourceSeq = -1;
+        actor.brain = new BotBrain(
+          actor.id,
+          this.options.botConfig,
+          this.config.fixedDelta,
+          this.combat.config,
+          Number(actor.id.slice(7)) - 1,
+        );
+      }
+    }
   }
   applyImpact(
     id = 'player-0',
@@ -503,6 +563,7 @@ export class LocalGameSession {
     for (const actor of this.participants) {
       actor.character.reset(actor.spawn);
       actor.brain?.reset();
+      actor.sourceSeq = -1;
       this.navigators.get(actor.id)?.reset();
       actor.generation++;
       actor.respawning = false;

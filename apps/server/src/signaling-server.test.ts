@@ -3,11 +3,7 @@ import { WebSocket } from 'ws';
 import type { AddressInfo } from 'node:net';
 import { createSignalingServer } from './signaling-server';
 
-const message = (ws: WebSocket) =>
-  new Promise<Record<string, unknown>>((resolve) =>
-    ws.once('message', (raw) => resolve(JSON.parse(raw.toString()))),
-  );
-it('creates private two-person rooms, forwards signaling only and removes rooms on disconnect', async () => {
+it('routes ten humans, rejects overflow and late joins, restores free slots and closes on host exit', async () => {
   const service = createSignalingServer({
     origins: ['http://allowed.test'],
     iceServers: [],
@@ -15,56 +11,79 @@ it('creates private two-person rooms, forwards signaling only and removes rooms 
   await new Promise<void>((resolve) =>
     service.server.listen(0, '127.0.0.1', resolve),
   );
-  const address = service.server.address() as AddressInfo,
-    url = `ws://127.0.0.1:${address.port}/signal`;
+  const url = `ws://127.0.0.1:${(service.server.address() as AddressInfo).port}/signal`;
   const sockets: WebSocket[] = [];
   async function connect() {
     const ws = new WebSocket(url, { origin: 'http://allowed.test' });
     sockets.push(ws);
-    await new Promise<void>((resolve) => ws.once('open', resolve));
-    return ws;
+    const queue: Record<string, unknown>[] = [];
+    ws.on('message', (raw) => queue.push(JSON.parse(raw.toString())));
+    await new Promise<void>((resolve, reject) => {
+      ws.once('open', resolve);
+      ws.once('error', reject);
+    });
+    return {
+      ws,
+      send: (data: object) => ws.send(JSON.stringify({ version: 2, ...data })),
+      next: async (type: string) => {
+        for (let i = 0; i < 200; i++) {
+          const index = queue.findIndex((m) => m.type === type);
+          if (index >= 0) return queue.splice(index, 1)[0]!;
+          await new Promise((r) => setTimeout(r, 5));
+        }
+        throw Error(`Missing ${type}`);
+      },
+    };
   }
   try {
     const denied = new WebSocket(url, { origin: 'http://untrusted.test' });
     const status = await new Promise<number>((resolve) => {
+      denied.on('error', () => undefined);
       denied.on('unexpected-response', (_req, res) => {
         res.resume();
         resolve(res.statusCode ?? 0);
         denied.terminate();
       });
-      denied.on('error', () => undefined);
     });
     expect(status).toBe(403);
-    const host = await connect(),
-      created = message(host);
-    host.send(JSON.stringify({ version: 1, type: 'create' }));
-    const room = await created;
-    expect(room.code).toMatch(/^[A-F0-9]{6}$/);
-    const guest = await connect(),
-      joined = message(guest),
-      peer = message(host);
-    guest.send(JSON.stringify({ version: 1, type: 'join', code: room.code }));
-    expect((await joined).role).toBe('guest');
-    expect((await peer).type).toBe('peer');
-    const third = await connect(),
-      full = message(third);
-    third.send(JSON.stringify({ version: 1, type: 'join', code: room.code }));
-    expect((await full).type).toBe('error');
-    const offer = message(guest);
-    host.send(
-      JSON.stringify({
-        version: 1,
-        type: 'description',
-        description: { type: 'offer', sdp: 'test' },
-      }),
-    );
-    expect((await offer).type).toBe('description');
-    const left = message(guest);
-    host.close();
-    expect((await left).type).toBe('left');
-    const missing = message(third);
-    third.send(JSON.stringify({ version: 1, type: 'join', code: room.code }));
-    expect((await missing).message).toContain('No existe');
+    const host = await connect();
+    host.send({ type: 'create', capacity: 10 });
+    const room = await host.next('joined');
+    expect(room.id).toBe('player-0');
+    const guests = [];
+    for (let i = 1; i <= 9; i++) {
+      const guest = await connect();
+      guest.send({ type: 'join', code: room.code });
+      expect((await guest.next('joined')).id).toBe(`player-${i}`);
+      guests.push(guest);
+    }
+    const extra = await connect();
+    extra.send({ type: 'join', code: room.code });
+    expect((await extra.next('error')).message).toContain('llena');
+    host.send({
+      type: 'description',
+      to: 'player-9',
+      description: { type: 'offer', sdp: 'test' },
+    });
+    expect((await guests[8]!.next('description')).from).toBe('player-0');
+    guests[8]!.send({
+      type: 'description',
+      to: 'player-1',
+      description: { type: 'answer', sdp: 'answer' },
+    });
+    expect((await host.next('description')).from).toBe('player-9');
+    host.send({ type: 'phase', playing: true });
+    await host.next('phase');
+    guests[3]!.ws.close();
+    expect((await host.next('peer-left')).peerId).toBe('player-4');
+    extra.send({ type: 'join', code: room.code });
+    expect((await extra.next('error')).message).toContain('comenzo');
+    host.send({ type: 'phase', playing: false });
+    await host.next('phase');
+    extra.send({ type: 'join', code: room.code });
+    expect((await extra.next('joined')).id).toBe('player-4');
+    host.ws.close();
+    expect((await extra.next('left')).message).toContain('anfitrión');
   } finally {
     for (const ws of sockets) ws.terminate();
     await service.close();

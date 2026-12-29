@@ -19,10 +19,10 @@ test('two WebRTC peers share authority, controls, rounds, rematch and host disco
     const code = await host.getByTestId('room-code').innerText();
     await guest.getByLabel('Código de sala', { exact: true }).fill(code);
     await guest.getByRole('button', { name: 'Unirse', exact: true }).click();
-    await expect(host.getByTestId('peer-status')).toContainText('Los dos', {
+    await expect(host.getByTestId('peer-status')).toContainText('Sala lista', {
       timeout: 25000,
     });
-    await expect(guest.getByTestId('peer-status')).toContainText('Los dos', {
+    await expect(guest.getByTestId('peer-status')).toContainText('Sala lista', {
       timeout: 25000,
     });
     await host.getByRole('radio', { name: '0 bots', exact: true }).click();
@@ -150,7 +150,7 @@ test('two peers tolerate delayed state packets with bots and return cleanly to t
       .getByLabel('Código de sala', { exact: true })
       .fill(await host.getByTestId('room-code').innerText());
     await guest.getByRole('button', { name: 'Unirse', exact: true }).click();
-    await expect(host.getByTestId('peer-status')).toContainText('Los dos', {
+    await expect(host.getByTestId('peer-status')).toContainText('Sala lista', {
       timeout: 25000,
     });
     await host.getByRole('radio', { name: '2 bots', exact: true }).click();
@@ -185,9 +185,9 @@ test('two peers tolerate delayed state packets with bots and return cleanly to t
     await expect(
       host.getByRole('dialog', { name: 'Lobby de partida' }),
     ).toBeVisible();
-    await expect(host.getByLabel('Sala P2P')).toContainText(
-      /desconect|salió|conexión/,
-    );
+    await expect(
+      host.getByLabel('Jugadores de la sala').getByRole('listitem'),
+    ).toHaveCount(1);
     expect(errors).toEqual([]);
   } finally {
     await a.close();

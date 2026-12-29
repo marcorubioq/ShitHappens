@@ -5,9 +5,8 @@ import {
   arenaHazardAt,
 } from '@sh/shared';
 import type { Vector3 } from '@sh/shared';
+import { searchRoute } from './route-search';
 
-const distance = (a: Vector3, b: Vector3) =>
-  Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 export interface NavigationMap {
   canTraverse?(from: Vector3, to: Vector3): boolean;
   edgeCost?(a: number, b: number): number;
@@ -47,36 +46,7 @@ export function arenaRoute(
   const { nodes, links } = map;
   const start = nearest(from, nodes, map),
     end = nearest(to, nodes, map);
-  const costs = nodes.map(() => Infinity),
-    previous = nodes.map(() => -1),
-    open = new Set(nodes.map((_, i) => i));
-  costs[start] = 0;
-  while (open.size) {
-    const current = [...open].sort((a, b) => costs[a]! - costs[b]!)[0]!;
-    open.delete(current);
-    if (current === end) break;
-    for (const [a, b] of links) {
-      const next = a === current ? b : b === current ? a : -1;
-      if (next < 0 || !open.has(next)) continue;
-      const cost =
-        costs[current]! +
-        distance(nodes[current]!, nodes[next]!) +
-        (map.edgeCost?.(current, next) ?? 0);
-      if (cost < costs[next]!) {
-        costs[next] = cost;
-        previous[next] = current;
-      }
-    }
-  }
-  if (!Number.isFinite(costs[end])) return [];
-  const result: Vector3[] = [];
-  let cursor = end;
-  while (cursor !== -1) {
-    result.unshift({ ...nodes[cursor]! });
-    if (cursor === start) break;
-    cursor = previous[cursor]!;
-  }
-  return result;
+  return searchRoute(nodes, links, start, end, map.edgeCost);
 }
 export function arenaSteer(
   from: Vector3,

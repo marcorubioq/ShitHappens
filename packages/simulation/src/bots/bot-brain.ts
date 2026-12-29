@@ -46,10 +46,12 @@ export class BotBrain {
     private readonly config: Readonly<BotConfig>,
     private readonly dt: number,
     private readonly combat: Readonly<CombatConfig> = DEFAULT_COMBAT,
+    private readonly decisionPhase = 0,
   ) {
     // Reproducible tie-breaking and orbit side; never influences physical stats.
     const index = Number(id.split('-').at(-1)) || 0;
     this.orbitSide = (config.seed + index * 17) % 2 ? 1 : -1;
+    this.nextDecision = this.phase();
   }
   input(
     tick: number,
@@ -80,8 +82,15 @@ export class BotBrain {
         target: null,
       };
     } else if (tick >= this.nextDecision) {
+      const interval = Math.max(
+        1,
+        Math.round(1 / (this.config.decisionHz * this.dt)),
+      );
+      // Keep the configured cadence, but avoid running every bot on the same tick.
       this.nextDecision =
-        tick + Math.max(1, Math.round(1 / (this.config.decisionHz * this.dt)));
+        tick +
+        interval +
+        ((this.phase() - (tick % interval) + interval) % interval);
       const decision = this.decide(
         own,
         others,
@@ -332,6 +341,12 @@ export class BotBrain {
       jump,
     };
   }
+  private phase(): number {
+    return (
+      this.decisionPhase %
+      Math.max(1, Math.round(1 / (this.config.decisionHz * this.dt)))
+    );
+  }
   debug(): BotDebug {
     return {
       state: this.current.state,
@@ -342,7 +357,7 @@ export class BotBrain {
   reset(): void {
     this.seq = 0;
     this.decisions = 0;
-    this.nextDecision = 0;
+    this.nextDecision = this.phase();
     this.queue = [];
     this.current = { due: 0, x: 0, z: 0, state: 'Idle', target: null };
   }

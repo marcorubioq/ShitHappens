@@ -1,22 +1,27 @@
 import { useState } from 'react';
-import type { NetworkStatus } from '@sh/shared';
+import type { NetworkStatus, RoomSettings } from '@sh/shared';
 import type { LabController } from './controller';
+import { configuredSignalUrl, saveSignalUrl } from '../networking/signal-url';
 
 export function PeerLobby({
   controller,
   network,
+  settings,
 }: {
   controller: LabController;
   network: NetworkStatus;
+  settings?: RoomSettings;
 }) {
   const [code, setCode] = useState(''),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
+  const [server, setServer] = useState(configuredSignalUrl);
   async function connect(create: boolean) {
     setBusy(true);
     setError('');
     try {
-      if (create) await controller.createRoom();
+      saveSignalUrl(server);
+      if (create) await controller.createRoom(settings);
       else await controller.joinRoom(code);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo abrir la sala.');
@@ -26,9 +31,18 @@ export function PeerLobby({
   }
   return (
     <section className="peer-lobby" aria-label="Sala P2P">
-      <div className="eyebrow">JUGAR CON UN AMIGO · P2P</div>
+      <div className="eyebrow">P2P · HASTA 10 HUMANOS</div>
       {!network.role ? (
         <>
+          <label className="field">
+            Servidor de salas (el mismo para todos)
+            <input
+              aria-label="Servidor de salas"
+              value={server}
+              placeholder="ws://IP-DEL-ANFITRION:8787/signal"
+              onChange={(e) => setServer(e.target.value)}
+            />
+          </label>
           <div className="peer-actions">
             <button
               className="secondary"
@@ -53,7 +67,8 @@ export function PeerLobby({
             </button>
           </div>
           <p>
-            Dos jugadores. El creador simula la partida y configura las rondas.
+            Hasta 10 humanos. Los invitados reemplazan bots; el creador simula
+            la partida.
           </p>
         </>
       ) : (
@@ -71,6 +86,14 @@ export function PeerLobby({
           <p role="status" data-testid="peer-status">
             {network.message}
           </p>
+          <ul aria-label="Jugadores de la sala">
+            {network.players?.map((p) => (
+              <li key={p.id}>
+                {p.id === network.selfId ? 'Tú' : p.name} ·{' '}
+                {p.ready ? 'Listo' : 'Conectando…'}
+              </li>
+            ))}
+          </ul>
           {network.role === 'guest' && network.settings && (
             <p>
               {network.settings.bots} bots · {network.settings.match.rounds}{' '}

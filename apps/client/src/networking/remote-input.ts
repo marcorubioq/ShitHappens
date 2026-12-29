@@ -9,6 +9,7 @@ export class RemoteInputBuffer {
   private lastAction = -1;
   private seq = 0;
   private jump = false;
+  private interact = false;
   private edges = {
     vomitPressed: false,
     trapPressed: false,
@@ -20,6 +21,7 @@ export class RemoteInputBuffer {
       if (input.seq <= this.lastAction) return;
       this.lastAction = input.seq;
       this.jump ||= input.jumpPressed;
+      this.interact ||= input.interactPressed ?? false;
       for (const key of ['vomitPressed', 'trapPressed', 'dashPressed'] as const)
         this.edges[key] ||= input.abilities?.[key] ?? false;
     }
@@ -37,6 +39,7 @@ export class RemoteInputBuffer {
       moveX: latest?.moveX ?? 0,
       moveZ: latest?.moveZ ?? 0,
       jumpPressed: fresh && this.jump,
+      interactPressed: fresh && this.interact,
       ...(latest?.aim ? { aim: latest.aim } : {}),
       abilities: {
         ...NO_ABILITIES,
@@ -47,6 +50,7 @@ export class RemoteInputBuffer {
     };
     if (!fresh) result.abilities = { ...NO_ABILITIES };
     this.jump = false;
+    this.interact = false;
     this.edges = {
       vomitPressed: false,
       trapPressed: false,
@@ -59,6 +63,7 @@ export class RemoteInputBuffer {
     this.receivedAt = -Infinity;
     this.lastState = this.lastAction = -1;
     this.jump = false;
+    this.interact = false;
     this.edges = {
       vomitPressed: false,
       trapPressed: false,

@@ -1,111 +1,128 @@
-import { decodePeerMessage, encodePeerMessage } from '@sh/shared';
+import { signalUrl } from './signal-url';
+import {
+  decodePeerMessage,
+  encodePeerMessage,
+  validateRoomSettings,
+  validPlayerId,
+} from '@sh/shared';
 import type {
   NetworkStatus,
   PeerMessage,
   PeerRole,
   RoomSettings,
+  RoomPlayer,
 } from '@sh/shared';
-
+interface Link {
+  rtc: RTCPeerConnection;
+  control: RTCDataChannel | null;
+  state: RTCDataChannel | null;
+  candidates: RTCIceCandidateInit[];
+  ready: boolean;
+  seen: number;
+  bad: number;
+  inputPeriod: number;
+  inputCount: number;
+  timeout: ReturnType<typeof setTimeout> | null;
+}
+const idle = (): NetworkStatus => ({
+  role: null,
+  phase: 'idle',
+  code: '',
+  message: '',
+  settings: null,
+  connected: false,
+  players: [],
+});
 export class PeerRoom {
   private ws: WebSocket | null = null;
-  private rtc: RTCPeerConnection | null = null;
-  private control: RTCDataChannel | null = null;
-  private state: RTCDataChannel | null = null;
-  private candidates: RTCIceCandidateInit[] = [];
+  private readonly links = new Map<string, Link>();
+  private status: NetworkStatus = idle();
+  private iceServers: RTCIceServer[] = [];
   private timer: ReturnType<typeof setInterval> | null = null;
-  private timeout: ReturnType<typeof setTimeout> | null = null;
-  private opening: ReturnType<typeof setTimeout> | null = null;
   private cancelOpen: (() => void) | null = null;
-  private seen = 0;
-  private bad = 0;
-  private inputPeriod = 0;
-  private inputCount = 0;
-  private status: NetworkStatus = {
-    role: null,
-    phase: 'idle',
-    code: '',
-    message: '',
-    settings: null,
-    connected: false,
-  };
+  private opening: ReturnType<typeof setTimeout> | null = null;
   constructor(
     private readonly hooks: {
-      message: (message: PeerMessage) => void;
+      message: (message: PeerMessage, id: string) => void;
       closed: () => void;
+      roster?: () => void;
     },
   ) {}
   snapshot(): NetworkStatus {
-    return { ...this.status };
+    return structuredClone(this.status);
   }
   configure(settings: RoomSettings) {
-    this.status.settings = structuredClone(settings);
-    if (this.status.role === 'host')
+    validateRoomSettings(settings);
+    if (this.status.role === 'host') {
+      if (
+        (settings.capacity ?? settings.bots + 2) <
+        (this.status.players?.length ?? 1)
+      )
+        throw new RangeError(
+          'La capacidad no puede ser menor que los humanos conectados.',
+        );
+      this.status.settings = structuredClone(settings);
+      this.signal({
+        type: 'configure',
+        capacity: settings.capacity ?? settings.bots + 2,
+      });
       this.send({ type: 'settings', settings }, true);
+    } else this.status.settings = structuredClone(settings);
   }
   playing() {
     this.status.phase = 'playing';
+    if (this.status.role === 'host')
+      this.signal({ type: 'phase', playing: true });
   }
   lobby() {
-    if (this.status.connected) this.status.phase = 'lobby';
+    this.status.phase = 'lobby';
+    if (this.status.role === 'host')
+      this.signal({ type: 'phase', playing: false });
   }
-  async open(role: PeerRole, code = ''): Promise<void> {
+  async open(
+    role: PeerRole,
+    code = '',
+    settings?: RoomSettings,
+  ): Promise<void> {
     this.dispose();
-    this.bad = 0;
-    this.inputPeriod = 0;
-    this.inputCount = 0;
-    this.candidates = [];
     this.status = {
+      ...idle(),
       role,
       phase: 'signaling',
-      code: '',
-      message: 'Conectando con la sala…',
-      settings: null,
-      connected: false,
+      message: 'Conectando con la sala...',
+      settings: settings ?? null,
     };
-    const url =
-      import.meta.env.VITE_SIGNAL_URL ||
-      `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/signal`;
+    const url = signalUrl();
     return new Promise((resolve, reject) => {
-      this.cancelOpen = () => reject(new Error('Conexión de sala cancelada.'));
       const ws = new WebSocket(url);
       this.ws = ws;
-      const initial = setTimeout(() => {
-        if (this.ws !== ws) return;
+      this.cancelOpen = () => reject(new Error('Conexion de sala cancelada.'));
+      this.opening = setTimeout(() => {
         reject(new Error('No responde el servidor de salas.'));
         this.fail('No responde el servidor de salas.');
-      }, 10_000);
-      this.opening = initial;
+      }, 10000);
       ws.onopen = () =>
-        ws.send(
-          JSON.stringify({
-            version: 1,
-            type: role === 'host' ? 'create' : 'join',
-            code: code.trim().toUpperCase(),
-          }),
-        );
+        this.signal({
+          type: role === 'host' ? 'create' : 'join',
+          code: code.trim().toUpperCase(),
+          capacity: settings?.capacity ?? (settings ? settings.bots + 2 : 4),
+        });
       ws.onerror = () => {
-        if (this.ws !== ws) return;
-        clearTimeout(initial);
-        if (this.status.connected) return;
-        reject(new Error('No se pudo conectar al servidor de salas.'));
-        this.fail('No se pudo conectar al servidor de salas.');
+        if (this.ws === ws)
+          this.fail('No se pudo conectar al servidor de salas.');
       };
       ws.onclose = () => {
-        clearTimeout(initial);
-        if (this.ws !== ws) return;
-        if (!this.status.connected) {
-          reject(new Error('Se cerró la conexión de sala.'));
-          this.fail('Se cerró la conexión de sala.');
-        }
+        if (this.ws === ws) this.fail('Se cerro el servicio de salas.');
       };
-      ws.onmessage = (event) => {
+      ws.onmessage = (e) => {
         if (this.ws !== ws) return;
         void (async () => {
-          const m = JSON.parse(String(event.data));
+          const m = JSON.parse(String(e.data));
           if (m.type === 'error') {
-            clearTimeout(initial);
-            reject(new Error(m.message));
-            this.fail(String(m.message));
+            if (this.opening) {
+              reject(new Error(String(m.message)));
+              this.fail(String(m.message));
+            } else this.status.message = String(m.message);
             return;
           }
           if (m.type === 'left') {
@@ -113,55 +130,83 @@ export class PeerRoom {
             return;
           }
           if (m.type === 'joined') {
-            clearTimeout(initial);
             if (
               m.role !== role ||
-              typeof m.code !== 'string' ||
-              !Array.isArray(m.iceServers)
+              !validPlayerId(m.id) ||
+              !Array.isArray(m.iceServers) ||
+              typeof m.code !== 'string'
             )
-              throw new Error('Respuesta de sala inválida');
+              throw new Error('Sala incompatible');
+            if (this.opening) clearTimeout(this.opening);
+            this.opening = null;
+            this.cancelOpen = null;
+            this.status.selfId = m.id;
             this.status.code = m.code;
             this.status.phase = role === 'host' ? 'waiting' : 'connecting';
             this.status.message =
               role === 'host'
-                ? 'Comparte el código con tu amigo.'
-                : 'Estableciendo conexión…';
-            this.makePeer(m.iceServers);
-            if (role === 'guest') this.connectionTimeout();
-            this.cancelOpen = null;
+                ? 'Comparte el codigo.'
+                : 'Conectando con el anfitrion...';
+            this.iceServers = m.iceServers;
+            if (role === 'guest') this.makePeer('player-0', false);
+            this.timer = setInterval(() => {
+              for (const [id, link] of this.links) {
+                if (link.ready && performance.now() - link.seen > 10000)
+                  this.drop(id, 'El jugador dejo de responder.');
+                else if (link.ready)
+                  this.send({ type: 'ping', time: Date.now() }, true, id);
+              }
+            }, 1000);
             resolve();
-          } else if (m.type === 'peer' && role === 'host') {
-            this.status.phase = 'connecting';
-            this.connectionTimeout();
-            this.attach(
-              this.rtc!.createDataChannel('control', { ordered: true }),
-            );
-            this.attach(
-              this.rtc!.createDataChannel('state', {
-                ordered: false,
-                maxRetransmits: 0,
-              }),
-            );
-            await this.rtc!.setLocalDescription(await this.rtc!.createOffer());
-            this.signal({
-              type: 'description',
-              description: this.rtc!.localDescription,
-            });
-          } else if (m.type === 'description' && this.rtc) {
-            await this.rtc.setRemoteDescription(m.description);
-            for (const candidate of this.candidates.splice(0))
-              await this.rtc.addIceCandidate(candidate);
+          } else if (m.type === 'roster') {
+            if (
+              !Array.isArray(m.players) ||
+              m.players.length > 10 ||
+              !m.players.every(
+                (p: RoomPlayer) =>
+                  validPlayerId(p.id) &&
+                  typeof p.name === 'string' &&
+                  p.name.length <= 40 &&
+                  typeof p.ready === 'boolean',
+              )
+            )
+              throw new Error('Lista de jugadores invalida');
+            this.status.players = m.players;
+            if (role === 'host')
+              for (const id of this.links.keys())
+                if (!m.players.some((p: RoomPlayer) => p.id === id))
+                  this.closeLink(id);
+            this.refresh();
+            this.hooks.roster?.();
+          } else if (
+            m.type === 'peer' &&
+            role === 'host' &&
+            validPlayerId(m.peerId)
+          )
+            this.makePeer(m.peerId, true);
+          else if (m.type === 'peer-left' && role === 'host') {
+            this.closeLink(m.peerId);
+            this.hooks.roster?.();
+          } else if (m.type === 'description') {
+            const link = this.links.get(m.from);
+            if (!link) return;
+            await link.rtc.setRemoteDescription(m.description);
+            for (const c of link.candidates.splice(0))
+              await link.rtc.addIceCandidate(c);
             if (role === 'guest') {
-              await this.rtc.setLocalDescription(await this.rtc.createAnswer());
+              await link.rtc.setLocalDescription(await link.rtc.createAnswer());
               this.signal({
                 type: 'description',
-                description: this.rtc.localDescription,
+                to: 'player-0',
+                description: link.rtc.localDescription,
               });
             }
-          } else if (m.type === 'ice' && this.rtc) {
-            if (this.rtc.remoteDescription)
-              await this.rtc.addIceCandidate(m.candidate);
-            else this.candidates.push(m.candidate);
+          } else if (m.type === 'ice') {
+            const link = this.links.get(m.from);
+            if (!link) return;
+            if (link.rtc.remoteDescription)
+              await link.rtc.addIceCandidate(m.candidate);
+            else link.candidates.push(m.candidate);
           }
         })().catch(() => {
           if (this.ws === ws) this.fail('No se pudo negociar la conexión.');
@@ -169,134 +214,191 @@ export class PeerRoom {
       };
     });
   }
+  private refresh() {
+    if (!this.status.role) return;
+    const ready =
+      this.status.role === 'host'
+        ? (this.status.players ?? [])
+            .filter((p) => p.id !== 'player-0')
+            .every((p) => this.links.get(p.id)?.ready)
+        : this.links.get('player-0')?.ready === true;
+    this.status.connected = ready;
+    if (this.status.phase !== 'playing')
+      this.status.phase = ready ? 'lobby' : 'connecting';
+    this.status.message = ready
+      ? 'Sala lista. Los humanos reemplazan bots.'
+      : 'Estableciendo conexiones...';
+  }
   private signal(message: object) {
     if (this.ws?.readyState === WebSocket.OPEN)
-      this.ws.send(JSON.stringify({ version: 1, ...message }));
+      this.ws.send(JSON.stringify({ version: 2, ...message }));
   }
-  private makePeer(iceServers: RTCIceServer[]) {
-    const rtc = new RTCPeerConnection({ iceServers });
-    this.rtc = rtc;
-    rtc.onicecandidate = (event) => {
-      if (event.candidate && this.rtc === rtc)
-        this.signal({ type: 'ice', candidate: event.candidate.toJSON() });
+  private makePeer(id: string, offer: boolean) {
+    if (this.links.has(id)) return;
+    const rtc = new RTCPeerConnection({ iceServers: this.iceServers });
+    const link: Link = {
+      rtc,
+      control: null,
+      state: null,
+      candidates: [],
+      ready: false,
+      seen: performance.now(),
+      bad: 0,
+      inputPeriod: 0,
+      inputCount: 0,
+      timeout: null,
     };
-    rtc.ondatachannel = (event) => this.attach(event.channel);
+    this.links.set(id, link);
+    link.timeout = setTimeout(
+      () =>
+        this.drop(
+          id,
+          'No se pudo conectar. Comprueba TURN si estan en redes distintas.',
+        ),
+      20000,
+    );
+    rtc.onicecandidate = (e) => {
+      if (e.candidate && this.links.get(id) === link)
+        this.signal({ type: 'ice', to: id, candidate: e.candidate.toJSON() });
+    };
+    rtc.ondatachannel = (e) => this.attach(id, link, e.channel);
     rtc.onconnectionstatechange = () => {
       if (
-        this.rtc === rtc &&
+        this.links.get(id) === link &&
         ['failed', 'closed'].includes(rtc.connectionState)
       )
-        this.fail('Se perdió la conexión con el otro jugador.');
+        this.drop(id, 'Se perdio la conexión.');
     };
+    if (offer) {
+      this.attach(
+        id,
+        link,
+        rtc.createDataChannel('control', { ordered: true }),
+      );
+      this.attach(
+        id,
+        link,
+        rtc.createDataChannel('state', { ordered: false, maxRetransmits: 0 }),
+      );
+      void (async () => {
+        await rtc.setLocalDescription(await rtc.createOffer());
+        this.signal({
+          type: 'description',
+          to: id,
+          description: rtc.localDescription,
+        });
+      })().catch(() => this.drop(id, 'No se pudo crear conexión.'));
+    }
   }
-  private connectionTimeout() {
-    if (this.timeout) clearTimeout(this.timeout);
-    this.timeout = setTimeout(
-      () =>
-        this.fail(
-          'No se pudo conectar entre redes. Comprueba la configuración TURN.',
-        ),
-      20_000,
-    );
-  }
-  private attach(channel: RTCDataChannel) {
-    if (channel.label === 'control') this.control = channel;
-    else if (channel.label === 'state') this.state = channel;
+  private attach(id: string, link: Link, channel: RTCDataChannel) {
+    if (channel.label === 'control' && !link.control) link.control = channel;
+    else if (channel.label === 'state' && !link.state) link.state = channel;
     else {
       channel.close();
       return;
     }
     channel.onopen = () => {
       if (
-        this.control?.readyState !== 'open' ||
-        this.state?.readyState !== 'open' ||
-        this.status.connected
+        link.ready ||
+        link.control?.readyState !== 'open' ||
+        link.state?.readyState !== 'open'
       )
         return;
-      if (this.timeout) clearTimeout(this.timeout);
-      this.timeout = null;
-      this.seen = performance.now();
-      this.status.connected = true;
-      this.status.phase = 'lobby';
-      this.status.message = 'Los dos jugadores están conectados.';
-      if (this.status.role === 'host' && this.status.settings)
-        this.send({ type: 'settings', settings: this.status.settings }, true);
-      this.timer = setInterval(() => {
-        if (performance.now() - this.seen > 10_000) {
-          this.fail('El otro jugador dejó de responder.');
-          return;
-        }
-        this.send({ type: 'ping', time: Date.now() }, true);
-      }, 1000);
+      link.ready = true;
+      if (link.timeout) clearTimeout(link.timeout);
+      link.timeout = null;
+      if (this.status.role === 'host') {
+        this.signal({ type: 'ready', peerId: id });
+        if (this.status.settings)
+          this.send(
+            { type: 'settings', settings: this.status.settings },
+            true,
+            id,
+          );
+      }
+      this.refresh();
+      this.hooks.roster?.();
     };
-    channel.onmessage = (event) => {
-      this.seen = performance.now();
-      if (typeof event.data !== 'string') return;
-      const message = decodePeerMessage(event.data);
-      if (!message) {
-        if (++this.bad >= 3) this.fail('Datos incompatibles del otro jugador.');
+    channel.onmessage = (e) => {
+      if (typeof e.data !== 'string') return;
+      link.seen = performance.now();
+      const m = decodePeerMessage(e.data);
+      if (!m) {
+        if (++link.bad >= 3) this.drop(id, 'Datos incompatibles.');
         return;
       }
-      if (
-        this.status.role === 'host' &&
-        (message.type === 'input' || message.type === 'action')
-      ) {
+      if (m.type === 'ping') {
+        this.send({ type: 'pong', time: m.time }, true, id);
+        return;
+      }
+      if (m.type === 'pong') return;
+      if (this.status.role === 'host') {
+        if (m.type !== 'input' && m.type !== 'action') return;
         const now = performance.now();
-        if (now - this.inputPeriod > 1000) {
-          this.inputPeriod = now;
-          this.inputCount = 0;
+        if (now - link.inputPeriod > 1000) {
+          link.inputPeriod = now;
+          link.inputCount = 0;
         }
-        if (++this.inputCount > 150) return;
+        if (++link.inputCount > 150) return;
       }
-      if (message.type === 'ping') {
-        this.send({ type: 'pong', time: message.time }, true);
-        return;
-      }
-      if (message.type === 'pong') return;
-      this.hooks.message(message);
+      this.hooks.message(m, id);
     };
     channel.onclose = () => {
-      if (this.status.connected)
-        this.fail('El otro jugador salió de la partida.');
+      if (this.links.get(id) === link) this.drop(id, 'El jugador salio.');
     };
-    channel.onerror = () => this.fail('Error en la conexión de partida.');
+    channel.onerror = () => {
+      if (this.links.get(id) === link) this.drop(id, 'Error en la conexión.');
+    };
   }
-  send(message: PeerMessage, reliable = false) {
-    const channel = reliable ? this.control : this.state;
-    if (channel?.readyState !== 'open') return;
-    if (channel.bufferedAmount > 131_072) {
-      if (reliable)
-        this.fail('La conexión no puede seguir el ritmo de la partida.');
+  send(message: PeerMessage, reliable = false, to?: string) {
+    const text = encodePeerMessage(message);
+    for (const [id, link] of this.links) {
+      if (to && to !== id) continue;
+      const channel = reliable ? link.control : link.state;
+      if (channel?.readyState !== 'open') continue;
+      if (channel.bufferedAmount > 524288) {
+        if (reliable) this.drop(id, 'La conexión no sigue el ritmo.');
+        continue;
+      }
+      try {
+        channel.send(text);
+      } catch {
+        this.drop(id, 'No se pudo enviar la partida.');
+      }
+    }
+  }
+  private closeLink(id: string) {
+    const link = this.links.get(id);
+    if (!link) return;
+    this.links.delete(id);
+    if (link.timeout) clearTimeout(link.timeout);
+    for (const c of [link.control, link.state])
+      if (c) {
+        c.onclose = null;
+        c.onerror = null;
+        c.close();
+      }
+    link.rtc.onconnectionstatechange = null;
+    link.rtc.close();
+  }
+  private drop(id: string, message: string) {
+    if (this.status.role === 'guest') {
+      this.fail(message);
       return;
     }
-    try {
-      channel.send(encodePeerMessage(message));
-    } catch {
-      this.fail('No se pudo enviar el estado de partida.');
-    }
+    this.closeLink(id);
+    this.signal({ type: 'drop', peerId: id });
+    this.refresh();
+    this.hooks.roster?.();
   }
   leave() {
     this.dispose();
-    this.status = {
-      role: null,
-      phase: 'idle',
-      code: '',
-      message: '',
-      settings: null,
-      connected: false,
-    };
+    this.status = idle();
   }
   private fail(message: string) {
     if (this.status.phase === 'closed' || this.status.phase === 'idle') return;
     this.dispose();
-    this.status = {
-      role: null,
-      phase: 'closed',
-      code: '',
-      message,
-      settings: null,
-      connected: false,
-    };
+    this.status = { ...idle(), phase: 'closed', message };
     this.hooks.closed();
   }
   private dispose() {
@@ -304,28 +406,12 @@ export class PeerRoom {
     this.cancelOpen = null;
     cancel?.();
     if (this.timer) clearInterval(this.timer);
+    this.timer = null;
     if (this.opening) clearTimeout(this.opening);
     this.opening = null;
-    if (this.timeout) clearTimeout(this.timeout);
-    this.timer = this.timeout = null;
-    this.status.connected = false;
-    const ws = this.ws,
-      rtc = this.rtc;
+    for (const id of this.links.keys()) this.closeLink(id);
+    const ws = this.ws;
     this.ws = null;
-    this.rtc = null;
-    if (this.control) {
-      this.control.onclose = null;
-      this.control.onerror = null;
-      this.control.close();
-    }
-    if (this.state) {
-      this.state.onclose = null;
-      this.state.onerror = null;
-      this.state.close();
-    }
-    this.control = this.state = null;
-    rtc?.close();
     ws?.close();
-    this.candidates = [];
   }
 }

@@ -237,3 +237,14 @@ Se aplica countdown de3s al mapa en revision, El Botin, sin cambiar RoundMatch n
 Reproduccion antes del cambio:6/24 recorridos fallan sin combate. Se mantiene geometria y controlador dinamico; normal de contacto permite reforzar torque de equilibrio solo sobre pendientes y con control. No se eleva umbral de derribo global ni se suprime ragdoll; golpes y trampa conservan prioridad.
 
 La autorizacion actual permite objetivos basicos de botin antes de implementar entregas: bots buscan normal y disputan portador, conservando reglas compartidas. La deteccion de atasco no teletransporta: penaliza temporalmente una conexion y recalcula. No incluye robo, inodoros funcionales ni estrategia completa de L7. HUD oculto al inicio se vuelve regla permanente y se verifica tras haber usado H.
+
+## Entrega autorizada - ZIP P2P10 sin UI V3 (2026-12-29)
+
+El usuario solicita pausar la integracion visual V3 y empaquetar la interfaz anterior para probar con amigos, maximo 10 humanos. Autoriza incluir servidor portatil. El Botin L2 debe funcionar en P2P. No se incorporan nuevas mecanicas ni cambios de fisica/combate.
+
+- Hasta 10 humanos (anfitrion + nueve invitados), slots estables, entradas solo en lobby y bot en el mismo personaje cuando se desconecta un invitado. Capacidad online inicial 10; cada humano reemplaza un bot. Local conserva hasta 12 bots.
+- Menu anterior con URL de senalizacion persistida, roster real y configuracion del anfitrion. HUD/podio conservados; auxiliares ocultos por defecto. UI V3 pendiente.
+- Protocolo 2 incompatible con ZIP anteriores: todos deben usar esta version y el mismo servidor de salas.
+- Windows: Servidor.cmd solo en un PC; todos abren Jugar.cmd (Jugar.exe alternativo), introducen ws://IP:8787/signal y comparten codigo. Incluye runtime y licencias, sin instalar Node.js. No modifica firewall/router ni despliega servicios.
+- Internet exige conectividad al servidor (VPN compartida o puerto accesible). NAT restrictivo puede requerir TURN configurado; no se incluye un relay ni se afirma prueba entre redes reales.
+- Ver docs/P2P10_PACKAGE_VALIDATION.md para resultados y limites. No marcar H5 aceptado ni continuar UI V3 sin retomar el encargo.

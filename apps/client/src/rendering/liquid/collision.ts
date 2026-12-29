@@ -18,7 +18,12 @@ export class LiquidCollision {
     private readonly obstacles: THREE.Object3D[] = [],
     private readonly floorSupport: (x: number, z: number) => boolean = () =>
       true,
-  ) {}
+  ) {
+    // Reuse local geometry bounds for every cosmetic ray; transforms still come from matrixWorld.
+    for (const object of obstacles)
+      if (object instanceof THREE.Mesh && !object.geometry.boundingBox)
+        object.geometry.computeBoundingBox();
+  }
   setParticipants(participants: readonly ParticipantSnapshot[]): void {
     this.participants = participants;
   }

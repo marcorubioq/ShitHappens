@@ -66,3 +66,43 @@ it('keeps ranged combat while navigating and uses the current six metre pee rang
     session.dispose();
   }
 });
+
+it('spreads twelve bot decisions over fixed ticks and preserves each configured cadence after reset', async () => {
+  const session = await LocalGameSession.create({ bots: 12 });
+  try {
+    const participants = session.snapshot().participants,
+      own = structuredClone(participants[1]!.character);
+    own.state = 'grounded';
+    own.grounded = true;
+    const brains = Array.from(
+      { length: 12 },
+      (_, i) =>
+        new BotBrain(
+          `player-${i + 1}`,
+          { ...DEFAULT_BOTS, reactionSeconds: 0 },
+          1 / 60,
+          undefined,
+          i,
+        ),
+    );
+    const counts: number[] = [];
+    for (let tick = 0; tick < 32; tick++) {
+      let count = 0;
+      for (const brain of brains) {
+        const before = brain.debug().decisions;
+        brain.input(tick, own, participants, () => true, 16);
+        count += brain.debug().decisions - before;
+      }
+      counts.push(count);
+    }
+    expect(Math.max(...counts)).toBe(2);
+    expect(brains.every((brain) => brain.debug().decisions === 4)).toBe(true);
+    brains[1]!.reset();
+    brains[1]!.input(0, own, participants, () => true, 16);
+    expect(brains[1]!.debug().decisions).toBe(0);
+    brains[1]!.input(1, own, participants, () => true, 16);
+    expect(brains[1]!.debug().decisions).toBe(1);
+  } finally {
+    session.dispose();
+  }
+});

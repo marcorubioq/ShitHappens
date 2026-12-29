@@ -75,6 +75,7 @@ async function start() {
     frame(frame, start) {
       if (!start && !remoteMode) return;
       if (start) {
+        hudRevision++;
         releaseMouse();
         const nextView = createScene(
           container!,
@@ -94,6 +95,14 @@ async function start() {
       receipt = performance.now();
       if (currentSnapshot.match?.phase !== 'playing') input.clear();
     },
+    roster() {
+      if (peer.room.snapshot().role !== 'host' || menu) return;
+      simulation.setHumanControllers(
+        peer.room.snapshot().players!.map((p) => p.id),
+      );
+      syncPresentation();
+      broadcast();
+    },
     lobby() {
       menu = true;
       input.clear();
@@ -105,7 +114,7 @@ async function start() {
       menu = true;
       paused = false;
       input.clear();
-      peer.input.clear();
+      peer.clearInputs();
       syncPresentation();
       stepper.reset();
     },
@@ -157,9 +166,19 @@ async function start() {
     hudRevision: () => hudRevision,
     releaseMouse,
     network: () => peer.room.snapshot(),
-    async createRoom() {
+    async createRoom(settings) {
       peer.reset();
-      await peer.room.open('host');
+      await peer.room.open(
+        'host',
+        '',
+        settings ?? {
+          capacity: 10,
+          bots: 9,
+          arena: simulation.options.arena ?? 'vertical',
+          botConfig: { ...simulation.options.botConfig },
+          match: simulation.options.match ?? DEFAULT_MATCH,
+        },
+      );
     },
     async joinRoom(code) {
       peer.reset();
@@ -168,6 +187,7 @@ async function start() {
     leaveRoom() {
       peer.room.leave();
       peer.reset();
+      simulation.setHumanControllers(['player-0']);
       remoteMode = false;
       remotePaused = false;
       menu = true;
@@ -195,7 +215,7 @@ async function start() {
       if (host()) {
         peer.room.send({ type: 'lobby' }, true);
         peer.room.lobby();
-        peer.input.clear();
+        peer.clearInputs();
       }
       menu = true;
       debug = false;
@@ -215,10 +235,11 @@ async function start() {
       if (host()) {
         if (!peer.room.snapshot().connected)
           throw new Error('Espera a que se conecte el invitado.');
-        if (arena === 'loot')
-          throw new Error('El Botin esta disponible solo en local.');
         validateRoomSettings({ bots, botConfig, arena, match });
       }
+      const humanIds = host()
+        ? peer.room.snapshot().players!.map((p) => p.id)
+        : ['player-0'];
       remoteMode = false;
       remotePaused = false;
       if (
@@ -229,7 +250,8 @@ async function start() {
             botConfig,
             arena,
             match,
-            humans: host() ? 2 : 1,
+            humans: humanIds.length,
+            humanIds,
             respawnSeconds: arena === 'loot' ? 3 : 2,
             countdownSeconds: arena === 'loot' ? 3 : 0,
           },
@@ -238,7 +260,7 @@ async function start() {
       ) {
         menu = false;
         paused = false;
-        peer.input.clear();
+        peer.clearInputs();
         broadcast(true);
         view.captureMouse();
       }
@@ -252,7 +274,7 @@ async function start() {
       input.clear();
       view.resetCamera();
       previousTime = performance.now();
-      peer.input.clear();
+      peer.clearInputs();
       broadcast(true);
     },
     nextRound() {
@@ -263,7 +285,7 @@ async function start() {
       input.clear();
       paused = false;
       previousTime = performance.now();
-      peer.input.clear();
+      peer.clearInputs();
       broadcast(true);
     },
     rematch() {
@@ -278,7 +300,7 @@ async function start() {
       colliders = false;
       view.resetCamera();
       previousTime = performance.now();
-      peer.input.clear();
+      peer.clearInputs();
       broadcast(true);
     },
     recenterCamera() {
@@ -300,13 +322,13 @@ async function start() {
       stepper.reset();
       input.clear();
       previousTime = performance.now();
-      peer.input.clear();
+      peer.clearInputs();
       broadcast();
     },
     isPaused: () =>
       paused ||
       menu ||
-      !windowFocused ||
+      (!windowFocused && !host()) ||
       remotePaused ||
       !!(currentSnapshot.match && currentSnapshot.match.phase !== 'playing'),
     debugOpen: () => debug,
@@ -377,7 +399,7 @@ async function start() {
     windowFocused = false;
     releaseMouse();
     input.clear();
-    peer.input.clear();
+    peer.clearInputs();
     stepper.reset();
   }
   function windowFocus() {
@@ -395,7 +417,7 @@ async function start() {
     input.clear();
     previousTime = performance.now();
     sampleTime = sampleFrames = 0;
-    peer.input.clear();
+    peer.clearInputs();
     broadcast();
   }
   document.addEventListener('visibilitychange', visibilityChanged);
@@ -424,9 +446,7 @@ async function start() {
           view.setMovement(command.moveX, command.moveZ);
           simulation.step(
             command,
-            host()
-              ? new Map([['player-1', peer.input.consume(performance.now())]])
-              : undefined,
+            host() ? peer.consumeInputs(performance.now()) : undefined,
           );
           stepTime += performance.now() - start;
           currentSnapshot = simulation.snapshot();

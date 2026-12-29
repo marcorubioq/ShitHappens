@@ -36,3 +36,18 @@ it('preserves held controls, consumes actions once, rejects replays and stops st
     RangeError,
   );
 });
+
+it('delivers pickup reliably exactly once', () => {
+  const buffer = new RemoteInputBuffer();
+  const input = {
+    seq: 9,
+    moveX: 0,
+    moveZ: 0,
+    jumpPressed: false,
+    interactPressed: true,
+  };
+  buffer.receive(input, 0, true);
+  expect(buffer.consume(10).interactPressed).toBe(true);
+  buffer.receive(input, 20, true);
+  expect(buffer.consume(30).interactPressed).toBe(false);
+});
