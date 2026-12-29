@@ -99,3 +99,74 @@ Rama fix/h4-responsive-controls. Respuesta 7 a 9 s⁻¹, freno de inversión ×1
 Salto con margen de apoyo de 100 ms y pulsación pendiente 120 ms. Las regresiones verifican salto temprano tras abandonar suelo y rechazo tardío, ausencia de segundo salto aéreo, pulsación antes de aterrizar consumida una vez, expiración, cancelación por impacto/reset y compatibilidad de presets previos. La prueba antigua de salto ahora emite un evento al despegar, en vez de simular 35 pulsaciones nuevas: estas últimas pueden guardar válidamente otro salto al aterrizar. La prueba de navegador continúa comprobando una sola acción por tecla mantenida.
 
 Verificación final: lint, typecheck, 79 tests en 18 archivos, build y 13 casos Chromium correctos. Se conservan las regresiones de habilidad, cámara, UI reducida, huecos y laboratorio independiente. Bundle con advertencia conocida: 5.243,35 kB / 1.917,74 kB gzip. Servidor local comprobado con HTTP 200. Pendiente revisión humana del control; sin publicación ni avance a H5.
+
+## Alcance del meao
+
+Rama fix/h4-pee-range. Alcance de 4 a 6 m. El chorro visual ya deriva velocidad de peeRange, por lo que no se cambia su perfil ni el vómito. Prueba física: empuja a 5,5 m y no a 6,5 m; prueba visual: recorrido aumenta más del 40 % y llega a más de 5,5 m conservando contacto con suelo. Las pruebas existentes de pared siguen pasando. Lint, tipos, 81 tests en 18 archivos y build correctos; permanece advertencia conocida del bundle. Pendiente playtest humano.
+
+Comprobación de rango: dos casos Chromium correctos (cuatro habilidades y chorro líquido). Servidor de desarrollo reiniciado y disponible para probar.
+
+## Mojón aéreo y rebote
+
+Rama feat/h4-head-poop; incluye meao a 6 m. Se añade variante aérea contextual de R + clic, con radio 0,75 m y alcance vertical corto 1,6 m desde la salida. El acierto derriba, interrumpe habilidades y aplica rebote por impulso de altura configurada 1,2 m; conserva velocidad horizontal y no rearma dash aéreo. Cooldown de caca compartido, una tentativa por vuelo y ausencia de rebote al fallar. Las superficies bloquean detección.
+
+Pruebas físicas cubren golpe/derribo/stun/crédito, rebote sin teletransporte, un salto normal seguido de segundo salto confirmado, intento repetido en aire, fallo lateral/desde abajo/fuera de alcance/tras techo, víctimas no disponibles, selección de una sola cabeza, rearme al aterrizar/reset, limpieza de efectos por respawn y ataque a colgado con liberación de articulación. La marca visual sigue al objetivo con geometrías/material compartidos y límite de 64 eventos, probado sin WebGL. No equivale a playtest humano.
+
+Verificación final de esta mecánica: lint, typecheck, 91 tests en 20 archivos, build y suite completa de 14 casos Chromium correctos. Tras afinar el empuje del colgado hacia fuera se repiten simulación, build y el caso Chromium de mojón aéreo, correctos. La prueba de navegador verifica selección R, variante aérea, cooldown al fallar sin segundo salto y conservación de la trampa terrestre. Se inspecciona h4-head-poop-preview.png, una escena de poses controladas para revisar proporción y posición de la marca; no es una captura de un acierto de gameplay. h4-head-poop-miss.png corresponde al cliente real. Servidor local responde HTTP 200. Advertencia conocida del bundle: 5.247,56 kB / 1.919,00 kB gzip. Pendiente playtest humano de timing y balance; sin publicación ni avance a H5.
+
+## Balance: mojón solo al caer
+
+Rama fix/h4-descending-head-poop. Umbral compartido -0,1 m/s: autoridad, HUD y bots distinguen subida/ápice y descenso. La activación temprana no gasta cooldown ni intento y no se ejecuta luego sin una nueva pulsación. La regresión física cancela momentáneamente velocidad vertical mediante impulso para comprobar el ápice; confirma rechazo temprano y segundo salto solo tras nueva pulsación descendiendo. Los casos previos de acierto, fallo y colgado continúan pasando. 92 tests en 20 archivos correctos; pendiente balance humano.
+
+Verificación final del balance: lint, typecheck, 92 tests y build correctos. Dos casos Chromium de habilidades y mojón aéreo correctos; se repite el de mojón tras precisar la posición del clic ascendente sobre canvas. Comprueba que mantener ese clic hasta el descenso tampoco dispara: hace falta soltar y pulsar otra vez. Trampa en suelo conservada y servidor local HTTP 200. Advertencia de bundle conocida: 5.247,66 kB / 1.919,03 kB gzip.
+
+## R seleccionada y rebote dirigible
+
+Rama fix/h4-armed-head-bounce. La señal compartida headPoopArmed se mantiene mientras R está seleccionada; solo un acierto en descenso consume cooldown e intento y dispara rebote. La ventana vertical baja de 1,6 a 0,6 m para evitar golpe lejano. Cambiar habilidad desarma; clic solo planta en suelo.
+
+Control del rebote 0,65, frente a 0,1 normal, con fuerza limitada solo cuando se pulsa movimiento. Regresión comparativa comprueba aceleración lateral y posterior inversión durante el vuelo, y cancelación por impacto/reset. Regresiones de combate adaptadas a armado: sin consumo al pasar lejos, bloqueo por techo, golpe automático tras armar subiendo y ausencia de golpe al desarmar, límite de una víctima/rebote, colgado y salto normal seguido de bonificación. Los tests anteriores de salto ordinario siguen pasando.
+
+Verificación final: lint, typecheck/build, 94 tests en 20 archivos y 14 casos Chromium correctos. Nuevo caso de caída alta confirma que R armada espera proximidad antes de golpear. Chromium verifica armado por selección sin clic, ausencia de consumo al aterrizar vacío, desarmado al seleccionar E y trampa terrestre conservada. Una ejecución de simulación simultánea a Chromium excedió el timeout de 5 s del protocolo de 180 s; al ejecutar las suites secuencialmente todas las pruebas pasan, sin cambiar límites ni aserciones. Advertencia de bundle conocida: 5.248,24 kB / 1.919,15 kB gzip. Pendiente playtest humano del rumbo del rebote. Sin publicación ni avance a H5.
+
+## Restauración del peo visual
+
+Rama fix/h4-arena-fart-vfx. Se encuentra que el cliente principal solo mostraba el anillo genérico de dash, mientras gas completo seguía en el laboratorio. ArenaFartView enlaza eventos confirmados con FartVFX/ButtSocket y FartBodyAnimation para todos los participantes. No modifica simulación ni R armada; se retira el anillo genérico duplicado.
+
+Regresiones comprueban cuatro emisores simultáneos, gas/líneas, no repetir explosión por evento, congelación al pausar, limpieza al reset/respawn/cambio de generación, recursos acotados y dispose. 96 tests en 21 archivos correctos antes de revisión Chromium.
+
+Verificación final: lint, typecheck/build, 96 tests en 21 archivos y cinco casos Chromium pertinentes correctos: peo en arena con Shift/pausa/reset, laboratorio independiente, presets, cuatro habilidades y R armada. Se inspecciona h4-arena-fart.png y se confirma gas visible detrás del personaje durante el dash. Servidor local responde HTTP 200. La build mantiene advertencia conocida: chunk principal 5.257,06 kB / 1.921,99 kB gzip; laboratorio 34,79 kB al compartir ahora el efecto con arena. No se atribuye un playtest humano ni se avanza a H5.
+
+## Sesión automatizada de tres minutos
+
+Se completa sesión real en Chromium contra tres bots: 180,75 s de simulación, 589 muestras y vídeo, sin errores de ejecución. Marcador 1/3/6/4 KOs y 9/8/3/4 caídas. Dos revisiones de código contrastan estados, cámara, navegación y combate. Ver [informe de partida](H4_PLAYTEST_3MIN.md) para hallazgos, limitaciones y prioridades. No equivale a playtest humano ni aceptación de H4; no se modifican reglas en esta tarea.
+
+## Correcciones del match: pendiente de nueva prueba
+
+Rama fix/h4-playtest-controls. El usuario autoriza todos los problemas del informe y añade giro intuitivo al retroceder; después prohíbe repetir pruebas hasta solicitarlo. Por ello no se ejecuta Vitest, Playwright, partida ni inspección visual automatizada en esta entrega. Los resultados de 96 tests y partidas anteriores describen versiones previas.
+
+Cambios revisables: heading por movimiento salvo ataque válido, HUD reducido con motivos de bloqueo/agarre, cámara de caída conservada y transición de respawn sin cambiar yaw, derribo 0,7 s/recuperación 0,65 s con apoyo tolerante y asistencia por fuerzas/torque, huecos laterales más estrechos que dejan corredores de 2 m y grafo centrado, decisiones bot de combate incluso con ruta y rangos compartidos. Se añade previsualización geométrica de cabeza y se resuelven prioridad de Shift/control del rebote al propulsarse.
+
+Pendiente cuando el usuario lo solicite:
+
+- Retroceder y cambiar dirección después de mover el cursor, con y sin disparar, sin autorrotación de cámara.
+- Derribo/recuperación contra pared con impactos repetidos; control devuelto sin borrar knockback ni caer en ciclos prolongados.
+- Respawn desde agujero y borde conservando órbita, HUD con H y subidas tras tres segundos.
+- R automática, señal de contacto y combo rebote→Shift; prioridades simultáneas.
+- Navegación bot entre alturas y pasillos nuevos, uso de meao entre 4 y 6 m y seguridad del dash.
+- Regresiones completas y otra sesión comparable de tres minutos, sin extrapolar que los parámetros nuevos ya estén equilibrados.
+
+Verificación permitida: ESLint/Prettier, TypeScript y build correctos. No se ejecutaron suites ni partida, conforme a la instrucción del usuario. Sigue la advertencia conocida del bundle; no implica validación del comportamiento nuevo en juego. El giro responde también durante propulsión propia; la gracia de golpes enemigos conserva su prioridad.
+
+## Centro abierto: nueva prueba autorizada
+
+El usuario solicita eliminar los cubos y hacer otra partida grabada, autorizando pruebas tras la pausa anterior. Rama fix/h4-open-center-match. ARENA_BOXES vacío, sin colliders ni agarres superiores; spawns bajos, grafo base y barra/pivote a suelo. Las fixtures de agarre/ataque se trasladan al borde exterior real; acceso a cima se sustituye por tránsito físico del centro y rutas alrededor de huecos. Se añaden invariantes del grafo y raycast horizontal del centro.
+
+ESLint/Prettier, tipos/build y 98 tests en 21 archivos correctos. La primera suite Chromium dio 13/15: el formulario no aceptaba 0,65 s de recuperación por step 0,1, corregido a 0,05 y repetido correctamente. El caso de caída usaba un corredor que ahora es sólido y luego un desplazamiento de teclado con demasiado arrastre; se adapta con pulsos físicos para alinear sobre el hueco, comprueba la posición dentro de él antes de caída y vuelve a pasar. Los dos casos afectados se repitieron sin suprimir validaciones ni alterar física para aprobarlos. Quedan cubiertos los 15 casos, sin atribuir una ejecución final única de toda la suite.
+
+Una sola sesión grabada de 180,85 s de simulación contra tres bots, 626 muestras y cero errores; marcador 2/3/9/7 KOs y 8/11/7/6 caídas. Informe [centro abierto](H4_PLAYTEST_OPEN_CENTER_3MIN.md), vídeo en test-results/playtest-open-center-3min/partida-centro-abierto-3min.webm. Se conserva la grabación anterior. Órbita manual conservada tras cinco cambios de generación posteriores; recuperación humana más corta en el tramo muestreado, aunque persisten cadenas de impactos y falta validar R con humano.
+
+La build mantiene advertencia conocida de tamaño de chunk: 5.260,09 kB / 1.922,91 kB gzip. SwiftShader en la grabación no valida rendimiento de GPU del usuario. Sin publicación, aceptación automática de H4 ni avance a H5.
+
+## Paquete Windows
+
+Build/tipos y lint correctos. ZIP extraido en ruta con espacios y ejecutable real en modo de comprobacion: HTTP/assets/HEAD, errores y limites de ruta/Host, arena, gas y laboratorio correctos. Sin errores de pagina ni solicitudes externas; servidor detenido al finalizar. No se repite partida ni se afirma verificacion humana del GUI en otro PC. Ver WINDOWS_PLAYTEST.md.

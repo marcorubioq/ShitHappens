@@ -1,6 +1,6 @@
 # Shit Happens
 
-Prototipo de arena física 3D para navegador. **H4 Arena implementada, pendiente de playtest y aceptación humana.** Mapa de 32 × 32 m con cuatro agujeros, plataformas altas sin rampas, peligros, agarre de bordes y KOs con atribución. Entrenamiento con 0–3 bots que usan las cuatro habilidades. Sin multiplayer todavía.
+Prototipo de arena física 3D para navegador. **H4 Arena implementada, pendiente de playtest y aceptación humana.** Mapa de 32 × 32 m con cuatro agujeros, centro abierto sin cubos ni rampas, peligros, agarre de bordes y KOs con atribución. Entrenamiento con 0–3 bots que usan las cuatro habilidades. Sin multiplayer todavía.
 
 ## Inicio local
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Abrir http://127.0.0.1:5173, dejar **Arena vertical**, elegir 0–3 bots y pulsar **Empezar entrenamiento**. También puede elegirse la plataforma plana. Escape o Menú vuelve a la selección. Tras caer al vacío se vuelve automáticamente en 3 segundos; caer a un piso inferior no elimina. Cerca de un borde se puede quedar colgado: aguanta tres segundos y pulsa Espacio para subir. Sin cuenta atrás; los ataques pueden soltarte. Requiere WebGL2. La pestaña oculta suspende la simulación y descarta el tiempo acumulado al regresar. Perder foco libera las teclas mantenidas.
+Abrir http://127.0.0.1:5173, dejar **Arena abierta**, elegir 0–3 bots y pulsar **Empezar entrenamiento**. También puede elegirse la plataforma plana. Escape o Menú vuelve a la selección. Tras caer al vacío se vuelve automáticamente en 3 segundos; caer a un piso inferior no elimina. Cerca de un borde se puede quedar colgado: aguanta tres segundos y pulsa Espacio para subir. Sin cuenta atrás; los ataques pueden soltarte. Requiere WebGL2. La pestaña oculta suspende la simulación y descarta el tiempo acumulado al regresar. Perder foco libera las teclas mantenidas.
 
 | Control                            | Acción                                    |
 | ---------------------------------- | ----------------------------------------- |
@@ -20,16 +20,18 @@ Abrir http://127.0.0.1:5173, dejar **Arena vertical**, elegir 0–3 bots y pulsa
 | Mantener y arrastrar botón derecho | Orbitar cámara                            |
 | Rueda                              | Acercar / alejar                          |
 | I / Probar impacto                 | Impulso físico de prueba y derribo        |
-| Q / E / R                          | Seleccionar mear / vomitar / trampa       |
+| Q / E / R                          | Seleccionar mear / vomitar / caca         |
 | Clic izquierdo                     | Ejecutar selección; mantener para mear    |
 | Shift                              | Peo / dash inmediato                      |
 | Reiniciar (botón)                  | Reinicia entrenamiento, bots y caídas     |
 | F2 / Física                        | Panel de parámetros, colliders y métricas |
 | Pausar / Reanudar                  | Pausa local                               |
 
-La cámara acompaña la posición y conserva el ángulo elegido: retroceder o desplazarse lateralmente no la hace girar. Mantener el botón derecho permite orbitar, rueda ajusta distancia y **C / Centrar cámara** recentra solo cuando lo pides. Q/E/R seleccionan una habilidad sin lanzarla; el botón izquierdo sobre el escenario ejecuta la selección. La carrera conserva velocidad nominal 6,5 m/s y aceleración máxima 24 m/s². Gravedad -16 m/s² y control aéreo reducido para dar peso. Respuesta más pronta y frenado al invertir; salto con 100 ms de margen tras borde y 120 ms de memoria antes de aterrizar, configurables en F2. El terreno que tapa al personaje se vuelve temporalmente transparente.
+La cámara acompaña la posición y conserva el ángulo elegido: retroceder o desplazarse lateralmente no la hace girar. Mantener el botón derecho permite orbitar, rueda ajusta distancia y **C / Centrar cámara** recentra solo cuando lo pides. El meao alcanza 6 m. Q/E/R seleccionan una habilidad sin lanzarla; el botón izquierdo sobre el escenario ejecuta la selección. La carrera conserva velocidad nominal 6,5 m/s y aceleración máxima 24 m/s². Gravedad -16 m/s² y control aéreo reducido para dar peso. Respuesta más pronta y frenado al invertir; salto con 100 ms de margen tras borde y 120 ms de memoria antes de aterrizar, configurables en F2. Fuera de un ataque, el personaje gira hacia el movimiento, incluido retroceder. El terreno que tapa al personaje se vuelve temporalmente transparente.
 
-**H / Ocultar UI** oculta los paneles y deja visibles las habilidades. H o el pequeño botón **Mostrar UI** restaura la interfaz. Escape abre el menú también en este modo; H no actúa al escribir en formularios.
+**R seleccionada + caer sobre una cabeza:** el mojón se activa sin clic, derriba y concede un rebote que puedes dirigir con WASD. También suelta a los colgados. Solo consume cooldown al acertar; cambiar de habilidad lo desarma. En suelo, clic sigue colocando la trampa.
+
+**H / Ocultar UI** oculta los paneles y deja visibles las habilidades con avisos de derribo, recuperación, respawn y agarre. H o el pequeño botón **Mostrar UI** restaura la interfaz. Escape abre el menú también en este modo; H no actúa al escribir en formularios.
 
 Las teclas de juego no se capturan al escribir en formularios. Cambiar parámetros requiere **Aplicar y reiniciar**; son cambios locales de debug. El panel permite comparar ragdoll híbrido, pasivo y activo experimental, restaurar valores y exportar/importar presets JSON versión 1 con validación.
 
@@ -39,19 +41,19 @@ Las teclas de juego no se capturan al escribir en formularios. Cambiar parámetr
 
 ## Comandos
 
-| Comando                                         | Resultado                                                      |
-| ----------------------------------------------- | -------------------------------------------------------------- |
-| `npm ci`                                        | Instalación reproducible desde `package-lock.json`             |
-| `npm run dev`                                   | Cliente Vite en `127.0.0.1:5173`                               |
-| `npm run lint`                                  | ESLint, límites de imports y formato Prettier                  |
-| `npm run typecheck`                             | TypeScript strict; simulación sin biblioteca DOM               |
-| `npm test`                                      | 79 tests Vitest, incluyendo Rapier WASM real                   |
-| `npm test -- --reporter=verbose --silent=false` | Tests y mediciones de respuesta/articulaciones                 |
-| `npm run build`                                 | Tipos y build del cliente en `apps/client/dist`                |
-| `npm run preview`                               | Build local en `127.0.0.1:4173`                                |
-| `npx playwright install chromium`               | Instala el navegador de pruebas, una vez por entorno           |
-| `npm run test:e2e`                              | Trece pruebas Chromium contra la build; ejecutar build primero |
-| `npm run format`                                | Aplica formato                                                 |
+| Comando                                         | Resultado                                                       |
+| ----------------------------------------------- | --------------------------------------------------------------- |
+| `npm ci`                                        | Instalación reproducible desde `package-lock.json`              |
+| `npm run dev`                                   | Cliente Vite en `127.0.0.1:5173`                                |
+| `npm run lint`                                  | ESLint, límites de imports y formato Prettier                   |
+| `npm run typecheck`                             | TypeScript strict; simulación sin biblioteca DOM                |
+| `npm test`                                      | 98 tests Vitest, incluyendo Rapier WASM real                    |
+| `npm test -- --reporter=verbose --silent=false` | Tests y mediciones de respuesta/articulaciones                  |
+| `npm run build`                                 | Tipos y build del cliente en `apps/client/dist`                 |
+| `npm run preview`                               | Build local en `127.0.0.1:4173`                                 |
+| `npx playwright install chromium`               | Instala el navegador de pruebas, una vez por entorno            |
+| `npm run test:e2e`                              | Quince pruebas Chromium contra la build; ejecutar build primero |
+| `npm run format`                                | Aplica formato                                                  |
 
 ## Estructura
 
@@ -112,3 +114,9 @@ Bots locales implementados. README explica cómo iniciar Entrenamiento y docs/H2
 ## Entrega H3 — 2026-12-28
 
 El usuario autoriza combate con «dale con eso». H3 implementado, sin atribuir un playtest de H2 no registrado. Ver docs/H3_VALIDATION.md y README para controles y pruebas. H4 no iniciado; esperar revisión humana y autorización.
+
+Centro abierto solicitado y segunda partida grabada completada; ver docs/H4_PLAYTEST_OPEN_CENTER_3MIN.md y H4_VALIDATION.md para datos, límites y verificaciones vigentes.
+
+## Compartir con amigos en Windows
+
+Ejecutar npm run package:playtest para generar ZIP en dist/playtest-windows. Extraer todo y abrir Jugar.exe; no requiere Node.js ni Internet. Mantener el lanzador abierto. Partida local contra bots, sin online entre PCs. Ver [empaquetado Windows](docs/WINDOWS_PLAYTEST.md).

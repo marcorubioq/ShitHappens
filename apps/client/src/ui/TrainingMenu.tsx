@@ -60,7 +60,7 @@ export function TrainingMenu({ controller }: { controller: LabController }) {
         <div role="radiogroup" aria-label="Escenario" className="arena-picker">
           {(
             [
-              ['vertical', 'Arena vertical'],
+              ['vertical', 'Arena abierta'],
               ['flat', 'Plataforma de entrenamiento'],
             ] as const
           ).map(([value, label]) => (

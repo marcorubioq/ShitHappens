@@ -176,3 +176,53 @@ El equilibrio escala fuerza y límite por gravedad/9,81 y damping por su raíz. 
 Respuesta de movimiento 9 s⁻¹ (antes 7), freno al invertir dirección ×1,25 sobre la aceleración limitada, solo en suelo sin gracia de impacto. Velocidad 6,5 m/s, aceleración base 24 m/s², gravedad -16 y control aéreo 0,1 conservados. Al soltar se mantiene frenado 8 s⁻¹, sin borrar velocidad. Hielo y movilidad reducida conservan sus multiplicadores.
 
 Margen de salto tras borde 0,10 s y memoria de pulsación previa al aterrizaje 0,12 s. Cada salto consume ambos; no se permite segundo salto aéreo. Caídas desde el spawn no generan margen sin apoyo previo. Stun, estados sin control, impactos y reset limpian la memoria; subir desde agarre sigue requiriendo una pulsación tras los tres segundos. Los cuatro parámetros nuevos se validan y exponen en F2 con unidades. Presets v1 anteriores reciben los valores por defecto.
+
+## Revisión H4: alcance del meao
+
+Alcance vigente del chorro: 6 m (antes 4 m), compartido por humanos y bots. Se conservan empuje, anchura, movilidad, duración y cooldown. El líquido visual adapta su velocidad al rango desde la configuración de combate y conserva gravedad y salpicaduras; paredes siguen bloqueando el ataque y las gotas.
+
+## H4: mojón en la cabeza y rebote
+
+R selecciona Cagar. En suelo, clic conserva la trampa; en el aire, solo mientras desciende, ejecuta un golpe vertical corto hacia una cabeza. Radio horizontal 0,75 m, caída máxima 1,6 m desde la salida del cuerpo y tolerancia de contacto 0,12 m. El jugador debe estar encima: no hay guiado ni tiro horizontal. Se elige una sola cabeza elegible y las superficies sólidas bloquean el ataque.
+
+Acierto: impulso descendente 160 N·s, torque de derribo, stun 0,65 s y protección posterior de stun compartida. El atacante recibe un impulso de salto de altura configurada 1,2 m, conservando movimiento horizontal. No hay teletransporte ni reinicio del dash aéreo. Un colgado pierde el soporte y recibe además empuje hacia fuera del borde; el golpe registra al atacante en el sistema de KOs.
+
+Comparte cooldown de caca (6 s), también al fallar; una tentativa aérea por aterrizaje, sin rebote al fallar. Víctimas caídas, recuperándose, reapareciendo o con protección de stun no pueden usarse para encadenar rebotes. Atacante aturdido, colgado, derribado o preparando otra habilidad no puede activarlo. Los bots emiten la misma acción cuando están encima de un objetivo. Los cinco parámetros nuevos están en F2; el mojón queda sobre la cabeza 2,5 s como señal cosmética y desaparece al respawn/reset.
+
+### Balance: solo al caer
+
+La variante aérea exige velocidad vertical inferior a -0,1 m/s; se excluye el instante de ápice para evitar ruido físico. Un clic subiendo o cerca del ápice no consume cooldown ni tentativa y no queda pendiente: hay que pulsar de nuevo al caer. El HUD muestra espera a caer / cayendo y los bots respetan el mismo umbral. En suelo la trampa conserva su uso normal. No se añaden preparación ni protección nuevas en esta revisión.
+
+## Revisión vigente: R armada y rebote dirigible
+
+R seleccionada arma el mojón automáticamente: basta caer sobre una cabeza, sin clic ni mantener la tecla. Cambiar a Q/E lo desarma. La entrada compartida headPoopArmed expresa esta selección; trapPressed queda solo para trampa terrestre. Se conserva el descenso mínimo de 0,1 m/s, pero la proximidad vertical pasa a 0,6 m desde la salida para aproximar el contacto sobre la cabeza. Se conserva radio horizontal 0,75 m, bloqueo por suelo/techo y validación de víctima.
+
+Solo un acierto consume cooldown de caca e intento aéreo y concede rebote. Caer sin cabeza debajo no consume nada ni genera un mojón cosmético. Se mantienen una bonificación por vuelo, cooldown compartido 6 s, derribo y vulnerabilidad de los colgados.
+
+El segundo salto tiene control aéreo dirigido 0,65 frente a 0,1 del salto normal, solo al pulsar movimiento. WASD cambia rumbo con fuerzas limitadas; al soltar conserva inercia. El refuerzo termina al aterrizar, recibir impulso externo, agarrarse o reiniciar. No rearma dash ni concede otro salto libre. Parámetro Control del rebote en F2, compatible con presets previos. Esta revisión sustituye el clic aéreo y el gasto al fallar de las propuestas anteriores.
+
+### Restauración visual del peo en arena
+
+Shift y el botón Peo muestran explosión gaseosa, chorro, estela, onda 3D, líneas y deformación corporal del módulo Fart VFX Lab, también para bots. El adaptador solo responde a eventos de dash efectivo: no cambia impulso, cooldown ni habilidades de caca. Pausa congela emisión/partículas y reset/respawn las limpia. La cámara conserva su comportamiento manual.
+
+## Correcciones tras la partida: movimiento, recuperación y claridad
+
+Al caminar, el personaje se orienta por WASD/flechas aunque exista un cursor de apuntado anterior. El apuntado prevalece solo al usar/preparar orine o vómito; CombatSystem comunica ese estado al controlador. El movimiento hacia atrás deja de mantener por defecto al personaje mirando hacia delante. La cámara continúa manual.
+
+Estados de derribo, recuperación, agarre y respawn se muestran dentro de CombatHud, visible también con H; las habilidades no se anuncian listas cuando no se pueden usar. El aviso Espacio para subir vive en ese HUD y no añade cuenta atrás. Seleccionar una habilidad sigue permitido para preparar la próxima acción.
+
+Derribo nominal 0,7 s y recuperación nominal 0,65 s. La recuperación tolera 0,18 s de pérdida de apoyo, aumenta temporalmente equilibrio/límite de torque ×1,35 y aplica una fuerza lateral acotada de separación de paredes cuando está apoyado y sin impulso reciente. Tras el tiempo de recuperación más 1 s sobre suelo se devuelve control con 0,6 s de asistencia para evitar reiniciar el ciclo por inclinación residual. Golpes enemigos nuevos siguen pudiendo derribar; no hay teletransporte ni asignación de velocidad para levantarse.
+
+Los agujeros laterales empiezan en X=±7 en vez de ±6: pasan de 4 a 3 m de ancho y dejan 2 m entre hueco y plataforma central. Los puntos base de navegación se centran en ±6. Agujeros norte/sur, tamaño exterior y alturas conservados.
+
+Durante respawn la cámara mantiene la última referencia visible de la caída, sin ir al centro ni perder órbita. La reaparición tiene transición de posición de aproximadamente un segundo; C y reinicio explícito conservan sus funciones.
+
+Bots deciden combate y movimiento en la misma decisión aunque exista waypoint, respetan los rangos vigentes y comprueban todo el tramo del dash. Conservan pasos deliberados de salto/agarre al cambiar de altura y pueden solicitar salto ofensivo cerca de una cabeza.
+
+R muestra un anillo discreto sobre una cabeza dentro de la ventana geométrica; no cambia potencia, cooldown ni límite de rebote. Shift explícito tiene prioridad sobre el golpe automático de R. El peo propio conserva el estado de salto/rebote; un impacto enemigo lo cancela. El rebote mantiene su dirección por fuerzas al combinarlo con peo. Cursor en cruz para orine/vómito y mano solo al orbitar.
+
+Estos ajustes están implementados y pendientes de pruebas de juego por petición del usuario. Los tiempos son valores configurados, no nuevas mediciones de playtest.
+
+## Arena abierta sin cubos centrales
+
+A petición del usuario se eliminan middle y summit: centro transitable a Y=0, sin plataformas elevadas, colliders ni agarres superiores. Barra y pivote bajan a suelo (centro de barra Y=0,42), spawns elevados a Y=1,4 y grafo solo a nivel base. Se conservan cuatro huecos, bordes/agarres reales, hielo y trampolín. El menú pasa a Arena abierta; el identificador interno de opción vertical se conserva por compatibilidad. El laboratorio de peo independiente no cambia.

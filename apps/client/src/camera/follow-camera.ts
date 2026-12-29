@@ -27,6 +27,7 @@ export function createFollowCamera(
     if (event.button !== 2) return;
     event.preventDefault();
     dragging = true;
+    canvas.dataset.orbiting = 'true';
     pointer = event.pointerId;
     canvas.setPointerCapture(pointer);
   }
@@ -38,6 +39,7 @@ export function createFollowCamera(
   }
   function up() {
     dragging = false;
+    delete canvas.dataset.orbiting;
     if (pointer !== -1 && canvas.hasPointerCapture(pointer))
       canvas.releasePointerCapture(pointer);
     pointer = -1;

@@ -121,3 +121,45 @@ El usuario pide torpeza sin sensación espacial. Se aumenta gravedad de -9,81 a 
 ## D26: intención clara conservando peso
 
 El usuario autoriza comenzar por movimiento y salto. Se aumenta la respuesta hacia velocidad objetivo a 9 s⁻¹ y el límite de frenado al invertir a ×1,25; no se aumenta velocidad máxima ni control aéreo. Se añaden márgenes de 100 ms tras borde y 120 ms antes de aterrizar, consumidos una sola vez. Un impulso externo cancela memoria para que no se convierta en salto asistido accidental. Los parámetros se comparten con bots y se exponen en debug. Aterrizaje visual, apuntado y cámara quedan para revisión posterior; no se avanza a H5.
+
+## D27: más alcance del meao
+
+El usuario pide mayor rango. Se aumenta peeRange de 4 a 6 m, un 50 %, sin cambiar fuerza ni cooldown. El render existente escala velocidad con este valor, evitando duplicar configuración o modificar vómito. Se prueban empuje a 5,5 m, ausencia de empuje a 6,5 m, obstáculos y longitud del arco visual. Pendiente balance humano.
+
+## D28: caca aérea como golpe vertical y salto de rebote
+
+El usuario pide saltar sobre otro, dejarle un mojón, derribarlo y obtener doble salto, incluyendo rivales colgados. Se reutiliza R + clic: trampa al estar apoyado y golpe vertical corto en aire. Se evita añadir otra tecla; solo un acierto concede el rebote. Cooldown compartido y una tentativa por vuelo limitan el encadenamiento, con rechazo de víctimas caídas o inmunes. No se añade un proyectil de largo alcance: la detección inmediata exige estar encima y respeta techos/pisos.
+
+El rebote usa un impulso acotado que conserva momentum horizontal y no rearma el dash. Contra agarres se suelta la articulación y se empuja hacia fuera usando la relación torso/ancla. KO conserva la atribución existente. El mojón cosmético sigue cabeza/rotación y expira; no crea colliders. Los bots usan la misma acción. H4 pendiente de revisión y balance humano.
+
+## D29: mojón únicamente al descender
+
+El usuario elige solo al caer para limitar abuso. Se exige velocidad vertical menor que -0,1 m/s antes de activar; pulsaciones ascendiendo o en el ápice se ignoran sin gasto ni memoria. HUD y bots usan el mismo umbral compartido. Se conservan cooldown, intento por vuelo, radio, derribo y rebote; no se implementan las otras sugerencias de balance no elegidas.
+
+## D30: saltar sobre cabeza con R seleccionada
+
+El usuario reemplaza clic por selección R y pide dirigir el segundo salto. Se representa selección como señal persistente headPoopArmed para humanos/bots. Se activa al descender cerca de una cabeza, sin consumir nada al caer sin objetivo; el alcance vertical de contacto baja a 0,6 m. Se conservan cooldown y una bonificación por vuelo. Cambiar habilidad desarma.
+
+El rebote habilita control aéreo de movimiento 0,65, exclusivamente tras acierto; el salto normal conserva 0,1. Se aplican fuerzas, sin corregir velocidad por asignación ni aumentar gravedad/tiempo de vuelo. El impulso externo cancela ese refuerzo para preservar knockback. Trampa terrestre sigue en clic. H4 pendiente de playtest humano.
+
+## D31: conectar el peo completo a la arena
+
+El usuario informa que perdió los efectos del peo. Se verifica que la arena solo dibujaba un anillo de dash y FartVFX seguía limitado al laboratorio independiente. Se reutiliza ese módulo y su animación mediante un adaptador de eventos confirmados, en vez de duplicar partículas o cambiar la habilidad física. Se retira el anillo de dash simple para evitar ondas superpuestas. Deduplicación, generación de vida y delta de efectos gestionan repetición, respawn y pausa. Sin nueva configuración visible ni cambios de cámara.
+
+## D32: corregir la partida sin repetirla todavía
+
+El usuario autoriza corregir los problemas del informe y pide girar al desplazarse hacia atrás; después indica que no se repita la prueba hasta que lo solicite. Se elimina la prioridad constante del cursor sobre el heading, reservándola a ataques válidos. Se mantienen fuerzas y torque físico.
+
+Se priorizan estados claros en HUD reducido, cámara de respawn que conserva órbita, recuperación con asistencia física y salida del ciclo, corredores laterales de 2 m e IA con combate durante navegación/rangos compartidos. Para R se añade señal de alineación, sin nerfear potencia por la única partida automatizada; Shift gana prioridad explícita y conserva el control del rebote propio.
+
+Se harán solo revisión de código, formato, tipos y build en esta entrega. Vitest, Chromium y una nueva partida quedan pendientes hasta nueva solicitud del usuario; no se atribuyen resultados anteriores a estos cambios. H4 no se marca aceptado.
+
+## D33: quitar cubos y repetir la partida grabada
+
+El usuario solicita retirar los cubos centrales y autoriza explícitamente otra sesión de tres minutos con la misma modalidad. Esto levanta la pausa de pruebas para esta tarea. Se elimina la geometría y todas sus dependencias físicas/de navegación/agarre, se bajan barra y spawns y se conserva el resto de la arena. No se reconstruyen apoyos invisibles para mantener pruebas antiguas.
+
+La fase de exploración del piloto se adapta al centro plano y se añade una órbita manual para contrastar el respawn. No se atribuyen cambios de métricas solo al mapa: también entran las correcciones anteriores. Ambas grabaciones se conservan y no se repite automáticamente otra partida tras los resultados.
+
+## D34: paquete Windows sin instalacion de Node
+
+El usuario pide compilar para probar facilmente en otros PCs. Se adopta ZIP con build web y lanzador pequeno .NET Framework/WinForms: archivos estaticos en loopback y navegador del equipo. Puerto libre, licencias incluidas y sin runtime Node/Electron. No agrega multiplayer ni servicios instalados. Ejecutable sin firma; prueba humana en otros PCs pendiente.

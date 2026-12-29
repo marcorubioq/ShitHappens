@@ -139,3 +139,39 @@ El controlador conserva fuerzas e impulsos. Equilibrio del torso escala fuerza/l
 ### Tolerancia del salto y respuesta
 
 CharacterSimulation mantiene dos temporizadores de simulación: apoyo reciente y pulsación pendiente. Solo el control habilitado refresca apoyo o guarda una pulsación; salto, impacto y reset consumen o limpian la memoria. La entrada continúa siendo jumpPressed por evento, no tecla mantenida. Humanos y bots comparten esta regla. La inversión de movimiento aumenta el límite de fuerza únicamente en apoyo y sin gracia de impacto; no asigna velocidad ni posición.
+
+### Mojón aéreo
+
+El PlayerInput existente trapPressed solicita la variante según apoyo: trampa en suelo, golpe de cabeza en aire. CombatSystem mantiene airPoopUsed, cooldown y validación de estado. head-poop.ts calcula posiciones de cabeza desde la rotación física y selecciona un objetivo visible bajo el atacante; no consulta UI ni render. CharacterSimulation.rebound aplica un impulso vertical acotado y activa gravedad de salto, sin modificar posición ni velocidad directamente. CombatSystem aplica derribo, stun, interrupción y crédito de KO con las mismas reglas para bots y humano.
+
+CombatEvent head-poop lleva targetId opcional: con objetivo se muestra un mojón adherido 2,5 s; sin él, caída cosmética breve sin daño. HeadPoopView comparte geometrías/material, limita la vista a 64 eventos y libera referencias al reset/dispose. clearActor elimina eventos tanto de atacante como de víctima para no trasladar marcas a una nueva vida.
+
+La activación aérea de caca usa HEAD_POOP_MIN_FALL_SPEED compartido (0,1 m/s) en CombatSystem, BotBrain y HUD. La autoridad comprueba descenso antes de consumir cooldown, tentativa o emitir efecto; no guarda solicitudes tempranas.
+
+### Revisión: selección armada y dirección del rebote
+
+PlayerInput.abilities.headPoopArmed es una señal opcional validada, emitida continuamente por R seleccionada. CombatSystem intenta detectar cabeza solo durante descenso y consume cooldown/intento únicamente si headPoop devuelve acierto. trapPressed solo planta en suelo. BotBrain emite la misma señal; cambiar selección la desactiva en el siguiente input.
+
+CharacterSimulation.rebound activa rebounding, publicado en snapshot. La locomoción usa reboundAirControl solo durante ese vuelo y con intención de movimiento; sigue limitada por aceleración y conserva prioridad de impactos. El estado se limpia en suelo/impacto/agarre/reset. Configuración aditiva en presets y debug; el salto ordinario conserva airControl.
+
+### Peo visual en la arena
+
+ArenaFartView conecta eventos dash confirmados de CombatSnapshot con FartVFX y FartBodyAnimation del laboratorio independiente. Scene lo actualiza con effectsDelta y cámara, antes de aplicar poses a los personajes. El adaptador deduplica eventos, usa sockets posteriores de cada actor y limpia emisores al respawn, cambio de participantes o retroceso del tick. Se mantienen pools/materiales/geometrías del módulo compartido; la física del dash no depende del efecto. CombatView conserva solo anillos de trampa para evitar duplicar la onda del gas.
+
+### Correcciones derivadas del match H4
+
+CombatSystem.control(id,input) publica aiming a partir de canalización/preparación o solicitud válida de ataque. CharacterSimulation usa movimiento como heading fuera de ese estado; un cursor persistente no fuerza backpedal. LocalGameSession pasa la configuración efectiva de combate a BotBrain. Navegación y evitación ajustan movimiento antes de decidir habilidades; un waypoint no retorna prematuramente.
+
+La recuperación separa temporizadores de apoyo y gracia, torque asistido y una fuerza estática acotada de despeje lateral. applyPropulsion conserva estado de salto/rebote del propio dash; applyImpact enemigo continúa invalidándolo. Acciones explícitas se resuelven antes que R automática.
+
+Scene conserva referencia de caída y detecta generación para interpolar hacia el pad sin reset de yaw. ChaseMotion.relocating reduce la ganancia de seguimiento durante la transición. CombatHud prioriza incapacidad/agarre sobre selección; App pasa respawning real en vez de mezclarlo con otros estados.
+
+headPoopContact es una consulta geométrica compartida por selección autoritativa y previsualización. Scene comprueba además obstáculos visuales para el anillo; combate conserva su propia oclusión física. Geometría/material del anillo se reutilizan y se liberan con la escena.
+
+### Centro abierto
+
+ARENA_BOXES queda vacío; render, colisión y alturas consumen la misma definición. Se retiran nodos/enlaces superiores y las caras de agarre de alturas eliminadas. La barra conserva contacto cinemático a nivel de suelo y su pivote visual deriva de ARENA_BAR.y. Las regresiones de bordes se trasladan a la cara exterior real; el espacio central se comprueba con raycasts y locomoción.
+
+### Lanzador portable
+
+Scripts/playtest compila un host C#/.NET Framework AnyCPU con interfaz WinForms. No contiene reglas de simulacion; sirve la misma build en loopback y abre navegador predeterminado. Cerrar la ventana termina el listener. El verificador extrae el ZIP con espacios y usa modo headless del mismo ejecutable para comprobar HTTP, assets, limites de carpeta y render.

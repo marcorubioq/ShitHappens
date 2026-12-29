@@ -32,11 +32,9 @@ async function start() {
   let stepper = new FixedStepper(simulation.config.fixedDelta);
   let currentSnapshot = simulation.snapshot();
   let previousSnapshot = currentSnapshot;
-  let humanGeneration = currentSnapshot.participants[0]!.generation;
   function syncPresentation() {
     currentSnapshot = simulation.snapshot();
     previousSnapshot = currentSnapshot;
-    humanGeneration = currentSnapshot.participants[0]!.generation;
   }
   let paused = false;
   let menu = true;
@@ -210,11 +208,7 @@ async function start() {
           steps++;
         });
       }
-      const generation = currentSnapshot.participants[0]!.generation;
-      if (generation !== humanGeneration) {
-        humanGeneration = generation;
-        view.resetCamera();
-      }
+      view.setSelectedSkill(input.selectedSkill());
       view.draw(
         interpolateTraining(
           previousSnapshot,

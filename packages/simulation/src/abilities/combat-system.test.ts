@@ -313,3 +313,22 @@ it('measures about four metres of grounded dash without teleporting', async () =
     session.dispose();
   }
 });
+
+it('reaches a target beyond the old four metres but respects the new six metre limit', async () => {
+  for (const distance of [5.5, 6.5]) {
+    const f = await fixture();
+    try {
+      f.b.reset({ x: 0, y: 0.7, z: distance });
+      for (let i = 0; i < 30; i++) f.step();
+      for (let i = 0; i < 10; i++) f.step({ peeHeld: true });
+      if (distance < 6)
+        expect(f.b.snapshot().body.velocity.z).toBeGreaterThan(0.5);
+      else {
+        expect(Math.abs(f.b.snapshot().body.velocity.z)).toBeLessThan(0.01);
+        expect(f.combat.snapshot().streams[0]!.end.z).toBeCloseTo(6, 1);
+      }
+    } finally {
+      f.dispose();
+    }
+  }
+});

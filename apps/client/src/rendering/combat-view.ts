@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CombatSnapshot, ParticipantSnapshot } from '@sh/shared';
+import { createHeadPoopView } from './head-poop-view';
 import { createLiquidView } from './liquid/view';
 import { createVomitView } from './liquid/vomit-view';
 
@@ -10,6 +11,7 @@ export function createCombatView(
   obstacles: THREE.Object3D[] = [],
   vertical = false,
 ) {
+  const headPoop = createHeadPoopView(scene);
   const liquid = createLiquidView(scene, extent, obstacles, vertical);
   const vomit = createVomitView(scene, extent, obstacles, vertical);
   const trapGeometry = new THREE.ConeGeometry(0.32, 0.3, 9);
@@ -37,6 +39,7 @@ export function createCombatView(
       dt: number,
       tick: number,
     ) {
+      headPoop.update(snapshot, participants);
       liquid.update(snapshot, participants, dt, tick);
       vomit.update(snapshot, participants, dt, tick);
       for (const trap of snapshot.traps) {
@@ -64,13 +67,13 @@ export function createCombatView(
           traps.delete(id);
         }
       for (const event of snapshot.events.slice(-64)) {
-        if (event.kind === 'vomit') continue;
+        if (event.kind !== 'trap-trigger') continue;
         let mesh = flashes.get(event.id);
         if (!mesh) {
           mesh = new THREE.Mesh(
             ring,
             new THREE.MeshBasicMaterial({
-              color: event.kind === 'dash' ? '#e1e8ca' : '#b97945',
+              color: '#b97945',
               transparent: true,
               opacity: 0.4,
               depthWrite: false,
@@ -87,10 +90,7 @@ export function createCombatView(
         );
         mesh.material.opacity = (event.remaining / 0.35) * 0.45;
         mesh.rotation.set(-Math.PI / 2, 0, 0);
-        mesh.scale.setScalar(
-          (event.kind === 'dash' ? snapshot.config.dashRadius : 0.8) *
-            (1 - (event.remaining / 0.35) * 0.5),
-        );
+        mesh.scale.setScalar(0.8 * (1 - (event.remaining / 0.35) * 0.5));
       }
       for (const [id, mesh] of flashes)
         if (!snapshot.events.slice(-64).some((event) => event.id === id)) {
@@ -155,6 +155,7 @@ export function createCombatView(
         scene.remove(object);
       for (const mesh of flashes.values()) mesh.material.dispose();
       for (const mesh of windups.values()) mesh.material.dispose();
+      headPoop.dispose();
       liquid.dispose();
       vomit.dispose();
       trapGeometry.dispose();

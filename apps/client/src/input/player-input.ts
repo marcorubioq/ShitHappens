@@ -155,6 +155,7 @@ export function createPlayerInput(
           ...NO_ABILITIES,
           ...pressed,
           peeHeld: fireHeld && selected === 'pee',
+          headPoopArmed: selected === 'trap',
         },
         ...(aim ? { aim } : {}),
       };

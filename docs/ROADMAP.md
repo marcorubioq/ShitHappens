@@ -141,3 +141,35 @@ Rama fix/h4-grounded-weight. Caída más firme, menor corrección aérea y acele
 ## H4: controles más claros
 
 Rama fix/h4-responsive-controls. Autorizados movimiento y salto: respuesta 9 s⁻¹, frenado de inversión ×1,25, margen tras borde 0,10 s y memoria previa al aterrizaje 0,12 s. Fuerzas físicas, peso, velocidad y reglas de agarre conservados. Nuevos parámetros en F2 y presets compatibles. Evidencia en H4_VALIDATION.md; pendiente playtest humano. Sin avance a H5.
+
+## H4: alcance del meao
+
+Rama fix/h4-pee-range. Alcance 6 m, antes 4 m; render balístico consume la misma configuración. Regresiones de distancia efectiva, límite y recorrido visual. H4 pendiente de playtest humano; H5 no iniciado.
+
+## H4: mojón aéreo con rebote
+
+Rama feat/h4-head-poop (incluye el ajuste pendiente de rango del meao a 6 m). Autorizado golpe de caca desde encima, derribo y segundo salto físico al acertar; funciona contra agarres y registra atacante. R + clic, variante contextual de trampa con cooldown compartido y límite por vuelo. Render adherido, controles y parámetros actualizados. Evidencia en H4_VALIDATION.md. Pendiente aceptación humana; sin avanzar a H5.
+
+Revisión de balance autorizada: fix/h4-descending-head-poop. La caca aérea solo se activa descendiendo; clic temprano no consume ni se guarda. HUD y bots adaptados. H4 pendiente de playtest humano; sin H5.
+
+Revisión autorizada fix/h4-armed-head-bounce: R seleccionada arma golpe automático al caer sobre cabeza, sin clic. Solo consume al acertar y la ventana vertical se acorta a 0,6 m. Rebote dirigible con WASD mediante fuerzas, sin aumentar control del salto normal. Trampa terrestre y cooldown compartido conservados. Pendiente playtest humano, sin H5.
+
+Reparación autorizada fix/h4-arena-fart-vfx: conectar gas/onda/estela/líneas y deformación del laboratorio al evento dash de arena para humano/bots. Sin cambios de combate ni R armada. Regresiones de cuatro emisores, pausa, respawn, reset y recursos. H4 pendiente de playtest humano; sin H5.
+
+Análisis autorizado: sesión automatizada de 180,75 s contra tres bots, grabada y contrastada con dos revisiones de código. Informe en H4_PLAYTEST_3MIN.md. Prioridades propuestas: estados/respawn, recuperación/márgenes, navegación con combate y prueba humana de R. Sin cambios de gameplay ni aceptación de H4.
+
+## H4: correcciones del informe y giro al retroceder
+
+Rama fix/h4-playtest-controls. Implementadas orientación por movimiento fuera de ataque, estados y agarre en HUD reducido, cámara de respawn sin reset de órbita, recuperación asistida, corredores laterales de 2 m e IA que combate durante navegación con rangos vigentes. Señal de cabeza válida para R y peo propio compatible con el rebote.
+
+El usuario pide no repetir pruebas hasta solicitarlo. Entrega limitada a revisión estática, formato, tipos y build; suites y partida pendientes. H4 y balance permanecen pendientes de validación, sin H5.
+
+## H4: centro abierto y segunda partida grabada
+
+Rama fix/h4-open-center-match. Retirados bloques centrales, colliders, agarres y rutas elevadas; barra/pivote/spawns a suelo. Usuario autoriza nueva partida tras la pausa previa: 180,85 s en Chromium contra tres bots, grabada sin errores de ejecución. Resultado humano asistido 2 KOs/8 caídas; informe H4_PLAYTEST_OPEN_CENTER_3MIN.md.
+
+98 tests correctos; navegador cubierto con 13 casos de primera pasada y dos casos corregidos/repetidos (formulario debug y ruta de caída interior), ambos correctos. Ver H4_VALIDATION.md. Quedan para valorar rumbo del dash, táctica bot de R y playtest humano. H4 pendiente de aceptación; sin H5.
+
+## H4: paquete Windows para amigos
+
+ZIP portable con Jugar.exe y juego compilado, sin Node.js ni publicacion externa. Compilacion y comprobacion del ZIP extraido correctas. Ver WINDOWS_PLAYTEST.md. H4 sigue pendiente de feedback humano; sin H5.

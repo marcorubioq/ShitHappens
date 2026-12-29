@@ -86,7 +86,12 @@ export class LocalGameSession {
         character,
         spawn,
         brain: i
-          ? new BotBrain(id, options.botConfig, config.fixedDelta)
+          ? new BotBrain(
+              id,
+              options.botConfig,
+              config.fixedDelta,
+              this.combat.config,
+            )
           : null,
         generation: 0,
         respawning: false,
@@ -169,7 +174,7 @@ export class LocalGameSession {
         : humanInput;
       commands.set(actor.id, actor.respawning ? undefined : command);
       actor.character.prepareStep(actor.respawning ? undefined : command, {
-        ...this.combat.control(actor.id),
+        ...this.combat.control(actor.id, command),
         traction: this.arena?.traction(own.character.body.position) ?? 1,
       });
     }

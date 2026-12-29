@@ -1,0 +1,34 @@
+SHIT HAPPENS - PLAYTEST LOCAL
+
+PARA JUGAR
+1. Extrae todo el ZIP (clic derecho -> Extraer todo).
+2. Abre la carpeta extraida y haz doble clic en Jugar.exe.
+3. Se abrira el juego en tu navegador. Elige de 0 a 3 bots y pulsa Empezar entrenamiento.
+
+Deja abierta la ventana del lanzador mientras juegas. Para terminar, cierra la
+pestana del juego y pulsa Cerrar en el lanzador.
+
+REQUISITOS
+Windows 10/11 y un navegador con WebGL2 (por ejemplo Edge o Chrome).
+No necesitas Node.js, Python ni instalar dependencias del proyecto.
+El juego funciona localmente sin conexion a Internet. No abras index.html
+directamente: utiliza Jugar.exe. Conserva la carpeta juego junto al lanzador.
+
+Esta version es individual contra bots. Todavia NO tiene partidas online entre PCs.
+
+CONTROLES
+WASD / flechas: moverte. Espacio: saltar.
+Boton derecho mantenido + raton: girar camara. Rueda: acercar/alejar.
+C: centrar camara. H: ocultar/restaurar UI conservando habilidades.
+Q: seleccionar meao. Clic izquierdo mantenido: usarlo.
+E: seleccionar vomito. Clic izquierdo: lanzarlo.
+R: seleccionar caca. En suelo, clic coloca una trampa.
+Con R seleccionada, cae sobre una cabeza para derribar y rebotar, sin clic.
+WASD permite redirigir ese segundo salto.
+Shift: peo/dash. Escape: menu.
+Si quedas colgado, aguanta tres segundos y pulsa Espacio cuando lo indique.
+
+PARA CONTARNOS UN PROBLEMA
+Indica que estabas haciendo, que esperabas y que ocurrio. Si puedes, adjunta
+una captura o un video corto e indica el modelo de tu PC/navegador y la version
+del archivo VERSION.txt.

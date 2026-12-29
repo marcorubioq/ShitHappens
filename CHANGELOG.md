@@ -135,3 +135,58 @@ Corrección del usuario antes del cierre: Q/E/R seleccionan y clic izquierdo usa
 - Respuesta más pronta al acelerar y freno más firme al invertir, conservando inercia al soltar.
 - Salto con 100 ms de margen tras borde y 120 ms de memoria antes de aterrizar, sin doble salto.
 - Parámetros configurables en F2 y compatibilidad con presets anteriores; regresiones de borde, memoria, impactos, reset e inversión.
+
+## H4: alcance del meao
+
+- Alcance de 4 a 6 m, con chorro visual más largo y caída conservada.
+- Regresiones de empuje dentro/fuera del rango y longitud del líquido.
+
+## H4: mojón aéreo y segundo salto
+
+- R + clic en el aire golpea una cabeza cercana desde arriba: derribo, interrupción y salto de rebote físico al acertar.
+- Suelta a los colgados con impulso descendente/hacia fuera y atribuye el golpe al atacante.
+- Comparte cooldown de caca, una tentativa por vuelo y no permite obtener rebote al fallar ni sobre víctimas caídas/inmunes. La trampa en suelo se conserva.
+- Mojón cosmético adherido temporalmente a la cabeza; parámetros de combate y ayuda contextual en HUD.
+
+### Balance del mojón aéreo
+
+- Solo se activa durante descenso; subir o estar en el ápice no consume habilidad ni deja el golpe pendiente.
+- HUD indica cuándo se puede usar y los bots respetan la misma regla.
+
+### R armada y segundo salto dirigible
+
+- R seleccionada activa el mojón al caer sobre una cabeza, sin clic; cambiar de habilidad lo desarma.
+- No consume habilidad al caer sin objetivo; contacto vertical más cercano.
+- WASD permite redirigir el rebote con fuerzas; saltos normales conservan control y peso.
+
+### Restauración de efectos del peo
+
+- Arena y entrenamiento reutilizan el gas, onda 3D, estela, líneas y deformación de Fart VFX Lab al ejecutar peo.
+- Deduplicación de eventos y limpieza en pausa/reset/respawn, sin modificar dash ni caca.
+
+### Análisis de partida H4
+
+- Sesión de tres minutos en navegador contra tres bots, con vídeo y telemetría local.
+- Informe H4_PLAYTEST_3MIN.md distingue problemas observados, revisión de código y límites del control automatizado. Sin cambios de balance.
+
+### Correcciones tras el match y giro al retroceder
+
+- El movimiento vuelve a orientar al personaje; cursor persistente ya no fuerza caminar de espaldas fuera de un ataque.
+- HUD de skills comunica derribo, recuperación, respawn y Espacio para subir incluso con UI oculta.
+- Respawn conserva órbita y usa transición de seguimiento; no lleva cámara al centro ni bajo el suelo.
+- Recuperación más corta/asistida junto a paredes y corredores laterales ampliados a 2 m.
+- Bots conservan combate durante navegación y usan rangos reales; mayor cuidado en trayectos de dash.
+- Señal de cabeza para R y prioridad de Shift, conservando control del rebote con peo propio.
+- Pruebas y partida deliberadamente no ejecutadas por instrucción del usuario; validación pendiente.
+
+### Centro abierto y partida grabada
+
+- Eliminados ambos bloques centrales, colliders, agarres fantasma y rutas superiores; barra y spawns ajustados al suelo.
+- Arena abierta conserva huecos, hielo, trampolín, bordes y efectos.
+- Segunda sesión grabada de tres minutos contra tres bots e informe comparativo, sin errores de ejecución.
+- Regresiones adaptadas a geometría real y corregida precisión del campo de recuperación debug para aceptar 0,65 s.
+
+### Paquete portable Windows
+
+- ZIP de playtest con Jugar.exe, juego compilado, controles y licencias. Sin Node.js ni instalacion de dependencias.
+- Build/tipos, lint y verificacion del ZIP extraido correctos; sin solicitudes externas en el juego comprobado.

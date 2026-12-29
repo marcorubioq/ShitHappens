@@ -1,3 +1,4 @@
+import { DEFAULT_COMBAT, HEAD_POOP_MIN_FALL_SPEED } from '@sh/shared';
 import type {
   BotConfig,
   BotDebug,
@@ -7,6 +8,7 @@ import type {
   PlayerInput,
   AbilityInput,
   Vector3,
+  CombatConfig,
 } from '@sh/shared';
 
 interface Command {
@@ -36,6 +38,7 @@ export class BotBrain {
     private readonly id: string,
     private readonly config: Readonly<BotConfig>,
     private readonly dt: number,
+    private readonly combat: Readonly<CombatConfig> = DEFAULT_COMBAT,
   ) {
     // Reproducible tie-breaking and orbit side; never influences physical stats.
     const index = Number(id.split('-').at(-1)) || 0;
@@ -126,60 +129,62 @@ export class BotBrain {
           ) || a.id.localeCompare(b.id),
     );
     const target = alive[0];
-    const waypoint = target && navigate?.(p, target.character.body.position);
+    if (!target) return { x: 0, z: 0, state: 'Idle', target: null };
+    const tp = target.character.grip
+      ? {
+          ...target.character.grip.anchor,
+          y: target.character.grip.anchor.y + 0.08,
+        }
+      : target.character.body.position;
+    const dx = tp.x - p.x,
+      dz = tp.z - p.z;
+    const distance = Math.hypot(dx, dz) || 1;
+    const waypoint = navigate?.(p, target.character.body.position);
+    const routeDistance = waypoint
+      ? Math.hypot(waypoint.x - p.x, waypoint.z - p.z)
+      : Infinity;
+    const levelChange = !!waypoint && Math.abs(waypoint.y - (p.y - 0.7)) > 0.8;
+    const intentionalTransition = levelChange && routeDistance < 2.2;
+    let jump =
+      own.grounded &&
+      !!waypoint &&
+      waypoint.y > p.y - 0.7 + 0.8 &&
+      routeDistance < 1.5;
+    let x = dx / distance,
+      z = dz / distance;
+    let state: BotState = 'Chase';
     if (waypoint) {
-      const dx = waypoint.x - p.x,
-        dz = waypoint.z - p.z,
-        d = Math.hypot(dx, dz) || 1;
-      return {
-        x: dx / d,
-        z: dz / d,
-        state: 'Chase',
-        target: target!.id,
-        aim: { x: dx / d, z: dz / d },
-        jump: own.grounded && waypoint.y > p.y - 0.7 + 0.8 && d < 1.5,
-      };
+      const length = routeDistance || 1;
+      x = (waypoint.x - p.x) / length;
+      z = (waypoint.z - p.z) / length;
+    } else if (distance <= 1.25 + (1 - this.config.aggression) * 0.8) {
+      x = (-dz / distance) * this.orbitSide * 0.7;
+      z = (dx / distance) * this.orbitSide * 0.7;
+      state = 'Orbit';
     }
-    let x = 0;
-    let z = 0;
-    let state: BotState = 'Idle';
-    if (target) {
-      const tp = target.character.body.position;
-      const dx = tp.x - p.x;
-      const dz = tp.z - p.z;
-      const distance = Math.hypot(dx, dz) || 1;
-      if (distance > 1.25 + (1 - this.config.aggression) * 0.8) {
-        x = dx / distance;
-        z = dz / distance;
-        state = 'Chase';
-      } else {
-        x = (-dz / distance) * this.orbitSide * 0.7;
-        z = (dx / distance) * this.orbitSide * 0.7;
-        state = 'Orbit';
-      }
+    if (!waypoint)
       for (const other of alive) {
-        const dx = p.x - other.character.body.position.x;
-        const dz = p.z - other.character.body.position.z;
-        const d = Math.hypot(dx, dz);
+        const ox = p.x - other.character.body.position.x,
+          oz = p.z - other.character.body.position.z;
+        const d = Math.hypot(ox, oz);
         if (d > 0.001 && d < 1.3) {
-          x += (dx / d) * (1.3 - d) * 1.5;
-          z += (dz / d) * (1.3 - d) * 1.5;
+          x += (ox / d) * (1.3 - d) * 1.5;
+          z += (oz / d) * (1.3 - d) * 1.5;
         }
       }
-    }
-    const length = Math.max(1, Math.hypot(x, z));
-    x /= length;
-    z /= length;
-    const futureX = p.x + v.x * 0.4;
-    const futureZ = p.z + v.z * 0.4;
+    const magnitude = Math.max(1, Math.hypot(x, z));
+    x /= magnitude;
+    z /= magnitude;
     const safe = extent - (navigate ? 0.65 : this.config.edgeMargin);
     if (
-      Math.abs(futureX) > safe ||
-      Math.abs(futureZ) > safe ||
-      !hasGround(p.x + x * 1.2, p.z + z * 1.2)
+      Math.abs(p.x + v.x * 0.4) > safe ||
+      Math.abs(p.z + v.z * 0.4) > safe ||
+      (!intentionalTransition && !hasGround(p.x + x * 1.2, p.z + z * 1.2))
     ) {
+      state = 'AvoidEdge';
+      jump = false;
       if (navigate) {
-        const directions = [
+        const escape = [
           [0, 1],
           [0, -1],
           [1, 0],
@@ -188,11 +193,11 @@ export class BotBrain {
           [-1, 1],
           [1, -1],
           [-1, -1],
-        ].map(([dx = 0, dz = 0]) => {
-          const d = Math.hypot(dx, dz);
-          return { x: dx / d, z: dz / d };
-        });
-        const escape = directions
+        ]
+          .map(([dx = 0, dz = 0]) => {
+            const length = Math.hypot(dx, dz);
+            return { x: dx / length, z: dz / length };
+          })
           .filter((d) => hasGround(p.x + d.x * 1.2, p.z + d.z * 1.2))
           .sort(
             (a, b) =>
@@ -205,41 +210,54 @@ export class BotBrain {
                 0.08 * (a.x * v.x + a.z * v.z) +
                 0.05 * a.z * this.orbitSide),
           )[0];
-        return {
-          x: escape?.x ?? 0,
-          z: escape?.z ?? 0,
-          state: 'AvoidEdge',
-          target: null,
-        };
+        x = escape?.x ?? 0;
+        z = escape?.z ?? 0;
+      } else {
+        const length = Math.hypot(p.x, p.z) || 1;
+        x = -p.x / length;
+        z = -p.z / length;
       }
-      const distance = Math.hypot(p.x, p.z) || 1;
-      return {
-        x: -p.x / distance,
-        z: -p.z / distance,
-        state: 'AvoidEdge',
-        target: null,
-      };
     }
-    if (!target) return { x, z, state, target: null };
-    const dx = target.character.body.position.x - p.x;
-    const dz = target.character.body.position.z - p.z;
-    const distance = Math.hypot(dx, dz) || 1;
     const phase = this.decisions + Number(this.id.split('-').at(-1)) * 3;
+    const sameLevel = Math.abs(tp.y - p.y) < 1;
+    const headTarget = !['downed', 'recovering', 'fallen'].includes(
+      target.character.state,
+    );
+    if (
+      !waypoint &&
+      state !== 'AvoidEdge' &&
+      sameLevel &&
+      headTarget &&
+      own.grounded &&
+      distance < 1.05 &&
+      phase % 17 === 0 &&
+      hasGround(p.x + (dx / distance) * 0.7, p.z + (dz / distance) * 0.7)
+    )
+      jump = true;
+    const safeDash =
+      state !== 'AvoidEdge' &&
+      [0.5, 1, 1.5, 2, 2.5, 3].every((t) =>
+        hasGround(p.x + (dx / distance) * t, p.z + (dz / distance) * t),
+      );
     const abilities: AbilityInput = {
-      peeHeld: distance < 4 && phase % 32 < 17,
-      vomitPressed: distance < 2.5 && phase % 9 === 0,
+      peeHeld: sameLevel && distance < this.combat.peeRange && phase % 32 < 17,
+      vomitPressed:
+        sameLevel && distance < this.combat.vomitRange && phase % 9 === 0,
       trapPressed: own.grounded && distance < 4 && phase % 19 === 0,
+      headPoopArmed:
+        !own.grounded && own.body.velocity.y < -HEAD_POOP_MIN_FALL_SPEED,
       dashPressed:
+        sameLevel &&
         distance > 2.8 &&
-        distance < 6 &&
+        distance < this.combat.peeRange &&
         phase % 13 === 0 &&
-        hasGround(p.x + (dx / distance) * 3, p.z + (dz / distance) * 3),
+        safeDash,
     };
     const aim =
       Math.hypot(dx, dz) < 0.001
         ? { x: Math.sin(own.facing), z: Math.cos(own.facing) }
         : { x: dx / distance, z: dz / distance };
-    return { x, z, state, target: target.id, aim, abilities };
+    return { x, z, state, target: target.id, aim, abilities, jump };
   }
   debug(): BotDebug {
     return {

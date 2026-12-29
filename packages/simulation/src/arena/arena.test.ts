@@ -8,6 +8,8 @@ import {
   ARENA_EXTENT,
   ARENA_ICE,
   ARENA_BOXES,
+  ARENA_NODES,
+  ARENA_LINKS,
   arenaWalkable,
   ARENA_SPRING,
   ARENA_SPAWNS,
@@ -27,9 +29,28 @@ it('matches the enlarged arena surfaces and leaves every hole physically open', 
   try {
     world.step();
     expect(ARENA_EXTENT).toBe(16);
+    expect(ARENA_BOXES).toHaveLength(0);
+    expect(arenaHeight(0, 0)).toBe(0);
     expect(
-      ARENA_BOXES.every((b) => b.rotationX === 0 && !b.id.includes('ramp')),
+      world.castRay(
+        new RAPIER.Ray({ x: -4.5, y: 1.2, z: 3 }, { x: 1, y: 0, z: 0 }),
+        9,
+        true,
+      ),
+    ).toBeNull();
+    expect(ARENA_NODES.every((n) => n.y === 0)).toBe(true);
+    expect(
+      ARENA_LINKS.every(
+        ([a, b]) =>
+          a >= 0 && b >= 0 && a < ARENA_NODES.length && b < ARENA_NODES.length,
+      ),
     ).toBe(true);
+    expect(
+      arenaLedge({ x: 5.3, y: 2.1, z: 3 }, { x: 0, y: -2, z: 0 }),
+    ).toBeNull();
+    expect(
+      arenaLedge({ x: 2.3, y: 4.6, z: 0 }, { x: 0, y: -2, z: 0 }),
+    ).toBeNull();
     for (const h of ARENA_HOLES) {
       const x = (h.minX + h.maxX) / 2,
         z = (h.minZ + h.maxZ) / 2;
@@ -83,7 +104,7 @@ it('holds a ledge physically, unlocks climbing after three seconds and releases 
   const world = await createLabWorld(DEFAULT_CHARACTER, false);
   new ArenaPhysics(world);
   const c = CharacterSimulation.attach(world, DEFAULT_CHARACTER, {
-    position: { x: 5.3, y: 2.1, z: 3 },
+    position: { x: 16.3, y: -0.4, z: 3 },
   });
   let seq = 0;
   const step = (jump = false) => {
@@ -93,7 +114,7 @@ it('holds a ledge physically, unlocks climbing after three seconds and releases 
   };
   try {
     for (let i = 0; i < 3; i++) step();
-    expect(c.grabLedge({ x: 5.38, y: 2.5, z: 3 }, { x: -1, y: 0, z: 0 })).toBe(
+    expect(c.grabLedge({ x: 16.38, y: 0, z: 3 }, { x: -1, y: 0, z: 0 })).toBe(
       true,
     );
     for (let i = 0; i < 120; i++) step();
@@ -110,16 +131,16 @@ it('holds a ledge physically, unlocks climbing after three seconds and releases 
       step();
       highest = Math.max(highest, c.snapshot().body.position.y);
     }
-    expect(highest).toBeGreaterThan(3.5);
-    expect(c.snapshot().body.position.x).toBeLessThan(5);
-    c.reset({ x: 5.3, y: 2.1, z: 3 });
+    expect(highest).toBeGreaterThan(1);
+    expect(c.snapshot().body.position.x).toBeLessThan(16);
+    c.reset({ x: 16.3, y: -0.4, z: 3 });
     for (let i = 0; i < 3; i++) step();
-    c.grabLedge({ x: 5.38, y: 2.5, z: 3 }, { x: -1, y: 0, z: 0 });
+    c.grabLedge({ x: 16.38, y: 0, z: 3 }, { x: -1, y: 0, z: 0 });
     c.addCombatForce({ x: 720, y: 0, z: 0 });
     expect(c.snapshot().grip).toBeUndefined();
-    c.reset({ x: 5.3, y: 2.1, z: 3 });
+    c.reset({ x: 16.3, y: -0.4, z: 3 });
     for (let i = 0; i < 3; i++) step();
-    c.grabLedge({ x: 5.38, y: 2.5, z: 3 }, { x: -1, y: 0, z: 0 });
+    c.grabLedge({ x: 16.38, y: 0, z: 3 }, { x: -1, y: 0, z: 0 });
     c.applyImpact({ x: 100, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, false);
     expect(c.snapshot().grip).toBeUndefined();
     expect(world.impulseJoints.len()).toBe(4);
@@ -154,13 +175,13 @@ it('launches from the trampoline once per contact and reduces traction only on i
     world.free();
   }
 });
-it('routes around holes, connects ledges and detects descending exterior grips', () => {
-  const path = arenaRoute({ x: -7, y: 0.7, z: 7 }, { x: 0, y: 5.7, z: 0 });
-  expect(path.some((p) => p.y === 2.5)).toBe(true);
-  expect(path.some((p) => p.y === 5)).toBe(true);
+it('routes around holes through an open center with no floating upper nodes or ledges', () => {
+  const path = arenaRoute({ x: -12, y: 0.7, z: 0 }, { x: 12, y: 0.7, z: 0 });
+  expect(path.length).toBeGreaterThan(2);
+  expect(path.every((p) => p.y === 0 && arenaWalkable(p.x, p.z, 0))).toBe(true);
   expect(
-    arenaSteer({ x: 3, y: 3.2, z: 3 }, { x: 0, y: 5.7, z: 0 }),
-  ).not.toBeNull();
+    arenaSteer({ x: -3, y: 0.7, z: 3 }, { x: 0, y: 0.7, z: 3 }),
+  ).toBeNull();
   expect(
     arenaLedge({ x: 16.3, y: -0.4, z: 0 }, { x: 1, y: -2, z: 0 }),
   ).not.toBeNull();
@@ -175,7 +196,7 @@ it('the rotating bar transfers contact motion into a dynamic character', async (
   const world = await createLabWorld(DEFAULT_CHARACTER, false),
     arena = new ArenaPhysics(world);
   const c = CharacterSimulation.attach(world, DEFAULT_CHARACTER, {
-    position: { x: 4.3, y: 3.2, z: 0.5 },
+    position: { x: 4.3, y: 0.7, z: 0.5 },
   });
   try {
     let peak = 0;
@@ -230,26 +251,26 @@ it('ice preserves more sliding distance than ordinary ground after the same impu
     world.free();
   }
 });
-it('climbs from the lower floor to the summit using jump and ledge recovery without ramps', async () => {
+it('a bot can enter the former central block footprint on the real base floor', async () => {
   const world = await createLabWorld(DEFAULT_CHARACTER, false);
   new ArenaPhysics(world);
   const c = CharacterSimulation.attach(world, DEFAULT_CHARACTER, {
     id: 'player-1',
-    position: { x: -5.5, y: 1.2, z: 5.5 },
+    position: { x: -6, y: 1.2, z: 3 },
   });
   const brain = new BotBrain(
     'player-1',
     { ...DEFAULT_BOTS, reactionSeconds: 0 },
     1 / 60,
   );
-  let highest = 0;
+  let nearest = Infinity;
   try {
-    for (let i = 0; i < 4800; i++) {
-      const own = c.snapshot(),
-        target = {
-          ...own,
-          body: { ...own.body, position: { x: 0, y: 5.7, z: 0 } },
-        };
+    for (let i = 0; i < 900; i++) {
+      const own = c.snapshot();
+      const target = {
+        ...own,
+        body: { ...own.body, position: { x: 0, y: 0.7, z: 3 } },
+      };
       c.prepareStep(
         brain.input(
           i,
@@ -268,7 +289,7 @@ it('climbs from the lower floor to the summit using jump and ledge recovery with
               falls: 0,
             },
           ],
-          (x, z) => arenaWalkable(x, z, own.body.position.y - 0.7),
+          (x, z) => arenaWalkable(x, z, 0),
           ARENA_EXTENT,
           false,
           arenaSteer,
@@ -276,25 +297,18 @@ it('climbs from the lower floor to the summit using jump and ledge recovery with
       );
       world.step();
       c.finishStep();
-      const s = c.snapshot(),
-        grip = arenaLedge(s.body.position, s.body.velocity);
-      if (grip) c.grabLedge(grip.anchor, grip.inward);
-      highest = Math.max(highest, s.body.position.y);
-      if (s.grounded && s.body.position.y > 5.5) break;
+      const p = c.snapshot().body.position;
+      nearest = Math.min(nearest, Math.hypot(p.x, p.z - 3));
+      if (nearest < 1.8) break;
     }
-    console.log(
-      'H4 route arrival',
-      c.snapshot().body.position,
-      c.snapshot().state,
-    );
+    expect(nearest).toBeLessThan(1.8);
     for (let i = 0; i < 90; i++) {
       c.prepareStep();
       world.step();
       c.finishStep();
     }
-    expect(c.snapshot().body.position.y).toBeGreaterThan(5.5);
+    expect(c.snapshot().body.position.y).toBeCloseTo(0.7, 1);
     expect(c.snapshot().grounded).toBe(true);
-    expect(highest).toBeGreaterThan(5.5);
   } finally {
     c.dispose();
     world.free();

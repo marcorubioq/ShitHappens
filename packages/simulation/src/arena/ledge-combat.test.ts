@@ -14,11 +14,12 @@ it.each(['pee', 'vomit', 'trap'] as const)(
     new ArenaPhysics(world);
     const a = CharacterSimulation.attach(world, DEFAULT_CHARACTER, {
       id: 'a',
-      position: { x: ability === 'trap' ? 3.75 : 4, y: 3.2, z: 3 },
+      position: { x: ability === 'trap' ? 14.75 : 15, y: 0.7, z: 3 },
+      heading: ability === 'trap' ? -Math.PI / 2 : Math.PI / 2,
     });
     const b = CharacterSimulation.attach(world, DEFAULT_CHARACTER, {
       id: 'b',
-      position: { x: 5.38, y: 2.1, z: 3 },
+      position: { x: 16.38, y: -0.4, z: 3 },
     });
     const actors = [
       { id: 'a', character: a, respawning: false },
@@ -40,7 +41,7 @@ it.each(['pee', 'vomit', 'trap'] as const)(
         aim: { x: ability === 'trap' ? -1 : 1, z: 0 },
         abilities: { ...NO_ABILITIES, ...abilities },
       };
-      a.prepareStep(command, combat.control('a'));
+      a.prepareStep(command, combat.control('a', command));
       b.prepareStep(undefined, combat.control('b'));
       combat.step(1 / 60, actors, new Map([['a', command]]));
       world.step();
@@ -49,9 +50,9 @@ it.each(['pee', 'vomit', 'trap'] as const)(
     };
     try {
       for (let i = 0; i < 3; i++) step();
-      expect(
-        b.grabLedge({ x: 5.38, y: 2.5, z: 3 }, { x: -1, y: 0, z: 0 }),
-      ).toBe(true);
+      expect(b.grabLedge({ x: 16.38, y: 0, z: 3 }, { x: -1, y: 0, z: 0 })).toBe(
+        true,
+      );
       for (let i = 0; i < 100; i++) step();
       expect(b.snapshot().grip).toBeDefined();
       step(
@@ -74,7 +75,7 @@ it.each(['pee', 'vomit', 'trap'] as const)(
   },
 );
 
-it('lands on an intermediate floor instead of eliminating after a summit fall', async () => {
+it('lands on the open base instead of an invisible former central platform', async () => {
   const world = await createLabWorld(DEFAULT_CHARACTER, false);
   new ArenaPhysics(world);
   const c = CharacterSimulation.attach(world, DEFAULT_CHARACTER, {
@@ -86,8 +87,8 @@ it('lands on an intermediate floor instead of eliminating after a summit fall', 
       world.step();
       c.finishStep();
     }
-    expect(c.snapshot().body.position.y).toBeGreaterThan(2.7);
-    expect(c.snapshot().body.position.y).toBeLessThan(3.3);
+    expect(c.snapshot().body.position.y).toBeGreaterThan(0.6);
+    expect(c.snapshot().body.position.y).toBeLessThan(0.8);
     expect(c.snapshot().state).not.toBe('fallen');
   } finally {
     c.dispose();

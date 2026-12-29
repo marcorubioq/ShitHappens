@@ -71,13 +71,37 @@ test('an interior hole causes one fall and a safe respawn', async ({
     'data-state',
     'grounded',
   );
+  // Pulse movement and let physical turning settle instead of relying on an old coasting distance.
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const x = Number(await page.getByTestId('position-x').textContent());
+    if (x > -9.3 && x < -7.8) break;
+    const key = x > -8.5 ? 'KeyA' : 'KeyD';
+    await page.keyboard.down(key);
+    await page.waitForTimeout(120);
+    await page.keyboard.up(key);
+    await page.waitForTimeout(700);
+  }
+  const alignedX = Number(await page.getByTestId('position-x').textContent());
+  expect(alignedX).toBeGreaterThan(-9.6);
+  expect(alignedX).toBeLessThan(-7.3);
   await page.keyboard.down('KeyW');
+  await expect
+    .poll(async () => Number(await page.getByTestId('height').textContent()), {
+      intervals: [50],
+    })
+    .toBeLessThan(0);
+  await page.keyboard.up('KeyW');
+  expect(
+    Number(await page.getByTestId('position-z').textContent()),
+  ).toBeLessThan(3);
+  expect(
+    Number(await page.getByTestId('position-z').textContent()),
+  ).toBeGreaterThan(-3);
   await expect(page.getByTestId('state')).toHaveAttribute(
     'data-state',
     'respawning',
     { timeout: 12000 },
   );
-  await page.keyboard.up('KeyW');
   await expect(page.getByTestId('falls')).toHaveText('1');
   await expect(page.getByTestId('kos-player-0')).toHaveText('0');
   await expect(page.getByTestId('generation')).toHaveText('1', {
@@ -105,7 +129,7 @@ test('larger arena without ramps starts with holes, hides tuning and supports ca
   });
   await page.goto('/');
   await expect(
-    page.getByRole('radio', { name: 'Arena vertical', exact: true }),
+    page.getByRole('radio', { name: 'Arena abierta', exact: true }),
   ).toHaveAttribute('aria-checked', 'true');
   await page.getByRole('radio', { name: '0 bots', exact: true }).click();
   await page.getByRole('button', { name: 'Empezar entrenamiento' }).click();

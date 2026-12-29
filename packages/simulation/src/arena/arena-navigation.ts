@@ -75,7 +75,7 @@ export function arenaSteer(from: Vector3, to: Vector3): Vector3 | null {
         (y < 0.2 &&
           Math.hypot(x - ARENA_SPRING.x, z - ARENA_SPRING.z) <
             ARENA_SPRING.radius + 0.4) ||
-        (Math.abs(y - 2.5) < 0.2 &&
+        (Math.abs(y - (ARENA_BAR.y - 0.42)) < 0.2 &&
           Math.hypot(x - ARENA_BAR.x, z - ARENA_BAR.z) <
             ARENA_BAR.halfLength + 0.45))
     )

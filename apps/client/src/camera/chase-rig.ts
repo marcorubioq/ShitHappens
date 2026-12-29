@@ -7,6 +7,7 @@ export interface ChaseMotion {
   facing: number;
   grounded: boolean;
   hanging?: Vector3;
+  relocating?: boolean;
 }
 /** Player-owned orbit: movement, reversal and torso wobble never rotate the view. */
 export class ChaseRig {
@@ -53,12 +54,19 @@ export class ChaseRig {
       );
       if (Math.abs(difference) < 0.01) this.center = false;
     }
-    const horizontal = 1 - Math.exp(-16 * dt);
+    const horizontal = 1 - Math.exp(-(motion.relocating ? 4 : 16) * dt);
     this.target.x += (position.x - this.target.x) * horizontal;
     this.target.z += (position.z - this.target.z) * horizontal;
     // Slower height tracking in flight; hanging frames the ledge instead of diving.
     this.target.y +=
       (targetY - this.target.y) *
-      (1 - Math.exp(-(motion.grounded || motion.hanging ? 7 : 2.2) * dt));
+      (1 -
+        Math.exp(
+          -(motion.relocating
+            ? 4
+            : motion.grounded || motion.hanging
+              ? 7
+              : 2.2) * dt,
+        ));
   }
 }

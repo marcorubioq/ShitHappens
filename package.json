@@ -19,7 +19,8 @@
     "test": "vitest run",
     "build": "npm run typecheck && npm run build --workspaces --if-present",
     "preview": "npm run preview -w @sh/client",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "package:playtest": "powershell.exe -NoProfile -File scripts/playtest/build.ps1"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

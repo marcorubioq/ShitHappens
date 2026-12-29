@@ -347,3 +347,23 @@ it('budgets four simultaneous vomit bursts and clears them completely on reset',
   expect(released).toBe(4);
   expect(scene.children).toHaveLength(0);
 });
+
+it('extends the ballistic urine stream with the configured combat range while retaining its fall', () => {
+  const reaches: number[] = [];
+  for (const range of [4, DEFAULT_COMBAT.peeRange]) {
+    const model = new LiquidModel();
+    const collision = new LiquidCollision(10);
+    let reach = 0;
+    for (let tick = 0; tick < 120; tick++) {
+      model.update(1 / 120, [{ ...emitter, range }], collision.trace);
+      for (const p of model.particles) {
+        if (p.active && p.kind === 'stream')
+          reach = Math.max(reach, p.position.z);
+      }
+    }
+    reaches.push(reach);
+  }
+  expect(reaches[1]!).toBeGreaterThan(reaches[0]! * 1.4);
+  expect(reaches[1]!).toBeGreaterThan(5.5);
+  expect(reaches[1]!).toBeLessThan(7);
+});

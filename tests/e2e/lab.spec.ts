@@ -461,3 +461,78 @@ test('vomit renders a chunky mouth burst, ground splats and clears on reset', as
   await expect(page.locator('canvas')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
+
+test('selecting R arms aerial head poop without clicking or spending cooldown on an empty landing', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await page
+    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
+    .click();
+  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
+  await page.getByRole('button', { name: 'Empezar entrenamiento' }).click();
+  await grounded(page);
+  await page.keyboard.press('KeyR');
+  await page.keyboard.press('Space');
+  await expect(page.locator('.combat-status')).toContainText('Mojón armado');
+  await expect(page.getByTestId('ability-trap')).toHaveAttribute(
+    'data-selected',
+    'true',
+  );
+  await expect(page.getByTestId('ability-trap')).toHaveAttribute(
+    'data-cooldown',
+    '0.00',
+  );
+  await grounded(page);
+  await expect(page.getByTestId('jumps')).toHaveText('1');
+  await expect(page.getByTestId('ability-trap')).toHaveAttribute(
+    'data-cooldown',
+    '0.00',
+  );
+  await page.keyboard.press('F2');
+  await page
+    .getByText('Combate · parámetros y cooldowns', { exact: true })
+    .click();
+  await expect(page.getByTestId('trap-count')).toHaveText('0');
+  await page.keyboard.press('F2');
+  await page.keyboard.press('KeyE');
+  await page.keyboard.press('Space');
+  await expect(page.locator('.combat-status')).not.toContainText(
+    'Mojón armado',
+  );
+  await grounded(page);
+  await page.keyboard.press('KeyR');
+  await page.mouse.click(780, 380);
+  await page.waitForTimeout(550);
+  await page.keyboard.press('F2');
+  await expect(page.getByTestId('trap-count')).toHaveText('1');
+  expect(errors).toEqual([]);
+});
+
+test('Shift renders arena fart gas, freezes the cloud while paused and clears it on restart', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
+  await page.getByRole('button', { name: 'Empezar entrenamiento' }).click();
+  await grounded(page);
+  const canvas = page.locator('canvas');
+  await page.keyboard.press('Shift');
+  await expect
+    .poll(async () => Number(await canvas.getAttribute('data-fart-particles')))
+    .toBeGreaterThan(10);
+  await page.getByRole('button', { name: 'Pausar', exact: true }).click();
+  await page.getByRole('button', { name: 'Reanudar', exact: true }).waitFor();
+  const count = await canvas.getAttribute('data-fart-particles');
+  await page.waitForTimeout(250);
+  await expect(canvas).toHaveAttribute('data-fart-particles', count!);
+  await page.screenshot({ path: 'test-results/h4-arena-fart.png' });
+  await page.getByRole('button', { name: 'Reanudar', exact: true }).click();
+  await page.getByRole('button', { name: 'Reiniciar', exact: true }).click();
+  await expect(canvas).toHaveAttribute('data-fart-particles', '0');
+  expect(errors).toEqual([]);
+});

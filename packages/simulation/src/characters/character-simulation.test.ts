@@ -428,6 +428,7 @@ describe('dynamic character', () => {
       parsePreset(JSON.stringify({ version: 1, character: DEFAULT_CHARACTER })),
     ).toEqual(DEFAULT_CHARACTER);
     const legacy: Partial<CharacterConfig> = { ...DEFAULT_CHARACTER };
+    delete legacy.reboundAirControl;
     delete legacy.jumpCoyoteTime;
     delete legacy.jumpBufferTime;
     delete legacy.moveResponse;
@@ -505,4 +506,58 @@ describe('dynamic character', () => {
       }
     },
   );
+});
+
+it('lets WASD redirect a confirmed rebound by force without making ordinary jumps floaty', async () => {
+  const results: { right: number; left: number }[] = [];
+  for (const config of [{ reboundAirControl: 0.1 }, {}]) {
+    const sim = await CharacterSimulation.create(config);
+    try {
+      settle(sim);
+      sim.rebound(1.2);
+      for (let i = 0; i < 10; i++) sim.step(input(i, 1));
+      const right = sim.snapshot().body.velocity.x;
+      for (let i = 10; i < 25; i++) sim.step(input(i, -1));
+      const left = sim.snapshot().body.velocity.x;
+      expect(sim.snapshot().rebounding).toBe(true);
+      expect(left).toBeLessThan(0);
+      results.push({ right, left });
+      sim.applyImpact({ x: 100, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, false);
+      expect(sim.snapshot().rebounding).toBe(false);
+      sim.reset();
+      expect(sim.snapshot().rebounding).toBe(false);
+    } finally {
+      sim.dispose();
+    }
+  }
+  expect(results[1]!.right).toBeGreaterThan(results[0]!.right * 3);
+  expect(results[1]!.left).toBeLessThan(results[0]!.left);
+});
+
+it('turns the physical torso when reversing movement even with a stale cursor aim', async () => {
+  const sim = await CharacterSimulation.create();
+  try {
+    settle(sim);
+    for (let seq = 0; seq < 45; seq++)
+      sim.step({ ...input(seq, 0, 1), aim: { x: 0, z: 1 } });
+    for (let seq = 45; seq < 135; seq++)
+      sim.step({ ...input(seq, 0, -1), aim: { x: 0, z: 1 } });
+    expect(Math.cos(sim.snapshot().facing)).toBeLessThan(-0.95);
+    expect(
+      rotate(sim.snapshot().body.rotation, { x: 0, y: 0, z: 1 }).z,
+    ).toBeLessThan(-0.6);
+    sim.step({
+      ...input(135, 0, -1),
+      aim: { x: 0, z: 1 },
+      abilities: {
+        peeHeld: true,
+        vomitPressed: false,
+        trapPressed: false,
+        dashPressed: false,
+      },
+    });
+    expect(Math.cos(sim.snapshot().facing)).toBeGreaterThan(0.95);
+  } finally {
+    sim.dispose();
+  }
 });

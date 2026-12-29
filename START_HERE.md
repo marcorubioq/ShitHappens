@@ -2,7 +2,7 @@
 
 Estado: H0 y H1 aceptados por el usuario. H4 autorizado e implementado; pendiente de playtest y aceptación humana.
 
-Última revisión de H4: arena de 32 × 32 m, sin rampas y con cuatro agujeros interiores reales. Cámara manual con botón derecho; Q/E/R seleccionan y clic izquierdo usa, Shift peo. Ver docs/H4_VALIDATION.md para el estado vigente y las revisiones anteriores.
+Última revisión de H4: arena abierta de 32 × 32 m, sin cubos centrales ni rampas y con cuatro agujeros interiores reales. Cámara manual con botón derecho; Q/E/R seleccionan y clic izquierdo usa en suelo; R seleccionada activa mojón al caer sobre cabeza, con rebote dirigible WASD. Shift peo. Ver docs/H4_VALIDATION.md para el estado vigente y las revisiones anteriores.
 
 Objetivo: juego 3D web de arena física caótica, 4 participantes, humor escatológico caricaturesco, personajes con peso e inercia, caída al vacío y partidas cortas. Referencias conceptuales: Fall Guys, Gang Beasts, Party Animals y Smash Bros; no copiar assets, personajes ni niveles.
 

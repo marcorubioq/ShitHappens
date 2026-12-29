@@ -97,7 +97,7 @@ export function App({ controller }: { controller: LabController }) {
           <main className="lab-intro">
             <div className="eyebrow">
               {session.options.arena === 'vertical'
-                ? 'H4 / ARENA VERTICAL'
+                ? 'H4 / ARENA ABIERTA'
                 : 'H3 / COMBATE LOCAL'}
             </div>
             <h1>
@@ -221,18 +221,8 @@ export function App({ controller }: { controller: LabController }) {
           <CombatHud
             controller={controller}
             combat={session.combat}
-            respawning={
-              human.respawning ||
-              ['downed', 'recovering', 'fallen', 'hanging'].includes(
-                state.state,
-              )
-            }
+            respawning={human.respawning}
           />
-          {state.grip?.ready && (
-            <div className="ledge-hint" role="status">
-              Espacio para subir
-            </div>
-          )}
           {session.arena && (
             <div className="arena-score" aria-label="KOs de la arena">
               {session.participants.map((p) => (
@@ -259,7 +249,7 @@ export function App({ controller }: { controller: LabController }) {
           )}
           <footer>
             <span>
-              {session.arena ? 'H4 — ARENA VERTICAL' : 'H3 — COMBATE LOCAL'}
+              {session.arena ? 'H4 — ARENA ABIERTA' : 'H3 — COMBATE LOCAL'}
             </span>
             <span>
               Q / E / R SELECCIONAR · IZQ USAR · SHIFT PEO · DER CÁMARA

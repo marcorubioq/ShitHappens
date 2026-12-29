@@ -101,7 +101,7 @@ export function createArenaView(scene: THREE.Scene) {
     new THREE.CylinderGeometry(0.18, 0.22, 0.45, 12),
     new THREE.MeshStandardMaterial({ color: '#795a45' }),
   );
-  pivot.position.set(ARENA_BAR.x, 2.725, ARENA_BAR.z);
+  pivot.position.set(ARENA_BAR.x, ARENA_BAR.y - 0.195, ARENA_BAR.z);
   scene.add(pivot);
   meshes.push(pivot);
   const obstacles = meshes.filter(
