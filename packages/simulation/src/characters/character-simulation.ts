@@ -215,14 +215,19 @@ export class CharacterSimulation {
     this.body.resetForces(false);
     this.body.resetTorques(false);
     this.force = { x: 0, y: 0, z: 0 };
+    let aiming = false;
     if (control) {
       const x = input?.moveX ?? 0;
       const z = input?.moveZ ?? 0;
       const moving = Math.hypot(x, z) > 0.01;
       if (moving) this.facing = Math.atan2(x, z);
-      const aiming =
+      aiming =
         modifiers.aiming ??
-        !!(input?.abilities?.peeHeld || input?.abilities?.vomitPressed);
+        !!(
+          input?.abilities?.aimHeld ||
+          input?.abilities?.peeHeld ||
+          input?.abilities?.vomitPressed
+        );
       if (input?.aim && aiming)
         this.facing = Math.atan2(input.aim.x, input.aim.z);
       const speed = this.config.speed * (modifiers.movementScale ?? 1);
@@ -301,13 +306,14 @@ export class CharacterSimulation {
         (control || this.grip) &&
         (this.impactTime === 0 || this.selfPropelled)
       ) {
+        const aimSpeed = aiming && input?.aim ? this.config.aimTurnSpeed : 1;
         torque.y = turnTorque(
           this.body.rotation(),
           this.body.angvel().y,
           this.facing,
-          this.config.turnStrength,
-          this.config.turnDamping,
-          this.config.maxTurnTorque,
+          this.config.turnStrength * aimSpeed * aimSpeed,
+          this.config.turnDamping * aimSpeed,
+          this.config.maxTurnTorque * aimSpeed * aimSpeed,
         );
       }
       this.body.addTorque(torque, true);

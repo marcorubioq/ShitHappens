@@ -319,3 +319,11 @@ Si el navegador rechaza Pointer Lock, el fallback permite cámara/disparos dentr
 ## Greybox El Botin L1
 
 Lobby local ofrece Arena abierta original, Plataforma de entrenamiento y El Botin - greybox. Nuevo mapa: 42 x 33.6 m, H=1.4 m; centro octogonal +0.7 m, estaciones N/S +1.4 m, cuatro repisas -2.1 m y retorno por rampas suaves. Cinco marcas de spawn, cinta/puente/brazo/descarga como reservas estaticas, sin mercancias ni entregas funcionales. Default 1 humano + 3 bots, 3 rondas de 90 s, respawn 3 s; exploracion usa aun scoring KO existente. Parametros de combate y locomocion intactos. Original conserva geometria y peligros. F6: gameplay/isometrica/superior/libre; inspector no dispara habilidades. [Configuracion y medidas](loot/BALANCE_CONFIG.md). Revision humana pendiente antes de L2.
+
+## Giro hacia mira al retroceder
+
+Q o E seleccionada mantiene prioridad de apuntado hacia la reticula aunque WASD indique retroceso o movimiento lateral; no exige iniciar el disparo. R/sin habilidad seleccionada conserva orientacion de locomocion. Seleccionar no consume cooldown ni reduce velocidad. No requiere presionar boton derecho.
+
+Nuevo parametro de personaje aimTurnSpeed: multiplicador adimensional 1-3, por defecto 2. Durante apuntado valido, rigidez y limite de torque de yaw se multiplican por su cuadrado y amortiguacion por el multiplicador; conserva respuesta amortiguada y giro por torque, sin asignar rotacion. Impactos, derribos y agarre mantienen sus prioridades. Presets version 1 anteriores completan el nuevo campo con el default. Control disponible en F2, Rapidez de giro al apuntar.
+
+Medicion dirigida de giro 180 grados retrocediendo: 1.05 s con multiplicador 1 frente a 0.383 s con multiplicador 2 para entrar en error menor de 10 grados. Misma velocidad de desplazamiento; no equivale a medicion de latencia humana. Aplica en ambas arenas.

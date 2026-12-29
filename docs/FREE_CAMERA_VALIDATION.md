@@ -46,3 +46,11 @@ Build/typecheck y lint correctos. Pruebas dirigidas en test-results/mouse-captur
 Usuario pide confinamiento salvo Alt+Tab. Implementado con Pointer Lock y lifecycle de foco: blur libera, limpia controles y pausa avance; focus no retiene teclas ni abre lobby; siguiente clic recaptura sin disparar. Escape sigue liberando por diseño del navegador; H/F2 conservan acceso a auxiliares. No es bloqueo del cursor del sistema ni evita cambiar de ventana. Si Pointer Lock es rechazado, fallback sigue sin capacidad de confinamiento.
 
 Build/typecheck y lint correctos. Playwright `test-results/window-mouse-confinement`: 3/3 correctos (cámara/zoom/clic seguro, permiso rechazado con disparos funcionales y pérdida/recuperación de foco). El tercer caso despacha blur/focus para verificar el lifecycle y observa liberación real de Pointer Lock; no se presenta como una pulsación Alt+Tab del sistema operativo. Sin nuevo test de red, partida larga o empaquetado.
+
+## Apuntado rapido durante retroceso
+
+Prueba unitaria compara aimTurnSpeed 1 y 2: alineacion fisica menor de 10 grados en 1.05 y 0.383 s respectivamente. Verifica primer tick sin snap, desplazamiento hacia atras, ausencia de derribo y error de joints menor de 0.1 m. Prueba Chromium parte retrocediendo sin habilidad, selecciona Q, comprueba alineacion a reticula mayor de 0.98 sin disparar ni gastar cooldown y mantiene retroceso.
+
+Comandos: npm test -- --maxWorkers=1 --reporter=dot (135 tests, 31 archivos, correctos); npm run lint; npm run build (incluye typecheck). Bateria dirigida de camara, carga de vomito y greybox en test-results/aim-alignment-final. Sin partida grabada, empaquetado ni prueba online.
+
+Resultado navegador: 6/6 pruebas dirigidas aprobadas, incluidas camara normal/fallback, Alt+Tab/foco, carga de vomito y seleccion/inspeccion del greybox.

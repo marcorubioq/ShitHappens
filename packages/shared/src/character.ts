@@ -39,6 +39,7 @@ export interface CharacterConfig {
   reversalBraking: number;
   jumpHeight: number;
   jumpGravityScale: number;
+  aimTurnSpeed: number;
   turnStrength: number;
   turnDamping: number;
   maxTurnTorque: number;
@@ -74,6 +75,7 @@ export const DEFAULT_CHARACTER: Readonly<CharacterConfig> = Object.freeze({
   reversalBraking: 1.25,
   jumpHeight: 1.1,
   jumpGravityScale: 1.4,
+  aimTurnSpeed: 2,
   turnStrength: 90,
   turnDamping: 28,
   maxTurnTorque: 90,
@@ -111,6 +113,7 @@ export const CHARACTER_RANGES: Readonly<
   reversalBraking: [1, 2],
   jumpHeight: [0.2, 3],
   jumpGravityScale: [1, 3],
+  aimTurnSpeed: [1, 3],
   turnStrength: [10, 180],
   turnDamping: [5, 60],
   maxTurnTorque: [10, 180],
@@ -140,6 +143,11 @@ export function validateCharacter(config: CharacterConfig): void {
     throw new RangeError('Spawn must be above capsule');
 }
 export function validateInput(input: PlayerInput): void {
+  if (
+    input.abilities?.aimHeld !== undefined &&
+    typeof input.abilities.aimHeld !== 'boolean'
+  )
+    throw new RangeError('Invalid aimHeld');
   if (
     input.abilities?.vomitHeld !== undefined &&
     typeof input.abilities.vomitHeld !== 'boolean'
@@ -217,6 +225,7 @@ export function parsePreset(text: string): CharacterConfig {
     'moveResponse',
     'reversalBraking',
     'jumpGravityScale',
+    'aimTurnSpeed',
     'turnStrength',
     'turnDamping',
     'maxTurnTorque',

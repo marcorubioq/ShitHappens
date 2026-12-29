@@ -1,6 +1,39 @@
 import { expect, test } from '@playwright/test';
 import { captureMouse, freeMouse } from './camera-controls';
 
+test('selected ranged skill aligns to the reticle while backpedaling before firing', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
+  await page
+    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await captureMouse(page);
+  const canvas = page.locator('#scene canvas');
+  await page.keyboard.down('KeyS');
+  await expect
+    .poll(async () => Number(await canvas.getAttribute('data-aim-alignment')))
+    .toBeLessThan(-0.9);
+  await page.keyboard.press('KeyQ');
+  await expect
+    .poll(async () => Number(await canvas.getAttribute('data-aim-alignment')), {
+      timeout: 2000,
+      intervals: [50],
+    })
+    .toBeGreaterThan(0.98);
+  await expect(page.getByTestId('ability-pee')).toHaveAttribute(
+    'data-cooldown',
+    '0.00',
+  );
+  await page.waitForTimeout(250);
+  expect(
+    Number(await canvas.getAttribute('data-aim-alignment')),
+  ).toBeGreaterThan(0.98);
+  await page.keyboard.up('KeyS');
+});
+
 test('free mouse orbit, bounded smooth zoom, camera-relative movement and safe cursor recovery', async ({
   page,
 }) => {

@@ -5,6 +5,7 @@ export const HEAD_POOP_MIN_FALL_SPEED = 0.1;
 
 export type Ability = 'pee' | 'vomit' | 'trap' | 'dash';
 export interface AbilityInput {
+  aimHeld?: boolean;
   peeHeld: boolean;
   vomitPressed: boolean;
   vomitHeld?: boolean;

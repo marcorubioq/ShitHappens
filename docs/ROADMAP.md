@@ -224,3 +224,7 @@ Revisión autorizada de foco: mouse capturado durante juego, liberación al camb
 ## El Botin - L0 y L1, revision geometrica pendiente
 
 Segunda arena autorizada expresamente por el usuario, preservando Arena abierta. L0 audita el codigo real; L1 entrega greybox local siguiendo referencia isometrica aprobada, con cuatro sectores de caida y repisas/rampas de retorno. Seleccion en lobby, 3 bots y 90 s por defecto solo para este mapa, F6 inspeccion. Sin mercancías ni peligros dinamicos. H5 multiplayer permanece en pausa; L2 no autorizado hasta validar geometria, colisiones y circulacion. Ver [auditoria](loot/AUDIT.md), [layout](loot/ARENA_LAYOUT.md), [plan](loot/IMPLEMENTATION_PLAN.md) y [pruebas](loot/TEST_PLAN.md). No marca hito aceptado.
+
+### Ajuste autorizado tras greybox: giro hacia reticula
+
+Q/E seleccionada anticipa orientacion a mira mientras se retrocede; giro fisico aimTurnSpeed=2 (rango 1-3), sin cambio de fuerzas de locomocion ni geometria. Tests de giro comparativo, estabilidad y navegador; mantener revision geometrica de El Botin y L2 pendientes.

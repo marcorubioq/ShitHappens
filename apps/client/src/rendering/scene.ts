@@ -350,6 +350,13 @@ export function createScene(
           },
         );
         if (participant.id === human.id) {
+          const q = participant.character.body.rotation;
+          const fx = 2 * (q.x * q.z + q.y * q.w),
+            fz = 1 - 2 * (q.x * q.x + q.y * q.y);
+          renderer.domElement.dataset.aimAlignment = String(
+            (fx * -Math.sin(follow.yaw) + fz * -Math.cos(follow.yaw)) /
+              Math.max(0.001, Math.hypot(fx, fz)),
+          );
           renderer.domElement.dataset.characterAnimation = view.animationMode;
           renderer.domElement.dataset.characterGesture = view.gestureMode;
         }

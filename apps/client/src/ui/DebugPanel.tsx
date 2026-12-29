@@ -28,6 +28,7 @@ const fields: [
   ['airControl', 'Control aéreo', '0–1', 0.05],
   ['jumpHeight', 'Altura de salto', 'm', 0.1],
   ['jumpGravityScale', 'Rapidez del salto', '× gravedad', 0.1],
+  ['aimTurnSpeed', 'Rapidez de giro al apuntar', 'x', 0.1],
   ['turnStrength', 'Respuesta de giro', 'N·m/rad', 5],
   ['turnDamping', 'Freno de giro', 'N·m·s/rad', 1],
   ['maxTurnTorque', 'Torque de giro máximo', 'N·m', 5],

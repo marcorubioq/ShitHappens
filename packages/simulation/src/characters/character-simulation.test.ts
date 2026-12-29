@@ -561,3 +561,48 @@ it('turns the physical torso when reversing movement even with a stale cursor ai
     sim.dispose();
   }
 });
+
+it('aligns physical aim sooner while backpedaling without snapping or changing backward movement', async () => {
+  const timings: number[] = [];
+  for (const aimTurnSpeed of [1, 2]) {
+    const sim = await CharacterSimulation.create({
+      aimTurnSpeed,
+      groundHalfExtent: 30,
+    });
+    try {
+      settle(sim);
+      for (let seq = 0; seq < 120; seq++) sim.step(input(seq, 0, -1));
+      const start = sim.snapshot().body.position.z;
+      let aligned = 120;
+      for (let n = 0; n < 120; n++) {
+        sim.step({
+          ...input(120 + n, 0, -1),
+          aim: { x: 0, z: 1 },
+          abilities: {
+            aimHeld: true,
+            peeHeld: false,
+            vomitPressed: false,
+            trapPressed: false,
+            dashPressed: false,
+          },
+        });
+        const s = sim.snapshot(),
+          f = rotate(s.body.rotation, { x: 0, y: 0, z: 1 });
+        const error = Math.abs(Math.atan2(f.x, f.z));
+        if (n === 0) expect(error).toBeGreaterThan(2.5);
+        if (error < 0.175 && aligned === 120) aligned = n + 1;
+        expect(s.state).not.toBe('downed');
+        expect(s.jointError).toBeLessThan(0.1);
+      }
+      expect(sim.snapshot().body.position.z).toBeLessThan(start - 6);
+      timings.push(aligned / 60);
+    } finally {
+      sim.dispose();
+    }
+  }
+  console.log('backpedal aim alignment seconds', {
+    previous: timings[0],
+    faster: timings[1],
+  });
+  expect(timings[1]!).toBeLessThan(timings[0]! * 0.75);
+});
