@@ -235,3 +235,9 @@ FollowCamera expone capture; Scene la solicita al iniciar la partida desde un ge
 ## Foco de ventana y captura
 
 main diferencia pointerlockchange por Escape de pérdida de foco. window blur libera cursor, borra inputs/acumulador y suspende avance; focus reinicia el reloj sin recuperar teclas ni capturar sin gesto. FollowCamera limpia fallback en blur. Listeners focus/blur se retiran al desmontar. No hay hooks globales, bloqueo de Alt+Tab ni cambios al escritorio.
+
+## Segunda arena estatica - El Botin L1
+
+TrainingOptions.arena admite loot exclusivamente local. shared/factory-arena.ts centraliza superficies convexas, pendientes, bloques, barandas, soportes, spawns y consultas geometricas. FactoryArenaPhysics y createFactoryArenaView usan los mismos vertices para evitar divergencias. LocalGameSession selecciona altura, navegacion, agarre y respawn por mapa sin cambiar CharacterSimulation/CombatSystem. arenaRoute y arenaSteer aceptan un conjunto de nodos/enlaces/consultas; el grafo factory se genera desde superficies validas. VFX recibe soporte/altura del nuevo mapa, incluidas cotas negativas.
+
+Inspeccion F6 usa camaras separadas; al inspeccionar se limpian inputs humanos y no se abre lobby al liberar PointerLock. Materiales de superficies independientes permiten que el fader oculte una pieza sin volver transparente el mapa entero. Recursos GPU/listeners se liberan al cambiar de mapa. Red, protocolo y reglas de mercancía no se amplian.

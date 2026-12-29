@@ -266,3 +266,11 @@ Corrección del usuario antes del cierre: Q/E/R seleccionan y clic izquierdo usa
 - Vomito: E selecciona, mantener clic carga en 1.2 s, soltar dispara tras 0.25 s. Alcance 3 a 6 m e impulso 200 a 500 N s; movilidad 35%, cooldown 4 s desde liberacion. Barra visible bajo el estado de habilidades. Bots conservan disparo rapido. VFX recibe alcance confirmado.
 - Mierda: derribo con impulso horizontal 160 N s en direccion del movimiento o hacia delante estando quieto; elimina impulso vertical de 40 N s.
 - Validacion: 126 tests, lint, typecheck, build y prueba dirigida Chromium de carga/liberacion correctos. Sin nueva partida humana ni pruebas de red. Bundle grande preexistente.
+
+## El Botin L0/L1 - greybox local, pendiente de revision
+
+- Auditoria y plan tecnico en docs/loot; referencia isometrica y GDD preservados como base de distribucion y funcion.
+- Segunda arena seleccionable sin sustituir la original: patio octogonal elevado, estaciones N/S, bucle exterior, atajos, cuatro vacios, coberturas y rampas de retorno desde repisas inferiores.
+- Colision y render desde vertices compartidos; consultas de suelo, navegacion, respawn y agarre por mapa. Habilidades actuales reutilizadas.
+- F6 inspeccion isometrica/superior/libre; evitar apertura accidental del lobby y transparencia global por material compartido.
+- Default nuevo mapa 3 bots, 90 s y respawn 3 s; original sin cambios geometricos. Sin mercancías, robos, doradas o peligros dinamicos; multiplayer sigue en pausa.

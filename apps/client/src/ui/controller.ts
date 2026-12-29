@@ -31,7 +31,7 @@ export interface LabController {
   startTraining(
     bots: number,
     config?: BotConfig,
-    arena?: 'flat' | 'vertical',
+    arena?: 'flat' | 'vertical' | 'loot',
     match?: MatchConfig,
   ): Promise<void>;
   metrics(): LabMetrics;

@@ -220,3 +220,7 @@ Revisión autorizada de foco: mouse capturado durante juego, liberación al camb
 - Vomito: E selecciona, mantener clic carga en 1.2 s, soltar dispara tras 0.25 s. Alcance 3 a 6 m e impulso 200 a 500 N s; movilidad 35%, cooldown 4 s desde liberacion. Barra visible bajo el estado de habilidades. Bots conservan disparo rapido. VFX recibe alcance confirmado.
 - Mierda: derribo con impulso horizontal 160 N s en direccion del movimiento o hacia delante estando quieto; elimina impulso vertical de 40 N s.
 - Validacion: 126 tests, lint, typecheck, build y prueba dirigida Chromium de carga/liberacion correctos. Sin nueva partida humana ni pruebas de red. Bundle grande preexistente.
+
+## El Botin - L0 y L1, revision geometrica pendiente
+
+Segunda arena autorizada expresamente por el usuario, preservando Arena abierta. L0 audita el codigo real; L1 entrega greybox local siguiendo referencia isometrica aprobada, con cuatro sectores de caida y repisas/rampas de retorno. Seleccion en lobby, 3 bots y 90 s por defecto solo para este mapa, F6 inspeccion. Sin mercancías ni peligros dinamicos. H5 multiplayer permanece en pausa; L2 no autorizado hasta validar geometria, colisiones y circulacion. Ver [auditoria](loot/AUDIT.md), [layout](loot/ARENA_LAYOUT.md), [plan](loot/IMPLEMENTATION_PLAN.md) y [pruebas](loot/TEST_PLAN.md). No marca hito aceptado.

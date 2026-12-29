@@ -2,23 +2,23 @@
 
 Base: checkpoint a1312ee, rama feat/loot-greybox. L0/L1 evita confundir estas fases con H5 online existente. Multiplayer en pausa. Referencia isometrica aprobada: C:/Users/mrubioq/Pictures/an_isometric_low_poly_3d_game_arena_map_scene_on.png. Usar su distribucion espacial y GDD para funciones.
 
-| Sistema      | Implementacion comprobada                                                               | Integracion prevista                                                 |
-| ------------ | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Stack        | npm workspaces, TS estricto, Three 0.188, Rapier 0.21 WASM, React UI, Vite              | Sin dependencias nuevas                                              |
-| Tick         | simulation/physics/fixed-stepper.ts; main.tsx separa acumulador/render, fixedDelta 1/60 | Mantener un world.step por tick                                      |
-| Mundo        | simulation/physics/lab-world.ts; LocalGameSession                                       | Nueva seleccion de mapa sin suelo plano oculto                       |
-| Personaje    | simulation/characters/character-simulation.ts, torso y 4 limbs dinamicos                | Reutilizar fuerzas, joints, estados, saltos y CCD                    |
-| Input/camara | client/input/player-input.ts, camera/follow-camera.ts, chase-rig.ts                     | WASD relativo, mouse capturado, zoom 5-8 m; mantener                 |
-| Combate      | abilities/combat-system.ts y combat-geometry.ts                                         | Raycasts contra misma geometria; no cambiar habilidades              |
-| KO/respawn   | arena/ko-tracker.ts; LocalGameSession.safeSpawn                                         | Elegir puntos seguros del mapa nuevo; kill plane -8                  |
-| Bordes       | shared/arena.ts arenaLedge, CharacterSimulation.grabLedge                               | Consulta geometrica de bordes expuestos del nuevo mapa               |
-| IA           | bots/bot-brain.ts emite PlayerInput; arena/arena-navigation.ts grafo original           | Navegacion geometrica del greybox, sin estrategias de botin aun      |
-| Rondas       | gameplay/round-match.ts, shared/match.ts                                                | Conservar modo KO para explorar, no anticipar scoring entregas       |
-| Menu/HUD     | TrainingMenu.tsx, CombatHud.tsx, Scoreboard, MatchResults, Podium                       | Opcion separada El Botin - greybox local y aviso claro               |
-| Arena        | shared/arena.ts globals, arena-physics.ts y client/rendering/arena-view.ts              | Modulo de datos factory-arena independiente; original intacto        |
-| VFX          | combat-view.ts, liquid/view.ts, vomit-view.ts, FoodModel                                | Inyectar consultas de suelo para no dibujar suelo fantasma en huecos |
-| Debug        | App, controller, world.debugRender                                                      | Reutilizar colliders; inspeccion superior/isometrica del greybox     |
-| Online       | client/networking + server/signaling-server.ts, shared/peer.ts                          | No extender protocolo ni habilitar mapa nuevo en sala                |
+| Sistema      | Implementacion comprobada                                                       | Integracion prevista                                                 |
+| ------------ | ------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Stack        | npm workspaces, TS estricto, Three 0.188, Rapier 0.21 WASM, React UI, Vite      | Sin dependencias nuevas                                              |
+| Tick         | simulation/fixed-stepper.ts; main.tsx separa acumulador/render, fixedDelta 1/60 | Mantener un world.step por tick                                      |
+| Mundo        | simulation/physics/lab-world.ts; LocalGameSession                               | Nueva seleccion de mapa sin suelo plano oculto                       |
+| Personaje    | simulation/characters/character-simulation.ts, torso y 4 limbs dinamicos        | Reutilizar fuerzas, joints, estados, saltos y CCD                    |
+| Input/camara | client/input/player-input.ts, camera/follow-camera.ts, chase-rig.ts             | WASD relativo, mouse capturado, zoom 5-8 m; mantener                 |
+| Combate      | abilities/combat-system.ts y combat-geometry.ts                                 | Raycasts contra misma geometria; no cambiar habilidades              |
+| KO/respawn   | arena/ko-tracker.ts; LocalGameSession.safeSpawn                                 | Elegir puntos seguros del mapa nuevo; kill plane -8                  |
+| Bordes       | shared/arena.ts arenaLedge, CharacterSimulation.grabLedge                       | Consulta geometrica de bordes expuestos del nuevo mapa               |
+| IA           | bots/bot-brain.ts emite PlayerInput; arena/arena-navigation.ts grafo original   | Navegacion geometrica del greybox, sin estrategias de botin aun      |
+| Rondas       | gameplay/round-match.ts, shared/match.ts                                        | Conservar modo KO para explorar, no anticipar scoring entregas       |
+| Menu/HUD     | TrainingMenu.tsx, CombatHud.tsx, Scoreboard, MatchResults, Podium               | Opcion separada El Botin - greybox local y aviso claro               |
+| Arena        | shared/arena.ts globals, arena-physics.ts y client/rendering/arena-view.ts      | Modulo de datos factory-arena independiente; original intacto        |
+| VFX          | combat-view.ts, liquid/view.ts, vomit-view.ts, FoodModel                        | Inyectar consultas de suelo para no dibujar suelo fantasma en huecos |
+| Debug        | App, controller, world.debugRender                                              | Reutilizar colliders; inspeccion superior/isometrica del greybox     |
+| Online       | client/networking + server/signaling-server.ts, shared/peer.ts                  | No extender protocolo ni habilitar mapa nuevo en sala                |
 
 ## Medidas verificadas y referencias
 
@@ -33,3 +33,5 @@ Consultas originales de suelo, VFX y bots estaban acopladas al mapa original. Se
 ## Referencia de verificacion
 
 Antes del mapa: 126 tests, lint/typecheck/build y prueba dirigida de carga aprobados en checkpoint. No repetir partidas grabadas ni pruebas de red. L1 agrega checks fisicos y un recorrido dirigido de navegador, sin sustituir playtest humano.
+
+APIs verificadas en documentacion oficial: [Rapier ColliderDesc.convexHull](https://rapier.rs/javascript3d/classes/ColliderDesc.html#convexHull) y [Three OrbitControls](https://threejs.org/docs/pages/OrbitControls.html). Lockfile sin cambios.

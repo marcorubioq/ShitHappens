@@ -40,3 +40,7 @@ Configuración inicial de tres rondas de 120 segundos, editable de 1–9 rondas 
 ## Online P2P: primera etapa autorizada
 
 Dos humanos, anfitrión autoritativo y hasta dos bots con las mismas reglas. Salas privadas mediante código y WebRTC; señalización mínima sin servidor de física. Esta elección sustituye Colyseus en la etapa actual por solicitud del usuario. Cuatro humanos y despliegue entre redes quedan pendientes. El modo local de doce bots permanece disponible.
+
+## Excepcion autorizada: El Botin
+
+El usuario autoriza una segunda variante local manteniendo el mapa original. [GDD El Botin](loot/GAME_DESIGN_LOOT.md) especifica el modo futuro; entrega actual limitada a auditoria y geometria estatica L0/L1. Imagen isometrica aprobada para distribucion espacial, GDD para funciones. Mercancias, robos, entregas y doradas quedan pendientes de validar geometria. No cambia alcance del online en pausa ni acepta automaticamente hitos.

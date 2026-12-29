@@ -30,6 +30,10 @@ export function createVomitView(
   extent: number,
   obstacles: THREE.Object3D[] = [],
   vertical = false,
+  surface?: {
+    floorSupport(x: number, z: number): boolean;
+    height(x: number, z: number, below: number): number | null;
+  },
 ) {
   const model = new LiquidModel({
     capacity: 1280,
@@ -44,9 +48,12 @@ export function createVomitView(
   const collision = new LiquidCollision(
     extent,
     obstacles,
-    vertical ? arenaBaseSafe : undefined,
+    surface?.floorSupport ?? (vertical ? arenaBaseSafe : undefined),
   );
-  const food = new FoodModel(extent, vertical ? arenaHeight : undefined);
+  const food = new FoodModel(
+    extent,
+    surface?.height ?? (vertical ? arenaHeight : undefined),
+  );
   const foodGeometry = new THREE.IcosahedronGeometry(1, 0);
   const foodMaterial = new THREE.MeshStandardMaterial({ roughness: 0.48 });
   const foodMesh = new THREE.InstancedMesh(
@@ -145,7 +152,11 @@ export function createVomitView(
     stainCursor = (stainCursor + 1) % stains.length;
     stain.active = true;
     stain.x = hit.point.x;
-    stain.y = vertical ? Math.max(0, hit.point.y) + 0.018 : 0.018;
+    stain.y = surface
+      ? hit.point.y + 0.018
+      : vertical
+        ? Math.max(0, hit.point.y) + 0.018
+        : 0.018;
     stain.z = hit.point.z;
     stain.age = 0;
     stain.size = 0.08 + (stainSerial % 7) * 0.018;
@@ -223,7 +234,7 @@ export function createVomitView(
           generation: burst.generation,
           origin: {
             x: p.x + direction.x * 0.36,
-            y: Math.max(0.25, p.y + 0.13),
+            y: surface ? p.y + 0.13 : Math.max(0.25, p.y + 0.13),
             z: p.z + direction.z * 0.36,
           },
           direction,

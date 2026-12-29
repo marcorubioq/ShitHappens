@@ -132,3 +132,7 @@ El lobby configura bots, cantidad de rondas y segundos por ronda. Valores inicia
 Para probar dos jugadores aquí, mantener `npm run signal` y `npm run dev` en dos terminales y abrir dos pestañas de http://127.0.0.1:5173/. En una, Crear sala; en otra, introducir el código y Unirse. El anfitrión inicia y configura la partida. Sala inicial de dos humanos con hasta dos bots; local conserva doce. Las pruebas entre redes reales necesitan señalización accesible y TURN configurado: no hay despliegue público todavía. Ver [P2P_VALIDATION.md](docs/P2P_VALIDATION.md).
 
 Cámara vigente: mouse libre y apuntado de mira central durante captura. Escape libera cursor/abre menú; H y F2 permiten acceder a auxiliares. Al volver, clic en escenario recaptura sin disparar. Las habilidades mantienen sus controles previos en esta primera revisión; el vómito cargado, la retirada de caca aérea y el balance nuevo del dash aún no se implementan. Ver docs/FREE_CAMERA_VALIDATION.md.
+
+### Probar el greybox de El Botin
+
+En el lobby local elige **El Botin - greybox**. La **Arena abierta** original sigue disponible. Nuevo mapa inicia con tres bots y rondas de 90 s, editables. F6 alterna gameplay, isometrica ortografica, superior y libre orbital (izquierdo orbita, derecho desplaza, rueda zoom). Volver a gameplay con F6 y clic para capturar mouse. F2 permite inspeccionar colliders con el panel existente. No hay todavia mercancias, robos ni entregas funcionales. Documentacion en [docs/loot](docs/loot/IMPLEMENTATION_PLAN.md).

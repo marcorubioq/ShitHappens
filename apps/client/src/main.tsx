@@ -25,7 +25,7 @@ async function start() {
     view = createScene(
       container,
       simulation.config,
-      simulation.options.arena === 'vertical',
+      simulation.options.arena ?? 'flat',
     );
   } catch (error) {
     simulation.dispose();
@@ -78,7 +78,7 @@ async function start() {
         const nextView = createScene(
           container!,
           frame.snapshot.participants[0]!.character.config,
-          frame.snapshot.options.arena === 'vertical',
+          frame.snapshot.options.arena ?? 'flat',
         );
         view.dispose();
         view = nextView;
@@ -134,7 +134,7 @@ async function start() {
       nextView = createScene(
         container!,
         next.config,
-        next.options.arena === 'vertical',
+        next.options.arena ?? 'flat',
       );
     } catch (error) {
       next.dispose();
@@ -212,6 +212,8 @@ async function start() {
       if (host()) {
         if (!peer.room.snapshot().connected)
           throw new Error('Espera a que se conecte el invitado.');
+        if (arena === 'loot')
+          throw new Error('El Botin esta disponible solo en local.');
         validateRoomSettings({ bots, botConfig, arena, match });
       }
       remoteMode = false;
@@ -225,6 +227,7 @@ async function start() {
             arena,
             match,
             humans: host() ? 2 : 1,
+            respawnSeconds: arena === 'loot' ? 3 : 2,
           },
           simulation.config,
         )
@@ -345,6 +348,7 @@ async function start() {
       wasLocked &&
       !locked &&
       !skipUnlock &&
+      !view.inspecting &&
       !menu &&
       windowFocused &&
       document.hasFocus()
@@ -389,6 +393,7 @@ async function start() {
         stepper.advance(elapsed, () => {
           const start = performance.now();
           previousSnapshot = currentSnapshot;
+          if (view.inspecting) input.clear();
           const command = input.read(
             view.yaw,
             view.aim(

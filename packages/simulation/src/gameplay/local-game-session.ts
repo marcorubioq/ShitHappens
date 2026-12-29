@@ -7,6 +7,11 @@ import {
   validateCharacter,
   validateInput,
   ARENA_SPAWNS,
+  FACTORY_SPAWNS,
+  FACTORY_EXTENT,
+  factoryHeight,
+  factoryWalkable,
+  factoryLedge,
   arenaHeight,
   arenaLedge,
   ARENA_EXTENT,
@@ -27,6 +32,8 @@ import { BotBrain } from '../bots/bot-brain';
 import { CombatSystem } from '../abilities/combat-system';
 import { CombatGeometry } from '../abilities/combat-geometry';
 import { ArenaPhysics } from '../arena/arena-physics';
+import { FactoryArenaPhysics } from '../arena/factory-arena-physics';
+import { factorySteer } from '../arena/factory-navigation';
 import { arenaSteer } from '../arena/arena-navigation';
 import { KoTracker } from '../arena/ko-tracker';
 import { participantGroups, stressSpawnPoints } from './stress-layout';
@@ -48,7 +55,9 @@ export class LocalGameSession {
   private disposed = false;
   private readonly participants: Participant[] = [];
   private readonly combat: CombatSystem;
-  private readonly arena: ArenaPhysics | null;
+  private readonly arena: ArenaPhysics | FactoryArenaPhysics | null;
+  private readonly surface: typeof arenaHeight;
+  private readonly walkable: typeof arenaWalkable;
   private readonly kos = new KoTracker();
   private constructor(
     private readonly world: RAPIER.World,
@@ -56,10 +65,17 @@ export class LocalGameSession {
     readonly options: Readonly<TrainingOptions>,
     combatConfig: Partial<CombatConfig>,
   ) {
+    this.surface = options.arena === 'loot' ? factoryHeight : arenaHeight;
+    this.walkable = options.arena === 'loot' ? factoryWalkable : arenaWalkable;
     this.match = options.match
       ? new RoundMatch(options.match, config.fixedDelta)
       : null;
-    this.arena = options.arena === 'vertical' ? new ArenaPhysics(world) : null;
+    this.arena =
+      options.arena === 'loot'
+        ? new FactoryArenaPhysics(world)
+        : options.arena === 'vertical'
+          ? new ArenaPhysics(world)
+          : null;
     this.combat = new CombatSystem(
       new CombatGeometry(world),
       combatConfig,
@@ -114,6 +130,7 @@ export class LocalGameSession {
   ): Promise<LocalGameSession> {
     const options = Object.freeze({
       ...DEFAULT_TRAINING,
+      ...(overrides.arena === 'loot' ? { bots: 3, respawnSeconds: 3 } : {}),
       ...overrides,
       botConfig: Object.freeze({
         ...(overrides.botConfig ?? DEFAULT_TRAINING.botConfig),
@@ -133,10 +150,13 @@ export class LocalGameSession {
       options.bots + (options.humans ?? 1) > 13
     )
       throw new RangeError('Invalid human slots');
+    if (options.arena === 'loot' && (options.humans ?? 1) !== 1)
+      throw new RangeError('El Botin greybox is local only');
     if (
       options.arena !== undefined &&
       options.arena !== 'flat' &&
-      options.arena !== 'vertical'
+      options.arena !== 'vertical' &&
+      options.arena !== 'loot'
     )
       throw new RangeError('Unknown arena');
     validateBots(options.botConfig);
@@ -152,12 +172,16 @@ export class LocalGameSession {
     const config = Object.freeze({
       ...DEFAULT_CHARACTER,
       ...characterConfig,
+      ...(options.arena === 'loot' ? { groundHalfExtent: FACTORY_EXTENT } : {}),
       ...(options.arena === 'vertical'
         ? { groundHalfExtent: ARENA_EXTENT }
         : {}),
     });
     validateCharacter(config);
-    const world = await createLabWorld(config, options.arena !== 'vertical');
+    const world = await createLabWorld(
+      config,
+      options.arena !== 'vertical' && options.arena !== 'loot',
+    );
     try {
       return new LocalGameSession(world, config, options, combatConfig);
     } catch (error) {
@@ -183,7 +207,7 @@ export class LocalGameSession {
             before,
             (x, z) => {
               if (!this.arena) return this.hasGround(x, z);
-              const y = arenaHeight(x, z);
+              const y = this.surface(x, z, own.character.body.position.y + 0.4);
               return (
                 y !== null &&
                 Math.abs(y - (own.character.body.position.y - 0.7)) < 1.1 &&
@@ -192,7 +216,11 @@ export class LocalGameSession {
             },
             this.config.groundHalfExtent,
             this.combat.control(actor.id).stunned,
-            this.arena ? arenaSteer : undefined,
+            this.options.arena === 'loot'
+              ? factorySteer
+              : this.arena
+                ? (from: Vector3, to: Vector3) => arenaSteer(from, to)
+                : undefined,
             this.combat.actorState(actor.id),
           )
         : actor.id === 'player-0'
@@ -212,7 +240,9 @@ export class LocalGameSession {
       actor.character.finishStep();
       if (this.arena && !actor.respawning) {
         const body = actor.character.snapshot().body;
-        const grip = arenaLedge(body.position, body.velocity);
+        const grip = (
+          this.options.arena === 'loot' ? factoryLedge : arenaLedge
+        )(body.position, body.velocity);
         if (grip) actor.character.grabLedge(grip.anchor, grip.inward);
       }
       if (
@@ -247,6 +277,8 @@ export class LocalGameSession {
     this.match?.step(this.snapshot().participants);
   }
   private spawnPoints(): Vector3[] {
+    if (this.options.arena === 'loot')
+      return FACTORY_SPAWNS.map((p) => ({ ...p }));
     if (this.options.bots + (this.options.humans ?? 1) > 4)
       return stressSpawnPoints(this.config, !!this.arena);
     if (this.arena) return ARENA_SPAWNS.map((p) => ({ ...p }));
@@ -300,12 +332,12 @@ export class LocalGameSession {
               2 * (this.config.radius + this.config.halfSegment) + 0.6,
             ) &&
           (this.arena
-            ? arenaHeight(candidate.position.x, candidate.position.z) !==
+            ? this.surface(candidate.position.x, candidate.position.z) !==
                 null &&
-              arenaWalkable(
+              this.walkable(
                 candidate.position.x,
                 candidate.position.z,
-                arenaHeight(candidate.position.x, candidate.position.z)!,
+                this.surface(candidate.position.x, candidate.position.z)!,
                 0.8,
               ) &&
               !this.arena.dangerous(candidate.position)

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { arenaBaseSafe } from '@sh/shared';
+import { factoryHeight, factoryWalkable, arenaBaseSafe } from '@sh/shared';
 import { headPoopContact } from '@sh/simulation';
 import type {
   CharacterConfig,
@@ -10,15 +10,18 @@ import type {
 import { createFollowCamera } from '../camera/follow-camera';
 import { createCharacterView } from './character-view';
 import { createCombatView } from './combat-view';
+import { createFactoryArenaView } from './factory-arena-view';
 import { createArenaView } from './arena-view';
 import { createArenaFartView } from './fart/arena-fart-view';
+import { createFactoryInspection } from '../camera/factory-inspection';
 import { RespawnFraming } from '../camera/respawn-framing';
 
 export function createScene(
   container: HTMLElement,
   config: Readonly<CharacterConfig>,
-  vertical = false,
+  map: 'flat' | 'vertical' | 'loot' = 'flat',
 ) {
+  const vertical = map !== 'flat';
   let controlsEnabled = false;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -31,7 +34,11 @@ export function createScene(
   );
   container.append(renderer.domElement);
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog('#111713', 25, 65);
+  scene.fog = new THREE.Fog(
+    '#111713',
+    map === 'loot' ? 65 : 25,
+    map === 'loot' ? 160 : 65,
+  );
   const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 100);
   const follow = createFollowCamera(
     renderer.domElement,
@@ -40,6 +47,14 @@ export function createScene(
     { distance: 6.5, pitch: 0.42, yaw: Math.PI },
     true,
     true,
+  );
+  const inspection = createFactoryInspection(
+    renderer.domElement,
+    config.groundHalfExtent * 1.05,
+    map === 'loot',
+    () => {
+      controlsEnabled = false;
+    },
   );
   scene.add(new THREE.HemisphereLight('#ecffe0', '#32352a', 2.5));
   const sun = new THREE.DirectionalLight('#fff4d9', 4);
@@ -78,8 +93,14 @@ export function createScene(
     new THREE.LineBasicMaterial({ color: '#d9f76a' }),
   );
   border.position.copy(ground.position);
-  scene.add(border);
-  const arena = vertical ? createArenaView(scene) : null;
+  if (map !== 'loot') scene.add(border);
+  const arena =
+    map === 'loot'
+      ? createFactoryArenaView(scene)
+      : vertical
+        ? createArenaView(scene)
+        : null;
+  renderer.domElement.dataset.map = map;
   ground.updateMatrixWorld(true);
   const cameraObstacles = arena ? arena.obstacles : undefined;
   const characters = new Map<string, ReturnType<typeof createCharacterView>>();
@@ -90,6 +111,15 @@ export function createScene(
     config.groundHalfExtent,
     arena?.obstacles ?? [],
     vertical,
+    map === 'loot'
+      ? {
+          floorSupport: (x: number, z: number) => {
+            const y = factoryHeight(x, z, 0);
+            return y !== null && Math.abs(y) < 0.05;
+          },
+          height: factoryHeight,
+        }
+      : undefined,
   );
   const aimRay = new THREE.Raycaster();
   const movement = { x: 0, z: 0 };
@@ -123,16 +153,20 @@ export function createScene(
     renderer.setSize(container.clientWidth, container.clientHeight);
     camera.aspect = container.clientWidth / Math.max(1, container.clientHeight);
     camera.updateProjectionMatrix();
+    inspection.resize(camera.aspect);
   }
   window.addEventListener('resize', resize);
   resize();
   return {
+    get inspecting() {
+      return inspection.active;
+    },
     captureMouse() {
       controlsEnabled = true;
       follow.capture();
     },
     setControlsEnabled(value: boolean) {
-      controlsEnabled = value;
+      controlsEnabled = value && !inspection.active;
     },
     setSelectedSkill(skill: Exclude<Ability, 'dash'> | null) {
       headSkillArmed = skill === 'trap';
@@ -190,18 +224,23 @@ export function createScene(
       const human = snapshot.participants[0]!;
       const frame = framing.update(human, dt, config.groundHalfExtent);
       renderer.domElement.dataset.respawnOverview = String(frame.overview);
-      follow.update(frame.position, dt, cameraObstacles, {
-        moveX: effectsDelta > 0 ? movement.x : 0,
-        moveZ: effectsDelta > 0 ? movement.z : 0,
-        facing: human.character.facing,
-        relocating: frame.relocating,
-        overview: frame.overview,
-        lookHeight: 0.75,
-        grounded: human.character.grounded,
-        ...(human.character.grip
-          ? { hanging: human.character.grip.anchor }
-          : {}),
-      });
+      follow.update(
+        frame.position,
+        dt,
+        inspection.active ? [] : cameraObstacles,
+        {
+          moveX: effectsDelta > 0 ? movement.x : 0,
+          moveZ: effectsDelta > 0 ? movement.z : 0,
+          facing: human.character.facing,
+          relocating: frame.relocating,
+          overview: frame.overview,
+          lookHeight: 0.75,
+          grounded: human.character.grounded,
+          ...(human.character.grip
+            ? { hanging: human.character.grip.anchor }
+            : {}),
+        },
+      );
       headMarker.visible = false;
       const combatState = snapshot.combat.actors[human.id];
       if (
@@ -253,7 +292,7 @@ export function createScene(
         snapshot.participants,
         effectsDelta,
         snapshot.tick,
-        camera,
+        inspection.camera(camera),
       );
       renderer.domElement.dataset.fartParticles = String(fart.count);
       for (const participant of snapshot.participants) {
@@ -286,17 +325,24 @@ export function createScene(
           {
             edge:
               participant.character.grounded &&
-              (vertical
-                ? !arenaBaseSafe(
+              (map === 'loot'
+                ? !factoryWalkable(
                     participant.character.body.position.x,
                     participant.character.body.position.z,
+                    participant.character.body.position.y - 0.7,
                     0.8,
                   )
-                : Math.max(
-                    Math.abs(participant.character.body.position.x),
-                    Math.abs(participant.character.body.position.z),
-                  ) >
-                  config.groundHalfExtent - 0.8),
+                : vertical
+                  ? !arenaBaseSafe(
+                      participant.character.body.position.x,
+                      participant.character.body.position.z,
+                      0.8,
+                    )
+                  : Math.max(
+                      Math.abs(participant.character.body.position.x),
+                      Math.abs(participant.character.body.position.z),
+                    ) >
+                    config.groundHalfExtent - 0.8),
             kos: participant.kos ?? 0,
             selfDash: snapshot.combat.events.some(
               (e) => e.kind === 'dash' && e.actorId === participant.id,
@@ -333,11 +379,12 @@ export function createScene(
           new THREE.BufferAttribute(lines.colors, 4),
         );
       }
-      renderer.render(scene, camera);
+      renderer.render(scene, inspection.camera(camera));
     },
     dispose() {
       window.removeEventListener('resize', resize);
       follow.dispose();
+      inspection.dispose();
       for (const character of characters.values()) character.dispose();
       scene.remove(headMarker);
       headMarker.geometry.dispose();

@@ -59,3 +59,7 @@ Estado vigente: lobby de partida local con doce bots por defecto, rondas/tiempo 
 Inicio H5 autorizado: primera sala P2P de dos humanos, anfitrión autoritativo, WebRTC y señalización por código. Ejecutar npm run signal en una terminal y npm run dev en otra; ambos servicios están activos localmente en esta sesión. Probar con dos pestañas de http://127.0.0.1:5173/. Hasta dos bots en sala, doce por defecto en local. Ver docs/P2P_VALIDATION.md. Internet/relay TURN y cuatro humanos pendientes; sin despliegue público ni ZIP actualizado.
 
 Revisión vigente de cámara: clic en escenario captura cursor; mover mouse gira sin botones, rueda 5–8 m suave, Escape abre menú, H permite acceder a auxiliares. Mira central durante captura. Asignación de ataques y reglas del dash conservadas en esta primera prueba; red/crossplay y El Botín en standby. Ver docs/FREE_CAMERA_VALIDATION.md.
+
+## Trabajo actual - El Botin L1
+
+Segunda arena local seleccionable, original conservado. Greybox segun imagen isometrica aprobada, antes de mercancias/robos/doradas. Ver [AUDIT](docs/loot/AUDIT.md), [plan](docs/loot/IMPLEMENTATION_PLAN.md), [layout](docs/loot/ARENA_LAYOUT.md) y [pruebas](docs/loot/TEST_PLAN.md). Requiere revision humana de geometria, colisiones y circulacion antes de L2. Multiplayer en pausa.

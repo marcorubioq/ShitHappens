@@ -315,3 +315,7 @@ Si el navegador rechaza Pointer Lock, el fallback permite cámara/disparos dentr
 - Vomito: E selecciona, mantener clic carga en 1.2 s, soltar dispara tras 0.25 s. Alcance 3 a 6 m e impulso 200 a 500 N s; movilidad 35%, cooldown 4 s desde liberacion. Barra visible bajo el estado de habilidades. Bots conservan disparo rapido. VFX recibe alcance confirmado.
 - Mierda: derribo con impulso horizontal 160 N s en direccion del movimiento o hacia delante estando quieto; elimina impulso vertical de 40 N s.
 - Validacion: 126 tests, lint, typecheck, build y prueba dirigida Chromium de carga/liberacion correctos. Sin nueva partida humana ni pruebas de red. Bundle grande preexistente.
+
+## Greybox El Botin L1
+
+Lobby local ofrece Arena abierta original, Plataforma de entrenamiento y El Botin - greybox. Nuevo mapa: 42 x 33.6 m, H=1.4 m; centro octogonal +0.7 m, estaciones N/S +1.4 m, cuatro repisas -2.1 m y retorno por rampas suaves. Cinco marcas de spawn, cinta/puente/brazo/descarga como reservas estaticas, sin mercancias ni entregas funcionales. Default 1 humano + 3 bots, 3 rondas de 90 s, respawn 3 s; exploracion usa aun scoring KO existente. Parametros de combate y locomocion intactos. Original conserva geometria y peligros. F6: gameplay/isometrica/superior/libre; inspector no dispara habilidades. [Configuracion y medidas](loot/BALANCE_CONFIG.md). Revision humana pendiente antes de L2.

@@ -10,10 +10,14 @@ export function createCombatView(
   extent: number,
   obstacles: THREE.Object3D[] = [],
   vertical = false,
+  surface?: {
+    floorSupport(x: number, z: number): boolean;
+    height(x: number, z: number, below: number): number | null;
+  },
 ) {
   const headPoop = createHeadPoopView(scene);
-  const liquid = createLiquidView(scene, extent, obstacles, vertical);
-  const vomit = createVomitView(scene, extent, obstacles, vertical);
+  const liquid = createLiquidView(scene, extent, obstacles, vertical, surface);
+  const vomit = createVomitView(scene, extent, obstacles, vertical, surface);
   const trapGeometry = new THREE.ConeGeometry(0.32, 0.3, 9);
   const brown = new THREE.MeshStandardMaterial({
     color: '#814a27',

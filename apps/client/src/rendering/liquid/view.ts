@@ -10,12 +10,13 @@ export function createLiquidView(
   extent: number,
   obstacles: THREE.Object3D[] = [],
   vertical = false,
+  surface?: { floorSupport(x: number, z: number): boolean },
 ) {
   const model = new LiquidModel();
   const collision = new LiquidCollision(
     extent,
     obstacles,
-    vertical ? arenaBaseSafe : undefined,
+    surface?.floorSupport ?? (vertical ? arenaBaseSafe : undefined),
   );
   const bead = new THREE.SphereGeometry(1, 8, 6);
   const neck = new THREE.CylinderGeometry(1, 1, 1, 7, 1, true);
@@ -118,7 +119,7 @@ export function createLiquidView(
           generation: actor.generation,
           origin: {
             x: position.x + direction.x * 0.32,
-            y: Math.max(0.12, position.y - 0.22),
+            y: surface ? position.y - 0.22 : Math.max(0.12, position.y - 0.22),
             z: position.z + direction.z * 0.32,
           },
           direction,

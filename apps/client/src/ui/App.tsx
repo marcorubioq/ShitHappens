@@ -28,6 +28,7 @@ export function App({ controller }: { controller: LabController }) {
   const [scoreboard, setScoreboard] = useState(false);
   const [mouseCaptured, setMouseCaptured] = useState(false);
   const [mouseFallback, setMouseFallback] = useState(false);
+  const [inspection, setInspection] = useState('gameplay');
   useEffect(() => {
     function key(event: KeyboardEvent) {
       if (
@@ -73,6 +74,10 @@ export function App({ controller }: { controller: LabController }) {
   useEffect(() => {
     const timer = window.setInterval(() => {
       setSession(controller.training());
+      setInspection(
+        document.querySelector<HTMLCanvasElement>('#scene canvas')?.dataset
+          .inspection ?? 'gameplay',
+      );
       setMouseCaptured(!!document.pointerLockElement);
       setMouseFallback(
         document.querySelector<HTMLCanvasElement>('#scene canvas')?.dataset
@@ -146,11 +151,13 @@ export function App({ controller }: { controller: LabController }) {
       {!menu && (
         <>
           <div className="mouse-camera-hint">
-            {mouseFallback
-              ? 'Mouse libre dentro de la ventana · Rueda: zoom · Esc: menú'
-              : mouseCaptured
-                ? 'Mouse: mirar · Rueda: zoom · Esc: menú'
-                : 'Clic en el escenario para controlar la cámara'}
+            {session.options.arena === 'loot' && inspection !== 'gameplay'
+              ? `Inspeccion: ${inspection} - F6 siguiente vista`
+              : mouseFallback
+                ? 'Mouse libre dentro de la ventana · Rueda: zoom · Esc: menú'
+                : mouseCaptured
+                  ? 'Mouse: mirar · Rueda: zoom · Esc: menú'
+                  : 'Clic en el escenario para controlar la cámara'}
           </div>
           {(mouseCaptured || mouseFallback) && (
             <div className="camera-reticle" aria-hidden="true" />
@@ -169,9 +176,11 @@ export function App({ controller }: { controller: LabController }) {
           )}
           <main className="lab-intro">
             <div className="eyebrow">
-              {session.options.arena === 'vertical'
-                ? 'H4 / ARENA ABIERTA'
-                : 'H3 / COMBATE LOCAL'}
+              {session.options.arena === 'loot'
+                ? 'EL BOTIN / GREYBOX LOCAL - F6 VISTAS'
+                : session.options.arena === 'vertical'
+                  ? 'H4 / ARENA ABIERTA'
+                  : 'H3 / COMBATE LOCAL'}
             </div>
             <h1>
               Un poco de peso.
@@ -332,7 +341,11 @@ export function App({ controller }: { controller: LabController }) {
           )}
           <footer>
             <span>
-              {session.arena ? 'H4 — ARENA ABIERTA' : 'H3 — COMBATE LOCAL'}
+              {session.options.arena === 'loot'
+                ? 'EL BOTIN - GREYBOX'
+                : session.arena
+                  ? 'H4 — ARENA ABIERTA'
+                  : 'H3 — COMBATE LOCAL'}
             </span>
             <span>
               Q / E / R SELECCIONAR · IZQ USAR · SHIFT PEO · MOUSE CÁMARA

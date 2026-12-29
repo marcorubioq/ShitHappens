@@ -9,8 +9,14 @@ export function TrainingMenu({ controller }: { controller: LabController }) {
   const [match, setMatch] = useState(() => ({
     ...(controller.training().options.match ?? DEFAULT_MATCH),
   }));
-  const [bots, setBots] = useState(12);
-  const [arena, setArena] = useState<'flat' | 'vertical'>('vertical');
+  const [bots, setBots] = useState(
+    controller.training().options.arena === 'loot'
+      ? controller.training().options.bots
+      : 12,
+  );
+  const [arena, setArena] = useState<'flat' | 'vertical' | 'loot'>(
+    controller.training().options.arena ?? 'vertical',
+  );
   const [config, setConfig] = useState<BotConfig>({
     ...controller.training().options.botConfig,
   });
@@ -22,11 +28,13 @@ export function TrainingMenu({ controller }: { controller: LabController }) {
   }, [controller]);
   useEffect(() => {
     if (network.role === 'host' && bots > 2) setBots(2);
-  }, [network.role, bots]);
+    if (network.role && arena === 'loot') setArena('vertical');
+  }, [network.role, bots, arena]);
   useEffect(() => {
     if (network.role === 'host' && bots <= 2) {
       try {
-        controller.configureRoom({ bots, arena, botConfig: config, match });
+        if (arena !== 'loot')
+          controller.configureRoom({ bots, arena, botConfig: config, match });
       } catch {
         /* Invalid form values remain editable until start. */
       }
@@ -97,6 +105,9 @@ export function TrainingMenu({ controller }: { controller: LabController }) {
                 [
                   ['vertical', 'Arena abierta'],
                   ['flat', 'Plataforma de entrenamiento'],
+                  ...(!network.role
+                    ? [['loot', 'El Botin - greybox'] as const]
+                    : []),
                 ] as const
               ).map(([value, label]) => (
                 <button
@@ -105,7 +116,13 @@ export function TrainingMenu({ controller }: { controller: LabController }) {
                   aria-checked={arena === value}
                   disabled={busy}
                   className={arena === value ? 'selected' : 'secondary'}
-                  onClick={() => setArena(value)}
+                  onClick={() => {
+                    setArena(value);
+                    if (value === 'loot') {
+                      setBots(3);
+                      setMatch({ ...match, roundSeconds: 90 });
+                    }
+                  }}
                 >
                   {label}
                 </button>
@@ -159,6 +176,13 @@ export function TrainingMenu({ controller }: { controller: LabController }) {
                 />
               </label>
             </div>
+            {arena === 'loot' && (
+              <p className="menu-hint" role="note">
+                Greybox local de La Fabrica: valida rutas, rampas y caidas. Sin
+                mercancias ni entregas todavia. F6 cambia entre gameplay,
+                isometrica, superior y libre.
+              </p>
+            )}
             <p className="menu-hint">
               Gana quien sume más KOs. Desempate por menos caídas; igualdad
               completa comparte puesto.

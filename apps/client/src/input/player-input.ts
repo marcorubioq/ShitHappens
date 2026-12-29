@@ -89,6 +89,11 @@ export function createPlayerInput(
   function pointerDown(event: PointerEvent) {
     if (!(event.target instanceof HTMLCanvasElement)) return;
     if (
+      event.target.dataset.inspection &&
+      event.target.dataset.inspection !== 'gameplay'
+    )
+      return;
+    if (
       event.defaultPrevented ||
       (document.pointerLockElement !== event.target &&
         event.target.dataset.cameraFallback !== 'true')

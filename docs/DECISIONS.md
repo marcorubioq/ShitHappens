@@ -211,3 +211,9 @@ Reporte del usuario: cámara y disparos inaccesibles. Se solicita captura al ini
 ## Confinamiento permitido por navegador
 
 Se implementa el confinamiento solicitado con Pointer Lock; no existe en esta aplicación web una API para impedir que un cursor visible salga de un rectángulo del escritorio. Se conserva Escape como liberación obligatoria del navegador y se solicita clic al volver de Alt+Tab. El fallback de compatibilidad sigue disponible, con límite explícito de no poder confinar si el navegador rechaza Pointer Lock.
+
+## El Botin: fase L1 local y fuente espacial
+
+Usuario autoriza conservar el original y una segunda arena segun su referencia isometrica aprobada. Se nombran fases L0-L13 para evitar confundir H5 online preexistente. Solo L0/L1 autorizados ahora. Geometria con prismas convexos parametrizados por pieza y unidad H=1.4 m, no una copia de los globals del original. Se mantienen todos los sistemas de fisica/combate y el grafo se adapta mediante datos. Los peligros futuros son estaticos; las estaciones son placeholders visuales no solidos y no puntuan.
+
+Se anaden repisas inferiores recuperables exigidas por GDD, bajo los vacios de referencia. Primer recorrido fisico detecto pendiente de retorno demasiado agresiva; longitud aumentada a 7.42 m (aprox.17.7 grados) sin cambiar fuerzas del personaje. Greybox conserva scoring KO de prueba hasta fase de entregas. Sin red, ZIP ni playtest grabado nuevo.

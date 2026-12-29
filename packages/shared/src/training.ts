@@ -37,7 +37,7 @@ export function validateBots(config: BotConfig): void {
 export interface TrainingOptions {
   humans?: 1 | 2;
   match?: MatchConfig;
-  arena?: 'flat' | 'vertical';
+  arena?: 'flat' | 'vertical' | 'loot';
   bots: number;
   botConfig: BotConfig;
   killPlane: number;
