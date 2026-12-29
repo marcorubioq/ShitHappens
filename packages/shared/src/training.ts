@@ -4,7 +4,15 @@ import type { CombatSnapshot } from './combat';
 import type { MatchConfig, MatchSnapshot } from './match';
 
 export type BotState =
-  'Chase' | 'Orbit' | 'AvoidEdge' | 'Recover' | 'Idle' | 'Respawning';
+  | 'Chase'
+  | 'Orbit'
+  | 'AvoidEdge'
+  | 'Recover'
+  | 'Idle'
+  | 'Respawning'
+  | 'SeekLoot'
+  | 'CarryLoot'
+  | 'ChaseCarrier';
 export interface BotConfig {
   decisionHz: number;
   reactionSeconds: number;
@@ -59,6 +67,7 @@ export const PARTICIPANT_COLORS = [
   '#d6a0fa',
 ] as const;
 export interface BotDebug {
+  routeChanges?: number;
   state: BotState;
   target: string | null;
   decisions: number;

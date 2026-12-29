@@ -1,3 +1,4 @@
+import { lootGoal, LOOT_BOT_TUNING } from './loot-goal';
 import {
   DEFAULT_COMBAT,
   HEAD_POOP_MIN_FALL_SPEED,
@@ -14,6 +15,7 @@ import type {
   Vector3,
   CombatConfig,
   CombatStateSnapshot,
+  LootSnapshot,
 } from '@sh/shared';
 
 interface Command {
@@ -58,6 +60,7 @@ export class BotBrain {
     stunned = false,
     navigate?: (from: Vector3, to: Vector3) => Vector3 | null,
     combatState?: CombatStateSnapshot,
+    loot?: LootSnapshot,
   ): PlayerInput {
     if (own.grip) {
       return {
@@ -86,6 +89,7 @@ export class BotBrain {
         extent,
         navigate,
         combatState,
+        loot,
       );
       this.queue.push({
         ...decision,
@@ -122,6 +126,7 @@ export class BotBrain {
     extent: number,
     navigate?: (from: Vector3, to: Vector3) => Vector3 | null,
     combatState?: CombatStateSnapshot,
+    loot?: LootSnapshot,
   ): Omit<Command, 'due'> {
     const p = own.body.position;
     const v = own.body.velocity;
@@ -142,18 +147,26 @@ export class BotBrain {
             b.character.body.position.z - p.z,
           ) || a.id.localeCompare(b.id),
     );
-    const target = alive[0];
-    if (!target) return { x: 0, z: 0, state: 'Idle', target: null };
-    const tp = target.character.grip
+    const goal = lootGoal(this.id, own, others, loot);
+    const target =
+      goal?.kind === 'ChaseCarrier'
+        ? (alive.find((p) => p.id === goal.targetId) ?? alive[0])
+        : alive[0];
+    if (!target && !goal) return { x: 0, z: 0, state: 'Idle', target: null };
+    const tp = target?.character.grip
       ? {
           ...target.character.grip.anchor,
           y: target.character.grip.anchor.y + 0.08,
         }
-      : target.character.body.position;
+      : (target?.character.body.position ?? own.body.position);
     const dx = tp.x - p.x,
       dz = tp.z - p.z;
     const distance = Math.hypot(dx, dz) || 1;
-    const waypoint = navigate?.(p, target.character.body.position);
+    const destination = goal?.position ?? target!.character.body.position;
+    const moveDx = destination.x - p.x,
+      moveDz = destination.z - p.z,
+      moveDistance = Math.hypot(moveDx, moveDz) || 1;
+    const waypoint = navigate?.(p, destination);
     const routeDistance = waypoint
       ? Math.hypot(waypoint.x - p.x, waypoint.z - p.z)
       : Infinity;
@@ -164,14 +177,14 @@ export class BotBrain {
       !!waypoint &&
       waypoint.y > p.y - 0.7 + 0.8 &&
       routeDistance < 1.5;
-    let x = dx / distance,
-      z = dz / distance;
-    let state: BotState = 'Chase';
+    let x = moveDx / moveDistance,
+      z = moveDz / moveDistance;
+    let state: BotState = goal?.kind ?? 'Chase';
     if (waypoint) {
       const length = routeDistance || 1;
       x = (waypoint.x - p.x) / length;
       z = (waypoint.z - p.z) / length;
-    } else if (distance <= 1.25 + (1 - this.config.aggression) * 0.8) {
+    } else if (!goal && distance <= 1.25 + (1 - this.config.aggression) * 0.8) {
       x = (-dz / distance) * this.orbitSide * 0.7;
       z = (dx / distance) * this.orbitSide * 0.7;
       state = 'Orbit';
@@ -186,6 +199,10 @@ export class BotBrain {
           z += (oz / d) * (1.3 - d) * 1.5;
         }
       }
+    if (goal && !waypoint && Math.hypot(moveDx, moveDz) < 0.55) {
+      x = 0;
+      z = 0;
+    }
     const magnitude = Math.max(1, Math.hypot(x, z));
     x /= magnitude;
     z /= magnitude;
@@ -234,13 +251,14 @@ export class BotBrain {
     }
     const phase = this.decisions + Number(this.id.split('-').at(-1)) * 3;
     const sameLevel = Math.abs(tp.y - p.y) < 1;
-    const headTarget = !['downed', 'recovering', 'fallen'].includes(
-      target.character.state,
-    );
+    const headTarget =
+      !!target &&
+      !['downed', 'recovering', 'fallen'].includes(target.character.state);
     const canHeadAttack =
       !combatState?.airPoopUsed && (combatState?.cooldowns.trap ?? 0) === 0;
     const approachingHead =
       !waypoint &&
+      !goal &&
       state !== 'AvoidEdge' &&
       sameLevel &&
       headTarget &&
@@ -254,6 +272,7 @@ export class BotBrain {
     }
     if (
       !waypoint &&
+      !goal &&
       state !== 'AvoidEdge' &&
       sameLevel &&
       headTarget &&
@@ -269,16 +288,30 @@ export class BotBrain {
       [0.5, 1, 1.5, 2, 2.5, 3].every((t) =>
         hasGround(p.x + dash.x * t, p.z + dash.z * t),
       );
+    const fight =
+      !!target &&
+      (!goal ||
+        goal.kind === 'ChaseCarrier' ||
+        distance < LOOT_BOT_TUNING.defensiveRange);
     const abilities: AbilityInput = {
-      peeHeld: sameLevel && distance < this.combat.peeRange && phase % 32 < 17,
+      peeHeld:
+        fight &&
+        sameLevel &&
+        distance < this.combat.peeRange &&
+        phase % 32 < 17,
       vomitPressed:
-        sameLevel && distance < this.combat.vomitRange && phase % 9 === 0,
-      trapPressed: own.grounded && distance < 4 && phase % 19 === 0,
+        fight &&
+        sameLevel &&
+        distance < this.combat.vomitRange &&
+        phase % 9 === 0,
+      trapPressed: fight && own.grounded && distance < 4 && phase % 19 === 0,
       headPoopArmed:
+        !goal &&
         canHeadAttack &&
         !own.grounded &&
         own.body.velocity.y < -HEAD_POOP_MIN_FALL_SPEED,
       dashPressed:
+        fight &&
         sameLevel &&
         distance > 2.8 &&
         distance < this.combat.peeRange &&
@@ -289,7 +322,15 @@ export class BotBrain {
       Math.hypot(dx, dz) < 0.001
         ? { x: Math.sin(own.facing), z: Math.cos(own.facing) }
         : { x: dx / distance, z: dz / distance };
-    return { x, z, state, target: target.id, aim, abilities, jump };
+    return {
+      x,
+      z,
+      state,
+      target: goal?.targetId ?? target?.id ?? null,
+      aim,
+      abilities,
+      jump,
+    };
   }
   debug(): BotDebug {
     return {

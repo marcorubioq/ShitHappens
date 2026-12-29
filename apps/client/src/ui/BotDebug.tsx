@@ -38,6 +38,7 @@ export function BotDebug({
             <th>Bot</th>
             <th>Estado</th>
             <th>Objetivo</th>
+            <th>Rerutas</th>
           </tr>
         </thead>
         <tbody>
@@ -50,8 +51,12 @@ export function BotDebug({
                 <td>
                   {session.participants.find(
                     (other) => other.id === p.bot?.target,
-                  )?.name ?? '—'}
+                  )?.name ??
+                    (session.loot?.items.some((i) => i.id === p.bot?.target)
+                      ? 'Caca normal'
+                      : '—')}
                 </td>
+                <td>{p.bot?.routeChanges ?? 0}</td>
               </tr>
             ))}
         </tbody>

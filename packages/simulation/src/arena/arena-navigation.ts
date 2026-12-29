@@ -8,7 +8,10 @@ import type { Vector3 } from '@sh/shared';
 
 const distance = (a: Vector3, b: Vector3) =>
   Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-interface NavigationMap {
+export interface NavigationMap {
+  canTraverse?(from: Vector3, to: Vector3): boolean;
+  edgeCost?(a: number, b: number): number;
+  forceRoute?: boolean;
   nodes: readonly Vector3[];
   links: readonly (readonly [number, number])[];
   height(x: number, z: number): number | null;
@@ -20,18 +23,20 @@ const original: NavigationMap = {
   height: arenaHeight,
   hazard: arenaHazardAt,
 };
-function nearest(p: Vector3, nodes: readonly Vector3[]) {
-  let best = 0,
-    cost = Infinity;
-  nodes.forEach((n, i) => {
-    const d =
-      Math.hypot(n.x - p.x, n.z - p.z) + Math.abs(n.y - (p.y - 0.7)) * 12;
-    if (d < cost) {
-      cost = d;
-      best = i;
-    }
-  });
-  return best;
+function nearest(p: Vector3, nodes: readonly Vector3[], map: NavigationMap) {
+  const candidates = nodes
+    .map((n, index) => ({
+      index,
+      cost: Math.hypot(n.x - p.x, n.z - p.z) + Math.abs(n.y - (p.y - 0.7)) * 12,
+    }))
+    .sort((a, b) => a.cost - b.cost);
+  return (
+    candidates.find(
+      (c) =>
+        !map.canTraverse ||
+        map.canTraverse(p, { ...nodes[c.index]!, y: nodes[c.index]!.y + 0.7 }),
+    )?.index ?? candidates[0]!.index
+  );
 }
 /** Small authored graph. Keep upper/lower floors separate even when XZ overlaps. */
 export function arenaRoute(
@@ -40,8 +45,8 @@ export function arenaRoute(
   map: NavigationMap = original,
 ): Vector3[] {
   const { nodes, links } = map;
-  const start = nearest(from, nodes),
-    end = nearest(to, nodes);
+  const start = nearest(from, nodes, map),
+    end = nearest(to, nodes, map);
   const costs = nodes.map(() => Infinity),
     previous = nodes.map(() => -1),
     open = new Set(nodes.map((_, i) => i));
@@ -53,13 +58,17 @@ export function arenaRoute(
     for (const [a, b] of links) {
       const next = a === current ? b : b === current ? a : -1;
       if (next < 0 || !open.has(next)) continue;
-      const cost = costs[current]! + distance(nodes[current]!, nodes[next]!);
+      const cost =
+        costs[current]! +
+        distance(nodes[current]!, nodes[next]!) +
+        (map.edgeCost?.(current, next) ?? 0);
       if (cost < costs[next]!) {
         costs[next] = cost;
         previous[next] = current;
       }
     }
   }
+  if (!Number.isFinite(costs[end])) return [];
   const result: Vector3[] = [];
   let cursor = end;
   while (cursor !== -1) {
@@ -74,7 +83,11 @@ export function arenaSteer(
   to: Vector3,
   map: NavigationMap = original,
 ): Vector3 | null {
-  let direct = Math.abs(from.y - to.y) < 0.8;
+  let direct =
+    !map.forceRoute &&
+    (map.canTraverse
+      ? map.canTraverse(from, to)
+      : Math.abs(from.y - to.y) < 0.8);
   const samples = Math.max(
     1,
     Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.35),

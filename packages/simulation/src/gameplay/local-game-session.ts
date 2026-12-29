@@ -33,7 +33,7 @@ import { CombatSystem } from '../abilities/combat-system';
 import { CombatGeometry } from '../abilities/combat-geometry';
 import { ArenaPhysics } from '../arena/arena-physics';
 import { FactoryArenaPhysics } from '../arena/factory-arena-physics';
-import { factorySteer } from '../arena/factory-navigation';
+import { FactoryNavigator } from '../arena/factory-navigation';
 import { arenaSteer } from '../arena/arena-navigation';
 import { KoTracker } from '../arena/ko-tracker';
 import { participantGroups, stressSpawnPoints } from './stress-layout';
@@ -64,6 +64,7 @@ export class LocalGameSession {
   private readonly surface: typeof arenaHeight;
   private readonly walkable: typeof arenaWalkable;
   private readonly kos = new KoTracker();
+  private readonly navigators = new Map<string, FactoryNavigator>();
   private constructor(
     private readonly world: RAPIER.World,
     readonly config: Readonly<CharacterConfig>,
@@ -102,6 +103,8 @@ export class LocalGameSession {
     const humans = options.humans ?? 1;
     for (let i = 0; i < options.bots + humans; i++) {
       const id = `player-${i}`;
+      if (options.arena === 'loot' && i >= humans)
+        this.navigators.set(id, new FactoryNavigator());
       const spawn = pads[i]!;
       const groups = participantGroups(i, options.bots + humans);
       const character = CharacterSimulation.attach(world, config, {
@@ -234,6 +237,7 @@ export class LocalGameSession {
     this.goTicks = Math.max(0, this.goTicks - 1);
     if (humanInput) validateInput(humanInput);
     const before = this.snapshot().participants;
+    const loot = this.loot?.snapshot(this.lootActors());
     const commands = new Map<string, PlayerInput | undefined>();
     for (const actor of this.participants) {
       const own = before.find((p) => p.id === actor.id)!;
@@ -254,11 +258,15 @@ export class LocalGameSession {
             this.config.groundHalfExtent,
             this.combat.control(actor.id).stunned,
             this.options.arena === 'loot'
-              ? factorySteer
+              ? (from: Vector3, to: Vector3) =>
+                  this.navigators
+                    .get(actor.id)!
+                    .steer(from, to, this.tick, this.config.fixedDelta)
               : this.arena
                 ? (from: Vector3, to: Vector3) => arenaSteer(from, to)
                 : undefined,
             this.combat.actorState(actor.id),
+            loot,
           )
         : actor.id === 'player-0'
           ? humanInput
@@ -313,6 +321,7 @@ export class LocalGameSession {
           if (spawn) {
             actor.character.reset(spawn);
             actor.brain?.reset();
+            this.navigators.get(actor.id)?.reset();
             actor.generation++;
             actor.respawning = false;
             this.combat.clearActor(actor.id);
@@ -422,7 +431,12 @@ export class LocalGameSession {
         bot: p.brain
           ? p.respawning
             ? { ...p.brain.debug(), state: 'Respawning', target: null }
-            : p.brain.debug()
+            : {
+                ...p.brain.debug(),
+                ...(this.navigators.has(p.id)
+                  ? { routeChanges: this.navigators.get(p.id)!.changes }
+                  : {}),
+              }
           : null,
         generation: p.generation,
         respawning: p.respawning,
@@ -489,6 +503,7 @@ export class LocalGameSession {
     for (const actor of this.participants) {
       actor.character.reset(actor.spawn);
       actor.brain?.reset();
+      this.navigators.get(actor.id)?.reset();
       actor.generation++;
       actor.respawning = false;
       actor.remaining = 0;
