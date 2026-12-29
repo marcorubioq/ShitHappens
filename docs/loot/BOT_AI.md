@@ -9,3 +9,11 @@ Los perfiles recolector/agresivo/oportunista/interceptor, robo e intercepcion qu
 ## L2 - compatibilidad basica
 
 Sin cambiar objetivos de combate, LocalGameSession puede anadir interactPressed al PlayerInput de un bot que ya esta dentro del alcance valido de una caca libre. Esto usa las mismas validaciones que F humano, incluyendo stun y proteccion del antiguo portador. No hay conocimiento de eventos futuros, teletransporte ni privilegio de robo. No afirmar todavia que los bots busquen o entreguen mercancias: esa estrategia sigue pendiente.
+
+## Ajuste autorizado tras el playtest
+
+SeekLoot busca normal libre/caida; ChaseCarrier prioriza portador; CarryLoot busca espacio seguro y evade amenaza cercana. No usa inodoros ni roba. Sigue BotBrain con cola de reaccion e inputs normales. Combate defensivo cercano al ir por mercancia, en lugar de frenar con un chorro lejano. Objetivo/contador de rerutas visibles en F2.
+
+FactoryNavigator por bot mide progreso, evita temporalmente conexion obstruida y recalcula. LOOT_BOT_TUNING centraliza: defensiveRange2.4m, evasionRange3.5m, safeCarryRadius2.5m, stuckSeconds0.9s, minimumProgress0.3m, avoidSeconds3s. Datos compartidos de mapa validan margen/suelo/coberturas y nodo alcanzable; no teletransporta. Reset/respawn limpian memoria.
+
+Prueba corta con3bots recoge a5.783s, no comparable directamente con humano asistido del playtest previo ni prueba de balance. El desarrollo completo de perfiles/entregas/robo continua pendiente.

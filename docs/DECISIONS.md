@@ -231,3 +231,9 @@ Orden de actor lexicografico decide F simultaneo en esta fase. Si un golpe deja 
 ## Cuenta inicial pedida en el playtest de 3 minutos
 
 Se aplica countdown de3s al mapa en revision, El Botin, sin cambiar RoundMatch ni protocolos. Los180s cuentan desde YA. Para fiscalizacion se usa agente independiente y datos/imagenes capturados; humano es asistido por script con inputs ordinarios, no playtest humano. Cualquier bloqueo del ayudante se separa de fallos de bots y no se alteran reglas durante la partida para ocultarlo.
+
+## Corregir causa del derribo en rampa sin inmunizar personajes
+
+Reproduccion antes del cambio:6/24 recorridos fallan sin combate. Se mantiene geometria y controlador dinamico; normal de contacto permite reforzar torque de equilibrio solo sobre pendientes y con control. No se eleva umbral de derribo global ni se suprime ragdoll; golpes y trampa conservan prioridad.
+
+La autorizacion actual permite objetivos basicos de botin antes de implementar entregas: bots buscan normal y disputan portador, conservando reglas compartidas. La deteccion de atasco no teletransporta: penaliza temporalmente una conexion y recalcula. No incluye robo, inodoros funcionales ni estrategia completa de L7. HUD oculto al inicio se vuelve regla permanente y se verifica tras haber usado H.

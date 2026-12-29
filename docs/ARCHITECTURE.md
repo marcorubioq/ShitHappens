@@ -255,3 +255,11 @@ loot-view procedural usa geometria/materiales compartidos, objeto visual origina
 LocalGameSession mantiene countdownTicks y goTicks fuera del reloj de RoundMatch. Durante countdown retorna antes de resolver inputs/IA/physics/combat, conserva tick0 y tiempo completo; reset vuelve a configurar espera. TrainingSnapshot.start expone segundos restantes y duracion de YA, sin agregar fases al protocolo online. Main limpia inputs de espera y App presenta sobreimpresion.
 
 Solo en DEV y con ?playtest=1, un CustomEvent sh:playtest-frame permite leer snapshot y metricas ya calculados; no contiene comandos ni API de mutacion. El script Playwright consume esos datos, emite teclado/mouse normales y registra archivos en test-results. Este modo no esta habilitado en build de distribucion.
+
+## Apoyo inclinado y navegacion con memoria
+
+CharacterSimulation usa normal de sus rayos de soporte para multiplicador de equilibrio slopeBalance durante control sin impacto. Humanos/bots usan mismo codigo; trampa llama applyImpact knockdown y desactiva asistencia. No se bloquean rotaciones ni locomocion dinamica.
+
+BotBrain recibe LootSnapshot opcional; loot-goal.ts selecciona posicion/estado sin modificar mundo. LocalGameSession instancia un FactoryNavigator por bot para progreso/conexiones temporalmente evitadas, con limpieza al respawn/reset. NavigationMap acepta validacion de tramos y coste por arista; original conserva callbacks por defecto. Las rutas no saltan paredes al asociar nodo cercano y no inventan conexion cuando el destino es inaccesible.
+
+LabController.hudRevision separa reinicios de sesion de respawns normales: App oculta auxiliares al comenzar/reiniciar/revancha, sin depender de capturar un tick0 entre frames.

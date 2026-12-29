@@ -236,3 +236,7 @@ Una caca normal por ronda, recogida F con linea de vision, transporte sin penali
 ### Playtest solicitado de 180 s con fiscalizador
 
 Usuario autoriza una partida de 3 minutos con bots y agente observador independiente, y pide 3-2-1-YA al comenzar. Se agrega countdown local en El Botin sin consumir reloj de ronda ni adelantar L3. Registro, video y conclusiones en docs/loot/PLAYTEST_3MIN.md. No repetir automaticamente otra partida completa.
+
+### Correccion autorizada tras playtest: rampas, objetivos y desvios
+
+Usuario autoriza corregir derribo automatico en rampas para humanos/bots, mantener caca peligrosa, mejorar objetivos de mercancia y rutas alternativas, y recordar HUD oculto siempre al inicio. Se incorpora equilibrio de apoyo por torque, SeekLoot/CarryLoot/ChaseCarrier y memoria de conexion obstruida. Entregas/robo/doradas siguen pendientes; no implica completar L7 ni autoriza otra partida larga. Ver loot/RAMP_AI_FIX_VALIDATION.md.

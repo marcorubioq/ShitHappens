@@ -19,6 +19,7 @@ export interface LabMetrics {
   cappedFrames: number;
 }
 export interface LabController {
+  hudRevision(): number;
   network(): NetworkStatus;
   createRoom(): Promise<void>;
   joinRoom(code: string): Promise<void>;

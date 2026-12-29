@@ -2,6 +2,8 @@
 
 ## Reglas permanentes
 
+- UI: iniciar siempre con HUD auxiliar oculto, tambien al reiniciar, cambiar ronda y jugar revancha; H permite mostrarlo. Mantener skills y feedback esencial. No repetir partidas largas sin nueva solicitud.
+
 - Lee START_HERE.md y docs/ROADMAP.md al iniciar. Consulta GDD, ARCHITECTURE y GAMEPLAY antes de tocar sus sistemas.
 - Implementa únicamente el hito o tarea autorizada. No avances al siguiente sin aprobación humana.
 - Prioridad: sensación física, partidas locales con bots, después multiplayer, finalmente arte. No agregues buffs, vehículos, cuentas, cosméticos, progresión ni mapas extra al MVP.

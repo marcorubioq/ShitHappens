@@ -33,3 +33,9 @@ DEFAULT_LOOT en shared/loot.ts; rangos, unidades y pasos en LOOT_FIELDS, validad
 | Velocidad libre maxima      | 10 m/s, freno por impulso sobre la caca, nunca sobre personaje |
 
 Una sola mercancia en L2; sin doradas ni entregas. El KO de prueba conserva puntuacion existente. No hay penalizacion de masa, velocidad, resistencia o habilidades al transportar. No hay liberacion voluntaria todavia.
+
+## Apoyo en pendientes y AI local
+
+slopeBalance del personaje: default2, rango1-3, multiplicador sin unidades; F2 > Apoyo en pendientes. Activa rigidez/limite de torque x2 y amortiguacion x sqrt(2) solo sobre apoyo de normal.y<0.98, con control y sin impacto. Presets version1 anteriores completan default. No modifica friccion/gravedad/salto. Trampa mantiene su impulso/derribo.
+
+Parametros de objetivos/desvio en LOOT_BOT_TUNING (simulation/bots/loot-goal.ts): combate defensivo2.4m, amenaza3.5m, espacio de evasion2.5m, atasco0.9s con progreso menor0.3m, bloqueo temporal3s. No altera estadisticas fisicas de bots.

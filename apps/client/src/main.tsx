@@ -40,6 +40,7 @@ async function start() {
   }
   let paused = false;
   let menu = true;
+  let hudRevision = 0;
   let debug = false;
   let colliders = false;
   let previousTime = performance.now();
@@ -143,6 +144,7 @@ async function start() {
     simulation.dispose();
     view.dispose();
     simulation = next;
+    hudRevision++;
     view = nextView;
     stepper = new FixedStepper(next.config.fixedDelta);
     syncPresentation();
@@ -152,6 +154,7 @@ async function start() {
     return true;
   }
   const controller: LabController = {
+    hudRevision: () => hudRevision,
     releaseMouse,
     network: () => peer.room.snapshot(),
     async createRoom() {
@@ -243,6 +246,7 @@ async function start() {
     reset() {
       if (menu || guest()) return;
       simulation.reset();
+      hudRevision++;
       syncPresentation();
       stepper.reset();
       input.clear();
@@ -253,6 +257,7 @@ async function start() {
     },
     nextRound() {
       if (menu || guest() || !simulation.nextRound()) return;
+      hudRevision++;
       syncPresentation();
       stepper.reset();
       input.clear();
@@ -264,6 +269,7 @@ async function start() {
     rematch() {
       if (menu || guest()) return;
       simulation.reset();
+      hudRevision++;
       syncPresentation();
       stepper.reset();
       input.clear();

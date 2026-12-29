@@ -296,3 +296,11 @@ Corrección del usuario antes del cierre: Q/E/R seleccionan y clic izquierdo usa
 - Configuracion countdownSeconds validada, default 3 en lobby El Botin; otros mapas/online intactos.
 - Instrumentacion solo DEV con ?playtest=1 emite snapshots/metricas de solo lectura para registro local; script explicito scripts/playtest/loot-match.ts graba partida, capturas y muestras, sin modificar reglas.
 - Prueba unitaria verifica congelacion y reloj completo de180s. Partida observada y hallazgos se documentan por separado, sin declarar balance aprobado.
+
+## Rampas, objetivos de bots y HUD oculto
+
+- Evita derribo automatico al subir rampas mediante torque de apoyo inclinado, compartido por humano/bots. slopeBalance=2 configurable; golpes y trampa siguen derribando.
+- Bots buscan mercancia libre, persiguen portador y se defienden al transportar, sin implementar entregas o robo.
+- Rutas respetan paredes/niveles y prueban otra conexion tras falta de avance, sin teletransportes.
+- HUD auxiliar vuelve a ocultarse al iniciar/reiniciar/cambiar ronda/revancha; H lo muestra. Oculta barra de vomito durante respawn/estados bloqueados.
+- Regla de HUD persistida en AGENTS.md. Sin nueva partida larga, red o paquete.

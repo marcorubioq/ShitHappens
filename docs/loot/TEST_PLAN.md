@@ -51,3 +51,7 @@ El panel nuevo LootDebug se muestra solo con import.meta.env.DEV; no se muestra 
 ## Partida de180s solicitada con fiscalizador
 
 Ver [informe](PLAYTEST_3MIN.md). Una unica partida real grabada de180s+3s countdown con3bots y humano asistido. Confirma recogida humana/bot, perdida por derribo/borde/KO, recuperacion por vacio y fin de ronda. No marca L2 aprobado ni habilita entregas.
+
+## Correccion de rampas y objetivos autorizada
+
+Ver [validacion](RAMP_AI_FIX_VALIDATION.md):24 recorridos sin derribo espontaneo y trampa real en rampa conserva resbalon; objetivos y alternativa de ruta verificados, recogida bot en prueba corta;8 pruebas Chromium correctas. No se repite la partida larga. Suite global173 assertions aprobadas con el error asincrono conocido de senalizacion.

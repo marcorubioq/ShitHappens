@@ -62,7 +62,7 @@ export function CombatHud({
                               ? `${abilities.find(([id]) => id === selected)![1]} seleccionado · clic izquierdo${selected === 'pee' ? ' mantenido' : ''}`
                               : 'Selecciona Q / E / R y usa clic izquierdo'}
       </div>
-      {selected === 'vomit' && (
+      {selected === 'vomit' && !blocked && (
         <div
           className="vomit-charge"
           aria-label="Carga de vómito"
@@ -74,7 +74,7 @@ export function CombatHud({
           <span>
             {state?.vomitCharging
               ? `CARGANDO ${Math.round((state.vomitCharge ?? 0) * 100)}% - SUELTA PARA VOMITAR`
-              : 'MANTï¿½N CLIC IZQUIERDO PARA CARGAR'}
+              : 'MANTÉN CLIC IZQUIERDO PARA CARGAR'}
           </span>
           <div>
             <i

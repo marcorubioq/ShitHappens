@@ -73,8 +73,27 @@ export function App({ controller }: { controller: LabController }) {
     };
   }, [controller]);
   useEffect(() => {
+    let lastHudRevision = controller.hudRevision();
+    let wasMenu = controller.menuOpen(),
+      lastTick = controller.training().tick,
+      lastRound = controller.training().match?.round;
     const timer = window.setInterval(() => {
-      setSession(controller.training());
+      const next = controller.training(),
+        open = controller.menuOpen();
+      if (
+        controller.hudRevision() !== lastHudRevision ||
+        (wasMenu && !open) ||
+        next.tick < lastTick ||
+        next.match?.round !== lastRound
+      ) {
+        setHidden(true);
+        setScoreboard(false);
+      }
+      lastHudRevision = controller.hudRevision();
+      wasMenu = open;
+      lastTick = next.tick;
+      lastRound = next.match?.round;
+      setSession(next);
       setInspection(
         document.querySelector<HTMLCanvasElement>('#scene canvas')?.dataset
           .inspection ?? 'gameplay',
@@ -88,7 +107,6 @@ export function App({ controller }: { controller: LabController }) {
       setMetrics({ ...controller.metrics() });
       setPaused(controller.isPaused());
       setDebug(controller.debugOpen());
-      const open = controller.menuOpen();
       setMenu(open);
       if (open || controller.training().match?.phase !== 'playing')
         setScoreboard(false);

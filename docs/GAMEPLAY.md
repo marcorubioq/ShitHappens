@@ -337,3 +337,11 @@ Objeto accesible permanece sin caducidad, incluso en repisa inferior. Caida bajo
 ## Inicio local El Botin: 3, 2, 1, YA
 
 Al iniciar o reiniciar una ronda de El Botin desde el lobby, countdownSeconds=3 mantiene reloj y simulacion detenidos antes de arrancar. La sobreimpresion muestra 3,2,1 y YA durante 0.6 s con el juego activo. Las entradas pendientes del humano se descartan durante la espera. Parametro de sesion validado 0-5 s; sin match no se activa cuenta. Otras arenas y online conservan su inicio actual.
+
+## Rampas transitables y bots atentos al objetivo
+
+En apoyo inclinado real, el controlador normal refuerza equilibrio (slopeBalance=2, rango1-3, F2) para no derribarse solo al subir. No cambia velocidades, gravedad ni salto. La ayuda se desactiva durante impactos o estados sin control; pisar trampa de caca mantiene derribo/resbalon. No protege contra empujones, vacio ni errores al salir del borde.
+
+En El Botin, bots buscan caca libre, persiguen portador y procuran mantener espacio al transportar; conservan habilidades y reaccion normales. Si chocan y no avanzan0.3m en0.9s, evitan temporalmente esa conexion3s y buscan alternativa por grafo. Se valida recorrido por suelo/coberturas y conexion visible al nodo cercano. Sin entregas ni robo.
+
+HUD auxiliar siempre oculto al comenzar/reiniciar/cambiar ronda/revancha aunque estuviera abierto con H. Skills y feedback esencial permanecen. Barra de carga no se muestra durante respawn o estados bloqueados. Ver docs/loot/RAMP_AI_FIX_VALIDATION.md.
