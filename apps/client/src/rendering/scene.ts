@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { arenaBaseSafe } from '@sh/shared';
 import { headPoopContact } from '@sh/simulation';
 import type {
   CharacterConfig,
@@ -11,12 +12,14 @@ import { createCharacterView } from './character-view';
 import { createCombatView } from './combat-view';
 import { createArenaView } from './arena-view';
 import { createArenaFartView } from './fart/arena-fart-view';
+import { RespawnFraming } from '../camera/respawn-framing';
 
 export function createScene(
   container: HTMLElement,
   config: Readonly<CharacterConfig>,
   vertical = false,
 ) {
+  let controlsEnabled = false;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -33,8 +36,9 @@ export function createScene(
   const follow = createFollowCamera(
     renderer.domElement,
     camera,
-    () => true,
+    () => controlsEnabled,
     { distance: 6.5, pitch: 0.42, yaw: Math.PI },
+    true,
     true,
   );
   scene.add(new THREE.HemisphereLight('#ecffe0', '#32352a', 2.5));
@@ -79,6 +83,7 @@ export function createScene(
   ground.updateMatrixWorld(true);
   const cameraObstacles = arena ? arena.obstacles : undefined;
   const characters = new Map<string, ReturnType<typeof createCharacterView>>();
+  const characterGenerations = new Map<string, number>();
   const fart = createArenaFartView(scene);
   const combat = createCombatView(
     scene,
@@ -105,10 +110,7 @@ export function createScene(
   const headRay = new THREE.Raycaster();
   const headOrigin = new THREE.Vector3();
   const headDirection = new THREE.Vector3();
-  const lastAlivePosition = new THREE.Vector3();
-  let followInitialized = false;
-  let followedGeneration = -1;
-  let respawnBlend = 0;
+  const framing = new RespawnFraming();
   const debug = new THREE.LineSegments(
     new THREE.BufferGeometry(),
     new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false }),
@@ -125,6 +127,13 @@ export function createScene(
   window.addEventListener('resize', resize);
   resize();
   return {
+    captureMouse() {
+      controlsEnabled = true;
+      follow.capture();
+    },
+    setControlsEnabled(value: boolean) {
+      controlsEnabled = value;
+    },
     setSelectedSkill(skill: Exclude<Ability, 'dash'> | null) {
       headSkillArmed = skill === 'trap';
       renderer.domElement.dataset.aiming = String(
@@ -142,6 +151,11 @@ export function createScene(
       pointer: { x: number; y: number } | null,
       position: Vector3,
     ): { x: number; z: number } | undefined {
+      if (
+        document.pointerLockElement === renderer.domElement ||
+        renderer.domElement.dataset.cameraFallback === 'true'
+      )
+        return { x: -Math.sin(follow.yaw), z: -Math.cos(follow.yaw) };
       if (!pointer) return undefined;
       const rect = renderer.domElement.getBoundingClientRect();
       aimRay.setFromCamera(
@@ -174,27 +188,15 @@ export function createScene(
       effectsDelta = dt,
     ) {
       const human = snapshot.participants[0]!;
-      if (!followInitialized) {
-        lastAlivePosition.copy(human.character.body.position);
-        followedGeneration = human.generation;
-        followInitialized = true;
-      }
-      if (human.generation !== followedGeneration) {
-        followedGeneration = human.generation;
-        respawnBlend = 1;
-      }
-      if (
-        !human.respawning &&
-        human.character.state !== 'fallen' &&
-        (human.character.body.position.y >= 0.2 || human.character.grip)
-      )
-        lastAlivePosition.copy(human.character.body.position);
-      respawnBlend = Math.max(0, respawnBlend - dt);
-      follow.update(lastAlivePosition, dt, cameraObstacles, {
+      const frame = framing.update(human, dt, config.groundHalfExtent);
+      renderer.domElement.dataset.respawnOverview = String(frame.overview);
+      follow.update(frame.position, dt, cameraObstacles, {
         moveX: effectsDelta > 0 ? movement.x : 0,
         moveZ: effectsDelta > 0 ? movement.z : 0,
         facing: human.character.facing,
-        relocating: respawnBlend > 0,
+        relocating: frame.relocating,
+        overview: frame.overview,
+        lookHeight: 0.75,
         grounded: human.character.grounded,
         ...(human.character.grip
           ? { hanging: human.character.grip.anchor }
@@ -260,13 +262,57 @@ export function createScene(
           view = createCharacterView(scene, participant.color);
           characters.set(participant.id, view);
         }
+        if (
+          characterGenerations.get(participant.id) !== participant.generation
+        ) {
+          view.resetAnimation(characterGenerations.has(participant.id));
+          characterGenerations.set(participant.id, participant.generation);
+        }
         view.setVisible(!participant.respawning);
-        view.update(participant.character, dt, fart.pose(participant.id));
+        const cue = snapshot.combat.events
+          .slice()
+          .reverse()
+          .find(
+            (e) =>
+              e.actorId === participant.id &&
+              (e.kind === 'vomit' || e.kind === 'head-poop'),
+          );
+        view.update(
+          participant.character,
+          effectsDelta,
+          fart.pose(participant.id),
+          snapshot.combat.actors[participant.id],
+          cue,
+          {
+            edge:
+              participant.character.grounded &&
+              (vertical
+                ? !arenaBaseSafe(
+                    participant.character.body.position.x,
+                    participant.character.body.position.z,
+                    0.8,
+                  )
+                : Math.max(
+                    Math.abs(participant.character.body.position.x),
+                    Math.abs(participant.character.body.position.z),
+                  ) >
+                  config.groundHalfExtent - 0.8),
+            kos: participant.kos ?? 0,
+            selfDash: snapshot.combat.events.some(
+              (e) => e.kind === 'dash' && e.actorId === participant.id,
+            ),
+          },
+        );
+        if (participant.id === human.id) {
+          renderer.domElement.dataset.characterAnimation = view.animationMode;
+          renderer.domElement.dataset.characterGesture = view.gestureMode;
+        }
       }
       for (const [id, view] of characters)
         if (!snapshot.participants.some((p) => p.id === id)) {
           view.dispose();
           characters.delete(id);
+          characterGenerations.delete(id);
         }
       combat.update(
         snapshot.combat,

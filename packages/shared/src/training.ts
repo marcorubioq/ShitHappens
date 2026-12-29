@@ -1,5 +1,6 @@
 import type { CharacterSnapshot } from './index';
 import type { CombatSnapshot } from './combat';
+import type { MatchConfig, MatchSnapshot } from './match';
 
 export type BotState =
   'Chase' | 'Orbit' | 'AvoidEdge' | 'Recover' | 'Idle' | 'Respawning';
@@ -34,6 +35,8 @@ export function validateBots(config: BotConfig): void {
     throw new RangeError('Bot seed must be an integer');
 }
 export interface TrainingOptions {
+  humans?: 1 | 2;
+  match?: MatchConfig;
   arena?: 'flat' | 'vertical';
   bots: number;
   botConfig: BotConfig;
@@ -41,10 +44,10 @@ export interface TrainingOptions {
   respawnSeconds: number;
 }
 export const DEFAULT_TRAINING: Readonly<TrainingOptions> = Object.freeze({
-  bots: 3,
+  bots: 12,
   botConfig: DEFAULT_BOTS,
   killPlane: -8,
-  respawnSeconds: 3,
+  respawnSeconds: 2,
 });
 export const PARTICIPANT_COLORS = [
   '#d9f76a',
@@ -71,6 +74,7 @@ export interface ParticipantSnapshot {
   falls: number;
 }
 export interface TrainingSnapshot {
+  match?: MatchSnapshot;
   arena?: {
     barAngle: number;
     kos: {

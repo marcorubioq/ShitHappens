@@ -190,3 +190,79 @@ Corrección del usuario antes del cierre: Q/E/R seleccionan y clic izquierdo usa
 
 - ZIP de playtest con Jugar.exe, juego compilado, controles y licencias. Sin Node.js ni instalacion de dependencias.
 - Build/tipos, lint y verificacion del ZIP extraido correctos; sin solicitudes externas en el juego comprobado.
+
+### Animación procedural y dash por intención
+
+- Checkpoint local previo 57fc775, etiqueta checkpoint/h4-before-animation.
+- Dash en dirección de movimiento sin esperar giro del torso, con seguridad bot y chorro visual alineados.
+- Protección breve al levantarse y rechazo de trampas encadenadas durante derribo/recuperación.
+- Bots consideran cooldown al aproximarse para R y pueden cerrar distancia desde órbita.
+- Pasos alternados, poses de salto/caída/aterrizaje, recuperación, stun y ataques sobre malla, con ragdoll físico prioritario.
+- Gas de arena menos opaco y más breve, con desvanecimiento cerca de cámara; laboratorio conservado.
+- Sin regenerar paquetes ni ejecutar otra partida de tres minutos.
+
+### Mayor empuje del meao
+
+- Fuerza continua duplicada de 720 a 1.440 N; alcance 6 m y cooldown conservados.
+- Prueba física comparativa de velocidad/desplazamiento con frenado original.
+
+## H4 — gestos secundarios y manos de agarre
+
+- Manos separadas siguiendo el borde, palmas apoyadas y brazos dirigidos desde hombros; esfuerzo corporal sin desplazar apoyos.
+- Contrapeso de frenada/giro, equilibrio visual en bordes, golpes direccionales, subida, rebote con patada/torsión, gestos faciales y reacciones de KO/respawn.
+- Presentación interrumpible y congelable con pausa, sin cambios de collider, impulso o controles. Sin nuevo ZIP ni match de tres minutos; aceptación H4 pendiente.
+
+## H4 — prueba grabada con doce bots
+
+- Modo explícito de carga local con doce bots y un humano; opción de menú solo en desarrollo con ?stress=12.
+- Grupos de colisión para todos los actores, puntos adicionales separados y colores válidos; reglas físicas y de combate conservadas.
+- Grabación autorizada reducida a dos minutos por indicación del usuario. Sin nuevo ZIP ni publicación remota; H4 pendiente de aceptación humana.
+
+## H4 — doce bots permanentes y trampas activas
+
+- Doce bots por defecto en el menú y sesión normal, sin query de desarrollo; cantidades menores disponibles para diagnóstico.
+- Cuatro placas señalizadas lanzan hacia agujeros. Hélice de 6 m, más rápida y con golpe tangencial de derribo, limitado por actor.
+- Puntos de aparición fuera de peligros, consultas compartidas para bots/respawn, pruebas de dirección y cooldown sin teletransporte.
+- ZIP Windows actualizado autorizado, conserva las animaciones, líquidos y meao reforzado de revisiones anteriores. Balance pendiente de revisión humana; sin nueva partida grabada.
+
+## Partida local: lobby, rondas y podio
+
+- Lobby con doce bots por defecto, cantidad de rondas y tiempo por ronda; validación compartida. Marcador acumulado con Tab y reloj de simulación.
+- Resumen entre rondas, final con podio (baile/salto/idle), empate explícito y revancha que conserva configuración y reinicia progreso.
+- H muestra auxiliares, ocultos por defecto. Habilidades/tiempo/ronda permanecen visibles.
+- Respawn más rápido con vista de arena y retorno suave; enganche al borde gradual y vulnerable a ataques, sin teletransporte.
+- Pruebas de ciclo, puntuación, captura inclinada, cámara y regresiones visuales. Sin networking ni nuevo ZIP; revisión humana pendiente.
+
+## H5 — primera sala P2P
+
+- Crear/unir sala privada de dos humanos con código, señalización WebSocket y WebRTC DataChannels.
+- Autoridad de física/combate en el anfitrión, entradas remotas validadas y snapshots interpolados; dos bots opcionales en sala, doce conservados localmente.
+- Configuración de lobby, pausa del host, rondas, resultados y revancha compartidos. Invitado usa su personaje/cámara/HUD y vuelve al lobby al perder host.
+- Límites de mensajes, heartbeat, corte de controles obsoletos, deduplicación y epoch frente a paquetes atrasados.
+- STUN/TURN configurable y documentación de ejecución; primera prueba real en dos contextos de navegador. Sin publicación, cuentas, migración de host, cuarto humano ni nuevo ZIP.
+
+## Cámara libre y zoom corto
+
+- Juego: mouse libre con captura del cursor por clic, sin mantener botón derecho. WASD sigue la vista y el apuntado usa mira central.
+- Rueda entre 5–8 m, empieza a 6,5 m y cambia suavemente; sin alterar ángulo ni FOV.
+- Escape libera y abre menú; H libera para auxiliares; clic de recaptura no dispara. Pausa/resultados limpian captura y controles.
+- Laboratorio independiente conserva su cámara. Habilidades, dash y caca aérea conservados hasta su revisión específica; red en standby.
+
+## Corrección de cámara y disparos bloqueados
+
+- Solicitar captura del mouse al iniciar desde el lobby.
+- Si Pointer Lock falla, permitir cámara dentro de la ventana y disparos con selección Q/E/R, con mira central y aviso de modo alternativo.
+- Conservar clic de recaptura sin ataque accidental en modo normal. Sin cambios de balance o controles de habilidades.
+
+## Captura de mouse y Alt+Tab
+
+- Liberar mouse y controles al perder foco; recaptura por clic al volver sin disparar ni abrir lobby por el cambio de ventana.
+- Suspender avance local mientras la ventana está fuera de foco, sin acumular teclas o tiempo.
+- Escape conserva liberación del navegador. Fallback funcional cuando no se permite captura, sin prometer confinamiento nativo.
+
+### Revision de empuje y carga (pendiente de balance humano)
+
+- Meao: 24 a 42 m/s2 equivalentes a 60 kg (+75%); conserva alcance 6 m y cooldown 2 s.
+- Vomito: E selecciona, mantener clic carga en 1.2 s, soltar dispara tras 0.25 s. Alcance 3 a 6 m e impulso 200 a 500 N s; movilidad 35%, cooldown 4 s desde liberacion. Barra visible bajo el estado de habilidades. Bots conservan disparo rapido. VFX recibe alcance confirmado.
+- Mierda: derribo con impulso horizontal 160 N s en direccion del movimiento o hacia delante estando quieto; elimina impulso vertical de 40 N s.
+- Validacion: 126 tests, lint, typecheck, build y prueba dirigida Chromium de carga/liberacion correctos. Sin nueva partida humana ni pruebas de red. Bundle grande preexistente.

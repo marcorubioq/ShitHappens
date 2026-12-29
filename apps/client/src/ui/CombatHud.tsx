@@ -17,7 +17,7 @@ export function CombatHud({
   combat: CombatSnapshot;
   respawning: boolean;
 }) {
-  const state = combat.actors['player-0'];
+  const state = combat.actors[controller.training().participants[0]!.id];
   const stunned = (state?.stunRemaining ?? 0) > 0;
   const selected = controller.selectedSkill();
   const body = controller.snapshot();
@@ -42,24 +42,49 @@ export function CombatHud({
                 ? 'Levantándose · recuperando el control'
                 : stunned
                   ? `Aturdido · ${state!.stunRemaining.toFixed(1)} s`
-                  : state?.windup
-                    ? `${state.windup.ability === 'vomit' ? 'Preparando vómito' : 'Preparando trampa'} · ${state.windup.remaining.toFixed(1)} s`
-                    : state?.channeling
-                      ? `Chorro · ${state.channelRemaining.toFixed(1)} s`
-                      : selected === 'trap' && airborne
-                        ? state?.airPoopUsed
-                          ? body.rebounding
-                            ? 'Rebote · WASD para redirigir'
-                            : 'Mojón aéreo usado · aterriza para rearmar'
-                          : descending
-                            ? 'Mojón armado · cae alineado sobre una cabeza'
-                            : 'Mojón armado · alinea el cuerpo sobre una cabeza'
-                        : state && state.immunityRemaining > 0
-                          ? `Protección anti-stun · ${state.immunityRemaining.toFixed(1)} s`
-                          : selected
-                            ? `${abilities.find(([id]) => id === selected)![1]} seleccionado · clic izquierdo${selected === 'pee' ? ' mantenido' : ''}`
-                            : 'Selecciona Q / E / R y usa clic izquierdo'}
+                  : state?.vomitCharging
+                    ? 'Cargando vomito - suelta clic para disparar'
+                    : state?.windup
+                      ? `${state.windup.ability === 'vomit' ? 'Preparando vómito' : 'Preparando trampa'} · ${state.windup.remaining.toFixed(1)} s`
+                      : state?.channeling
+                        ? `Chorro · ${state.channelRemaining.toFixed(1)} s`
+                        : selected === 'trap' && airborne
+                          ? state?.airPoopUsed
+                            ? body.rebounding
+                              ? 'Rebote · WASD para redirigir'
+                              : 'Mojón aéreo usado · aterriza para rearmar'
+                            : descending
+                              ? 'Mojón armado · cae alineado sobre una cabeza'
+                              : 'Mojón armado · alinea el cuerpo sobre una cabeza'
+                          : state && state.immunityRemaining > 0
+                            ? `Protección breve · ${state.immunityRemaining.toFixed(1)} s`
+                            : selected
+                              ? `${abilities.find(([id]) => id === selected)![1]} seleccionado · clic izquierdo${selected === 'pee' ? ' mantenido' : ''}`
+                              : 'Selecciona Q / E / R y usa clic izquierdo'}
       </div>
+      {selected === 'vomit' && (
+        <div
+          className="vomit-charge"
+          aria-label="Carga de vómito"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round((state?.vomitCharge ?? 0) * 100)}
+        >
+          <span>
+            {state?.vomitCharging
+              ? `CARGANDO ${Math.round((state.vomitCharge ?? 0) * 100)}% - SUELTA PARA VOMITAR`
+              : 'MANTï¿½N CLIC IZQUIERDO PARA CARGAR'}
+          </span>
+          <div>
+            <i
+              style={{
+                width: `${state?.windup?.ability === 'vomit' ? (state.vomitCharge ?? 0) * 100 : 0}%`,
+              }}
+            />
+          </div>
+        </div>
+      )}
       <div className="ability-slots">
         {abilities.map(([id, name, key]) => {
           const cooldown = state?.cooldowns[id] ?? 0;

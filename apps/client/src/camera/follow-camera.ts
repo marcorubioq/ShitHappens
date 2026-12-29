@@ -10,20 +10,45 @@ export function createFollowCamera(
   enabled: () => boolean = () => true,
   initial?: { distance: number; pitch: number; yaw: number },
   chase = false,
+  freeMouse = false,
 ) {
   let yaw = initial?.yaw ?? 0.55;
   let pitch = initial?.pitch ?? 0.5;
   let distance = initial?.distance ?? 7;
+  let wantedDistance = distance;
   let dragging = false;
   let pointer = -1;
   const follow = new THREE.Vector3();
   let initialized = false;
+  let overviewBlend = 0;
   const collisionRay = new THREE.Raycaster();
   const collisionDirection = new THREE.Vector3();
   const rig = new ChaseRig();
   const fader = new ObstacleFader();
+  function lockError() {
+    canvas.dataset.captureError = 'true';
+    canvas.dataset.cameraFallback = 'true';
+  }
+  function capture() {
+    if (!freeMouse || !enabled() || document.pointerLockElement === canvas)
+      return;
+    delete canvas.dataset.captureError;
+    delete canvas.dataset.cameraFallback;
+    try {
+      void Promise.resolve(canvas.requestPointerLock()).catch(lockError);
+    } catch {
+      lockError();
+    }
+  }
   function down(event: PointerEvent) {
     if (!enabled()) return;
+    if (freeMouse) {
+      if (canvas.dataset.cameraFallback === 'true') return;
+      if (event.button !== 0 || document.pointerLockElement === canvas) return;
+      event.preventDefault();
+      capture();
+      return;
+    }
     if (event.button !== 2) return;
     event.preventDefault();
     dragging = true;
@@ -31,8 +56,15 @@ export function createFollowCamera(
     pointer = event.pointerId;
     canvas.setPointerCapture(pointer);
   }
-  function move(event: PointerEvent) {
-    if (!dragging) return;
+  function move(event: MouseEvent) {
+    if (
+      !enabled() ||
+      (freeMouse
+        ? document.pointerLockElement !== canvas &&
+          !(canvas.dataset.cameraFallback === 'true' && event.target === canvas)
+        : !dragging)
+    )
+      return;
     yaw -= event.movementX * 0.005;
     pitch = THREE.MathUtils.clamp(pitch + event.movementY * 0.004, 0.2, 1.05);
     rig.manual(yaw);
@@ -44,14 +76,24 @@ export function createFollowCamera(
       canvas.releasePointerCapture(pointer);
     pointer = -1;
   }
+  function blur() {
+    up();
+    if (freeMouse) delete canvas.dataset.cameraFallback;
+  }
   function wheel(event: WheelEvent) {
     if (!enabled()) return;
     event.preventDefault();
-    distance = THREE.MathUtils.clamp(
-      distance + event.deltaY * 0.005,
-      4,
-      initial ? 18 : 12,
+    wantedDistance = THREE.MathUtils.clamp(
+      wantedDistance +
+        (freeMouse
+          ? Math.sign(event.deltaY) *
+            Math.min(Math.abs(event.deltaY), 160) *
+            0.004
+          : event.deltaY * 0.005),
+      freeMouse ? 5 : 4,
+      freeMouse ? 8 : initial ? 18 : 12,
     );
+    if (!freeMouse) distance = wantedDistance;
   }
   function key(event: KeyboardEvent) {
     if (
@@ -65,14 +107,16 @@ export function createFollowCamera(
     rig.recenter();
   }
   canvas.addEventListener('pointerdown', down);
-  canvas.addEventListener('pointermove', move);
+  document.addEventListener('mousemove', move);
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('lostpointercapture', up);
   canvas.addEventListener('wheel', wheel, { passive: false });
-  window.addEventListener('blur', up);
+  window.addEventListener('blur', blur);
   window.addEventListener('keydown', key);
+  if (freeMouse) document.addEventListener('pointerlockerror', lockError);
   return {
+    capture,
     get yaw() {
       return yaw;
     },
@@ -90,14 +134,33 @@ export function createFollowCamera(
       obstacles?: readonly THREE.Object3D[],
       motion?: ChaseMotion,
     ) {
+      if (freeMouse)
+        distance +=
+          (wantedDistance - distance) *
+          (1 - Math.exp(-12 * Math.min(dt, 0.05)));
+      canvas.dataset.mouseCaptured = String(
+        document.pointerLockElement === canvas,
+      );
+      canvas.dataset.cameraYaw = String(yaw);
+      canvas.dataset.cameraPitch = String(pitch);
+      canvas.dataset.cameraDistance = String(distance);
+      canvas.dataset.cameraZoomTarget = String(wantedDistance);
       if (chase && motion) {
+        overviewBlend +=
+          ((motion.overview ? 1 : 0) - overviewBlend) *
+          (1 - Math.exp(-5 * Math.min(dt, 0.05)));
         if (dragging) rig.manual(yaw);
         rig.update(position, dt, motion);
         yaw = rig.yaw;
+        const effectivePitch = pitch + (0.78 - pitch) * overviewBlend;
+        const effectiveDistance =
+          distance + (Math.max(distance, 13) - distance) * overviewBlend;
         camera.position.set(
-          rig.target.x + Math.sin(yaw) * Math.cos(pitch) * distance,
-          rig.target.y + Math.sin(pitch) * distance,
-          rig.target.z + Math.cos(yaw) * Math.cos(pitch) * distance,
+          rig.target.x +
+            Math.sin(yaw) * Math.cos(effectivePitch) * effectiveDistance,
+          rig.target.y + Math.sin(effectivePitch) * effectiveDistance,
+          rig.target.z +
+            Math.cos(yaw) * Math.cos(effectivePitch) * effectiveDistance,
         );
         camera.lookAt(rig.target);
         fader.update(rig.target, camera.position, obstacles ?? [], dt);
@@ -138,14 +201,17 @@ export function createFollowCamera(
     dispose() {
       up();
       canvas.removeEventListener('pointerdown', down);
-      canvas.removeEventListener('pointermove', move);
+      document.removeEventListener('mousemove', move);
       canvas.removeEventListener('pointerup', up);
       canvas.removeEventListener('pointercancel', up);
       canvas.removeEventListener('lostpointercapture', up);
       canvas.removeEventListener('wheel', wheel);
-      window.removeEventListener('blur', up);
+      window.removeEventListener('blur', blur);
       window.removeEventListener('keydown', key);
+      if (freeMouse)
+        document.removeEventListener('pointerlockerror', lockError);
       fader.reset();
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
     },
   };
 }

@@ -4,6 +4,9 @@ import { TrainingMenu } from './TrainingMenu';
 import { CombatHud } from './CombatHud';
 import type { LabController } from './controller';
 import { isEditing } from '../input/player-input';
+import { MatchHud, Scoreboard } from './Scoreboard';
+import { MatchResults } from './MatchResults';
+import './match.css';
 
 const names = {
   grounded: 'En pie',
@@ -20,9 +23,26 @@ export function App({ controller }: { controller: LabController }) {
   const [paused, setPaused] = useState(false);
   const [debug, setDebug] = useState(false);
   const [menu, setMenu] = useState(() => controller.menuOpen());
-  const [hidden, setHidden] = useState(false);
+  const [network, setNetwork] = useState(() => controller.network());
+  const [hidden, setHidden] = useState(true);
+  const [scoreboard, setScoreboard] = useState(false);
+  const [mouseCaptured, setMouseCaptured] = useState(false);
+  const [mouseFallback, setMouseFallback] = useState(false);
   useEffect(() => {
     function key(event: KeyboardEvent) {
+      if (
+        event.code === 'Tab' &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !event.metaKey &&
+        !isEditing(event.target) &&
+        !controller.menuOpen() &&
+        controller.training().match?.phase === 'playing'
+      ) {
+        event.preventDefault();
+        setScoreboard(true);
+        return;
+      }
       if (
         event.code !== 'KeyH' ||
         event.repeat ||
@@ -34,23 +54,51 @@ export function App({ controller }: { controller: LabController }) {
       )
         return;
       event.preventDefault();
+      controller.releaseMouse();
       setHidden((value) => !value);
     }
     window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
+    const release = (event: KeyboardEvent) => {
+      if (event.code === 'Tab') setScoreboard(false);
+    };
+    const blur = () => setScoreboard(false);
+    window.addEventListener('keyup', release);
+    window.addEventListener('blur', blur);
+    return () => {
+      window.removeEventListener('keydown', key);
+      window.removeEventListener('keyup', release);
+      window.removeEventListener('blur', blur);
+    };
   }, [controller]);
   useEffect(() => {
     const timer = window.setInterval(() => {
       setSession(controller.training());
+      setMouseCaptured(!!document.pointerLockElement);
+      setMouseFallback(
+        document.querySelector<HTMLCanvasElement>('#scene canvas')?.dataset
+          .cameraFallback === 'true',
+      );
+      setNetwork(controller.network());
       setMetrics({ ...controller.metrics() });
       setPaused(controller.isPaused());
       setDebug(controller.debugOpen());
-      setMenu(controller.menuOpen());
+      const open = controller.menuOpen();
+      setMenu(open);
+      if (open || controller.training().match?.phase !== 'playing')
+        setScoreboard(false);
     }, 100);
     return () => window.clearInterval(timer);
   }, [controller]);
   const human = session.participants[0]!;
   const state = human.character;
+  if (!menu && session.match && session.match.phase !== 'playing')
+    return (
+      <MatchResults
+        key={`${session.match.round}-${session.match.phase}`}
+        match={session.match}
+        controller={controller}
+      />
+    );
   return (
     <div className={hidden && !menu ? 'game-ui ui-hidden' : 'game-ui'}>
       <header>
@@ -58,7 +106,10 @@ export function App({ controller }: { controller: LabController }) {
           SHIT HAPPENS<span>PHYSICS FIRST.</span>
         </a>
         <span className="lab-badge">
-          <span className="dot" /> LOCAL / ENTRENAMIENTO
+          <span className="dot" />{' '}
+          {network.role
+            ? `P2P / ${network.role === 'host' ? 'ANFITRIÓN' : 'INVITADO'}`
+            : 'LOCAL / ENTRENAMIENTO'}
         </span>
         {!menu && (
           <div className="header-actions">
@@ -94,6 +145,28 @@ export function App({ controller }: { controller: LabController }) {
       )}
       {!menu && (
         <>
+          <div className="mouse-camera-hint">
+            {mouseFallback
+              ? 'Mouse libre dentro de la ventana · Rueda: zoom · Esc: menú'
+              : mouseCaptured
+                ? 'Mouse: mirar · Rueda: zoom · Esc: menú'
+                : 'Clic en el escenario para controlar la cámara'}
+          </div>
+          {(mouseCaptured || mouseFallback) && (
+            <div className="camera-reticle" aria-hidden="true" />
+          )}
+          {session.match && (
+            <MatchHud
+              match={session.match}
+              showScoreboard={() => setScoreboard((v) => !v)}
+            />
+          )}
+          {scoreboard && session.match && (
+            <Scoreboard
+              match={session.match}
+              close={() => setScoreboard(false)}
+            />
+          )}
           <main className="lab-intro">
             <div className="eyebrow">
               {session.options.arena === 'vertical'
@@ -108,9 +181,11 @@ export function App({ controller }: { controller: LabController }) {
             <p>
               Muévete. Persigue. Pierde el equilibrio.
               <br />
-              {session.options.bots
-                ? 'Los bots juegan con tus mismas reglas.'
-                : 'Entrena a tu ritmo, sin bots.'}
+              {network.role
+                ? 'Partida compartida con un amigo.'
+                : session.options.bots
+                  ? 'Los bots juegan con tus mismas reglas.'
+                  : 'Entrena a tu ritmo, sin bots.'}
             </p>
             <div className="key-guide">
               <p>
@@ -120,7 +195,7 @@ export function App({ controller }: { controller: LabController }) {
                 <kbd>ESPACIO</kbd> Saltar
               </p>
               <p>
-                <kbd>CLIC DER ↔</kbd> Mantener para girar cámara
+                <kbd>MOUSE ↔</kbd> Mirar libremente
               </p>
               <p>
                 <kbd>RUEDA</kbd> Acercar / alejar
@@ -137,13 +212,21 @@ export function App({ controller }: { controller: LabController }) {
             </div>
           </main>
           <div className="lab-actions">
-            <button onClick={() => controller.impact()}>
+            <button
+              disabled={network.role === 'guest'}
+              onClick={() => controller.impact()}
+            >
               Probar impacto <span>↗</span>
             </button>
-            <button className="secondary" onClick={() => controller.reset()}>
+            <button
+              disabled={network.role === 'guest'}
+              className="secondary"
+              onClick={() => controller.reset()}
+            >
               Reiniciar
             </button>
             <button
+              disabled={network.role === 'guest'}
               className="secondary"
               onClick={() => controller.togglePause()}
             >
@@ -239,7 +322,7 @@ export function App({ controller }: { controller: LabController }) {
               ))}
             </div>
           )}
-          {debug && (
+          {debug && network.role !== 'guest' && (
             <DebugPanel
               controller={controller}
               snapshot={state}
@@ -252,7 +335,7 @@ export function App({ controller }: { controller: LabController }) {
               {session.arena ? 'H4 — ARENA ABIERTA' : 'H3 — COMBATE LOCAL'}
             </span>
             <span>
-              Q / E / R SELECCIONAR · IZQ USAR · SHIFT PEO · DER CÁMARA
+              Q / E / R SELECCIONAR · IZQ USAR · SHIFT PEO · MOUSE CÁMARA
             </span>
             <span>60 Hz / RAPIER</span>
           </footer>

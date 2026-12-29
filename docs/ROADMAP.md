@@ -1,4 +1,4 @@
-# Roadmap — H4 implementado, pendiente de revisión humana
+# Roadmap — H5 P2P parcial, pendiente de revisión humana
 
 Cada hito se cierra con CI verde o limitaciones explícitas, pruebas reales y revisión humana. No adelantar fases. Tags sugeridos, solo tras aceptación.
 
@@ -173,3 +173,50 @@ Rama fix/h4-open-center-match. Retirados bloques centrales, colliders, agarres y
 ## H4: paquete Windows para amigos
 
 ZIP portable con Jugar.exe y juego compilado, sin Node.js ni publicacion externa. Compilacion y comprobacion del ZIP extraido correctas. Ver WINDOWS_PLAYTEST.md. H4 sigue pendiente de feedback humano; sin H5.
+
+## H4: animación y arreglos tras segundo match
+
+Checkpoint local 57fc775 / checkpoint/h4-before-animation. En feat/h4-animation-feel se corrige dash por intención y coherencia de rumbo bot, protección frente a trampas encadenadas, aproximación táctica de R y visibilidad de gas. Primera capa procedural de caminar, salto, caída/aterrizaje, recuperación y ataques implementada sin tocar colliders.
+
+No se genera otro ZIP hasta que el usuario lo solicite. No se repite match de tres minutos en esta tarea; regresiones de simulación y navegador, evidencia en H4_VALIDATION.md. H4 pendiente de playtest/aceptación; sin H5.
+
+Ajuste autorizado fix/h4-pee-push: presión del meao duplicada a 24 m/s² de referencia. Prueba comparativa a 0,5 s: desplazamiento 0,446 a 1,009 m y velocidad 1,149 a 2,607 m/s sobre objetivo quieto. Pendiente revisión humana de balance, sin nueva partida ni ZIP.
+
+## H4: gestos secundarios y apoyo de manos
+
+Rama feat/h4-expressive-gestures. Tarea autorizada: frenada/giro, equilibrio visual junto a bordes, reacción direccional a golpes, esfuerzo de agarre/subida, rebote expresivo, gestos faciales de ataques, KO y respawn. Implementados como presentación interrumpible, independiente de colliders, controles y reglas.
+
+Corregido el apoyo de manos: separación de 0,40 m sobre la tangente del borde según facing de agarre; palmas fijas y brazos orientados desde hombros al apoyo. H4 pendiente de revisión humana. Sin H5, nuevo ZIP ni partida de tres minutos.
+
+## H4: prueba grabada con doce bots
+
+Autorizada una sesión grabada con doce bots y humano asistido, reducida a dos minutos por el usuario. Implementado modo local explícito de carga con grupos de colisión y puntos separados; menú normal conserva 0–3 bots. Una ejecución de 121,20 s simulados / ~121,14 s de reloj, trece personajes, sin errores de ejecución. Video y hallazgos en H4_PLAYTEST_12BOTS_2MIN.md: cámara de respawn, pico aislado de articulación al colgar, presión de grupo e identificación. No se aplican correcciones adicionales ni se repite sin solicitud. Sin ZIP, push ni H5; H4 pendiente de aceptación humana.
+
+## H4: doce bots permanentes, placas y hélice reforzada
+
+Rama feat/h4-twelve-bots-arena-traps. Doce bots por defecto también en distribución; cuatro placas direccionales sobre rutas cercanas a huecos; hélice de 6 m más rápida con derribo por impulso tangencial y cooldown. Apariciones ajustadas fuera de peligros y consulta compartida para bots/respawn. El usuario autoriza ZIP actualizado. H4 pendiente de revisión humana; no se repite match grabado ni se avanza a H5.
+
+## Partida local por rondas: autorización del usuario
+
+Implementados lobby con bots/rondas/duración, reloj por tick, marcador Tab, resumen entre rondas, clasificación acumulada, resultado final con podio animado y revancha. Doce bots por defecto; tres rondas de dos minutos editables. Interfaz auxiliar oculta por defecto y revelable con H. Respawn de dos segundos con cámara de arena; agarre con captura cinemática gradual. Alcance local solicitado, sin networking ni aceptación automática de H4/H6. Evidencia y límites en LOCAL_MATCH_VALIDATION.md. ZIP anterior conservado; no se repite partida grabada.
+
+## H5: primera sala P2P con anfitrión autoritativo
+
+El usuario autoriza la propuesta P2P mediante «ok dale» y pide continuar. Implementada primera etapa: dos humanos reales por sala, código privado, anfitrión que simula a 60 Hz, snapshots a 20 Hz y hasta dos bots de relleno. Doce bots se conservan en modo local. WebRTC DataChannels y señalización WebSocket mínima sustituyen el transporte/autoridad Colyseus previstos, por elección explícita del usuario.
+
+Lobby/configuración, pausa del anfitrión, rondas, resultado, revancha y salida sincronizados. El invitado controla player-1; entradas y eventos discretos validados, secuenciados y asociados a la generación de partida. Si sale el anfitrión o invitado, vuelve al lobby; sin migración de host ni reconexión de sesión. STUN por defecto y TURN configurable en servidor, sin despliegue público ni garantías aún entre redes distintas. Ver P2P_VALIDATION.md para evidencia, ejecución y pendientes. H5 parcial, sin aceptación automática, nuevo ZIP o push.
+
+## Primera revisión de cámara libre
+
+Rama feat/h4-free-mouse-camera. Usuario autoriza primero mouse libre sin botón, WASD relativo y rueda 5–8 m con transición suave. Implementados Pointer Lock, clic de captura sin ataque, Escape/liberación, H para auxiliares y mira central para apuntado. Laboratorio conserva cámara previa. Sin cambios a dash, vómito cargado, caca aérea, red o modo nuevo. Pendiente revisión humana de comodidad; ver FREE_CAMERA_VALIDATION.md.
+
+Corrección tras prueba humana de cámara: captura automática al iniciar y fallback funcional si el navegador la rechaza, sin condicionar los disparos exclusivamente a Pointer Lock. Pruebas dirigidas de entrada normal y permiso rechazado; interfaz indica modo alternativo. Sin cambios de combate, red o empaquetado. Ver FREE_CAMERA_VALIDATION.md.
+
+Revisión autorizada de foco: mouse capturado durante juego, liberación al cambiar ventana/Alt+Tab y recaptura segura por clic al volver, sin abrir lobby por blur. Escape y acceso a UI conservados. Ver FREE_CAMERA_VALIDATION.md; sin cambios de combate ni ZIP.
+
+### Revision de empuje y carga (pendiente de balance humano)
+
+- Meao: 24 a 42 m/s2 equivalentes a 60 kg (+75%); conserva alcance 6 m y cooldown 2 s.
+- Vomito: E selecciona, mantener clic carga en 1.2 s, soltar dispara tras 0.25 s. Alcance 3 a 6 m e impulso 200 a 500 N s; movilidad 35%, cooldown 4 s desde liberacion. Barra visible bajo el estado de habilidades. Bots conservan disparo rapido. VFX recibe alcance confirmado.
+- Mierda: derribo con impulso horizontal 160 N s en direccion del movimiento o hacia delante estando quieto; elimina impulso vertical de 40 N s.
+- Validacion: 126 tests, lint, typecheck, build y prueba dirigida Chromium de carga/liberacion correctos. Sin nueva partida humana ni pruebas de red. Bundle grande preexistente.

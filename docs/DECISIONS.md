@@ -163,3 +163,51 @@ La fase de exploración del piloto se adapta al centro plano y se añade una ór
 ## D34: paquete Windows sin instalacion de Node
 
 El usuario pide compilar para probar facilmente en otros PCs. Se adopta ZIP con build web y lanzador pequeno .NET Framework/WinForms: archivos estaticos en loopback y navegador del equipo. Puerto libre, licencias incluidas y sin runtime Node/Electron. No agrega multiplayer ni servicios instalados. Ejecutable sin firma; prueba humana en otros PCs pendiente.
+
+## D35: checkpoint y animación procedural con física independiente
+
+El usuario autoriza arreglos de la segunda ronda y animaciones, solicita guardar primero punto de control y luego pide no empaquetar hasta indicarlo. Se crea commit local 57fc775 y etiqueta checkpoint/h4-before-animation antes de implementar esta capa. El ZIP distribuible no se regenera; no se publica ni se fuerza ninguna rama remota.
+
+Se adopta animación procedural por estados sobre el modelo original: permite pasos, salto, caída y ataques sin introducir ahora assets FBX sin licencia ni imponer root motion a Rapier. La anticipación de salto es compresión visual al despegar y no retrasa la respuesta física. El ragdoll domina al perder control; un rig GLB y animaciones elaboradas quedan para una etapa artística posterior.
+
+Se alinea dash con intención en vez de yaw físico y seguridad bot con ese mismo rumbo. Trampas superpuestas no encadenan otro derribo durante recuperación; se reutiliza protección breve existente al levantarse. R conserva potencia y radio, mejorando aproximación de IA según cooldown. Gas de arena más breve/menos opaco y desvanecido cerca de cámara, sin cambiar el laboratorio.
+
+## D36: duplicar presión del meao
+
+El usuario lo siente débil. Se duplica peeAcceleration de 12 a 24 y se mide desplazamiento con la misma física y frenado, evitando introducir stun o borrar velocidad del objetivo. El valor sigue configurable en F2. No cambia rango, cooldown, visual ni empaquetado.
+
+## Gestos interrumpibles y manos tangenciales (H4)
+
+Se conserva animación procedural sobre el placeholder actual. Los gestos secundarios leen la simulación y contexto del render; no generan root motion ni bloqueos de input. El agarre utiliza facing fijado por grabLedge para calcular la tangente, evitando separación en X global que superponía manos en bordes orientados sobre X. Palmos independientes del squash/rotación del torso mantienen contacto estable. No cambia la física del agarre.
+
+## Modo de carga local para grabación
+
+El usuario autoriza una grabación de dos minutos con doce bots. Se admite una opción explícita de prueba local (stressTest), limitada a doce bots; el menú de desarrollo la ofrece con ?stress=12. Entrenamiento normal continúa limitado a tres bots. Los puntos adicionales existen únicamente en esta sesión y no agregan geometría ni reglas. No cambia el alcance del MVP ni se avanza a multiplayer.
+
+## Doce bots permanentes y trampas de mapa
+
+Nueva autorización del usuario sustituye el límite local de tres bots y el modo temporal de carga: doce por defecto en cliente/simulación/distribución, hasta doce válidos. Se conservan cantidades menores como diagnóstico. Cuatro placas impulsan hacia huecos existentes y la hélice pasa de obstáculo decorativo pequeño a barrido de 6 m con derribo tangencial limitado. Se usan impulsos físicos con cooldown por actor, nunca teletransporte, cambios de controles ni bloqueo infinito cada tick. Sin nuevos mapas o sistemas de progresión. El usuario autoriza expresamente regenerar ZIP tras estos cambios.
+
+## Lobby, rondas y podio locales antes de online
+
+El usuario autoriza expresamente el ciclo completo local: parámetros de rondas/tiempo, marcador Tab, final/podio, revancha y revisión de respawn/agarre. Se implementa esa parte de presentación y flujo sin iniciar multiplayer/servidor ni marcar un hito aceptado. Tres rondas de dos minutos son valores iniciales editables, no balance validado.
+
+KOs acumulados definen ganador, menos caídas desempata; empate exacto comparte puesto, coherente con el criterio original. El podio muestra hasta tres personajes en orden visual estable y comunica empates. Espera de respawn reducida a dos segundos y cámara de arena durante muerte, sin inmunidad nueva. Se mantiene agarre físico con captura gradual para evitar el salto del joint inicial. H muestra auxiliares; HUD relevante permanece visible y Tab abre clasificación.
+
+## Elección P2P en lugar de servidor de juego dedicado
+
+El usuario pregunta por P2P y aprueba implementarlo. Se inicia H5 con dos jugadores mediante WebRTC, autoridad de física/combate en el navegador creador y señalización mínima con ws. Esto sustituye Colyseus para esta etapa por autorización expresa; no es un servidor autoritativo remoto ni se presenta como tal. Cuatro humanos, migración de host, predicción/reconciliación y despliegue quedan fuera de esta primera entrega.
+
+El límite de sala es dos humanos más dos bots. Los doce bots predeterminados se conservan en local; evita escalar ancho de banda y CPU del anfitrión sin medir. La señalización escucha loopback por defecto, valida Origin, limita payload/frecuencia/capacidad y no almacena datos en disco. La salida de cualquiera cierra la sala y devuelve el otro al lobby. STUN/TURN e infraestructura pública necesitan validación en redes reales antes de entregar enlace a amigos.
+
+## Cámara estándar antes de revisar habilidades
+
+Tras feedback de playtest, el usuario aprueba implementar primero cámara al mover el mouse, WASD relativo y rueda con zoom corto. Se sustituye mantener botón derecho por Pointer Lock con clic de entrada consumido; Escape libera y H permite acceder a auxiliares. Primera revisión preserva asignación Q/E/R + clic y Shift; no anticipa el cambio de combate propuesto. La apertura de vista durante respawn sigue fuera del rango de zoom de juego 5–8 m.
+
+## Cámara/disparo sin bloqueo por permisos
+
+Reporte del usuario: cámara y disparos inaccesibles. Se solicita captura al iniciar y se añade recuperación cuando Pointer Lock no está permitido. Preferir una degradación funcional dentro de la ventana a bloquear a la vez cámara y ataques. Se conserva clic de recaptura sin disparo en modo capturado; asignación Q/E/R + clic todavía vigente.
+
+## Confinamiento permitido por navegador
+
+Se implementa el confinamiento solicitado con Pointer Lock; no existe en esta aplicación web una API para impedir que un cursor visible salga de un rectángulo del escritorio. Se conserva Escape como liberación obligatoria del navegador y se solicita clic al volver de Alt+Tab. El fallback de compatibilidad sigue disponible, con límite explícito de no poder confinar si el navegador rechaza Pointer Lock.

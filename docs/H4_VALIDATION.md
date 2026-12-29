@@ -170,3 +170,47 @@ La build mantiene advertencia conocida de tamaño de chunk: 5.260,09 kB / 1.922,
 ## Paquete Windows
 
 Build/tipos y lint correctos. ZIP extraido en ruta con espacios y ejecutable real en modo de comprobacion: HTTP/assets/HEAD, errores y limites de ruta/Host, arena, gas y laboratorio correctos. Sin errores de pagina ni solicitudes externas; servidor detenido al finalizar. No se repite partida ni se afirma verificacion humana del GUI en otro PC. Ver WINDOWS_PLAYTEST.md.
+
+## Animaciones y arreglos de segunda ronda
+
+Checkpoint previo local 57fc775, etiqueta checkpoint/h4-before-animation; cambios posteriores en feat/h4-animation-feel. No se ejecuta empaquetado ni se actualiza el ZIP por instrucción del usuario. No se repite una partida de tres minutos.
+
+Regresiones añaden dash instantáneo contra la dirección física anterior, protección al salir de recuperación, trampas superpuestas que no se disparan dos veces sobre el caído, caminata alternada basada en velocidad, congelación de pose, transiciones salto/caída/aterrizaje, poses de ataque/agarre y ausencia de escritura en snapshot. El ragdoll conserva transforms físicos y se comprueba liberación de meshes. El caso de expulsión/respawn se dirige al borde más cercano: un impulso fijo hacia +X desde cualquier posición no garantiza caer atravesando toda la arena con IA y recuperación nuevas; se conservan aserciones de todas las vidas, separación segura y recursos.
+
+104 tests en 22 archivos correctos, tipos/build correctos. Cinco casos Chromium pertinentes pasaron antes del último afinado visual: cuatro habilidades, R armada, peo de arena, laboratorio independiente y poses procedurales/pausa. Capturas h4-anim-walk/fall/pee/vomit/trap inspeccionadas para revisar postura, proporción y continuidad de efectos. No sustituyen playtest humano de estilo o balance de R. La build mantiene advertencia conocida de bundle: 5.265,34 kB / 1.924,80 kB gzip.
+
+Verificación final de esta capa: 104 tests en 22 archivos, ESLint/Prettier, TypeScript y build correctos. En Chromium la pasada completa dio 15/16, incluido el caso de poses, pausa y ataques. La aserción restante de caída interior leía Z después de que el impulso horizontal ya había llevado el cuerpo más allá de la abertura; se comprueba ahora entrada dentro del hueco antes de soltar movimiento y después caída/KO/respawn, sin relajar límites ni cambiar física. Caso repetido correctamente. Quedan cubiertos los 16 casos, sin afirmar que la pasada completa original fue verde.
+
+El checkpoint local 57fc775 y su etiqueta se conservaron; no se hizo push en esta tarea. El SHA256 del ZIP anterior sigue 7D34FB06A013069767ECC8147FA073C511A1CD2CDA1C7CE3D82252BEE4E99C3A: no se empaquetó ni se actualizó. Falta aprobación humana de la intensidad de animación y balance de R; no se marca H4 aceptado.
+
+## Presión del meao
+
+Rama fix/h4-pee-push. Valor 24 m/s² a 60 kg frente a 12 anterior. Prueba de 30 ticks sobre objetivo quieto: 1,149 a 2,607 m/s y 0,446 a 1,009 m desplazados. Se comprueban rango/canal/cooldown sin cambios; pared y alcance conservan regresiones. 105 tests en 22 archivos correctos. No se actualiza el ZIP ni se repite match.
+
+Verificacion de presion completada: lint, tipos/build, 105 tests y dos casos Chromium de habilidades/chorro correctos. Servidor local HTTP 200; ZIP conservado.
+
+## Gestos secundarios y manos tangenciales
+
+- `npm run lint`: correcto; `npm run build`: correcto, incluye typecheck estricto. Permanece advertencia de tamaño del bundle.
+- `npm test -- --reporter=dot`: 110 tests correctos / 22 archivos. Incluye apoyo tangencial de ambas manos en cuatro orientaciones, conservación del snapshot, liberar recursos, frenada/giro/borde, impacto direccional y exclusión del dash propio, agarre/subida/rebote, KO inicial y respawn, pausa y cara de ataque/alivio.
+- Regresión Chromium: 16/16 correctos en test-results/expressive-gestures. El build se actualizó durante la ejecución; los primeros casos se iniciaron con el bundle anterior. Los casos finales de ataques y animación se ejecutaron tras actualizarlo. Se repite el caso de animación con assertions nuevas para gesto en pausa y alivio.
+- Inspección visual diagnóstica con CharacterView real: test-results/h4-grip-four-directions.png muestra cuatro poses de agarre y palmas separadas sobre bordes orientados a los cuatro puntos cardinales. Es una vista de poses controladas, no una partida ni una prueba humana de agarre.
+- Servidor dev HTTP 200 en http://127.0.0.1:5173/. Sin generar ZIP ni repetir la partida de tres minutos. H4 pendiente de revisión humana de sensación y animaciones.
+
+Repetición dirigida posterior al build: caso de poses procedural correcto (1/1), incluyendo congelación de data-character-gesture durante pausa y transición a alivio tras soltar orine. `npm run typecheck` y `git diff --check` finales correctos.
+
+## Carga local de doce bots: grabación autorizada
+
+Ver H4_PLAYTEST_12BOTS_2MIN.md. Una partida de ~2 min con doce bots y humano asistido; 237 muestras, 57 caídas/49 KOs acreditados, cero errores de ejecución. Registro detecta un pico aislado de jointError de 0,845 m durante agarre y cámara sin acción durante respawn: pendientes, no se proclama estabilidad completa. FPS mediano 17,42 en SwiftShader software con grabación; no equivalente a GPU real. Lint, build/typecheck y 113 tests / 23 archivos correctos. Sin paquete nuevo ni repetición automática.
+
+## Doce bots permanentes, placas y hélice reforzada
+
+- `npm run lint`, `npm run build` con typecheck: correctos. Advertencia de tamaño de bundle conservada.
+- `npm test -- --reporter=dot`: 115 tests / 24 archivos correctos. Nuevas pruebas físicas comprueban las cuatro direcciones de lanzamiento, límites de impulso, cooldown sin apilado por tick, ausencia de teletransporte, derribo tangencial de hélice y exclusión de respawn/actores por encima del barrido.
+- Navegador: 15/16 correctos en test-results/twelve-bots-traps-regression. El caso de menú ampliado falló porque el test no volvía al menú después de tres bots antes de intentar doce. Corregido el recorrido y los contadores esperados; repetición dirigida en test-results/twelve-bots-traps-menu correcta (1/1), cubre doce seleccionados por defecto, 13 participantes, cambios de cantidad y reset. No se atribuye un pase íntegro a la primera ejecución.
+- ZIP actualizado ShitHappens-Windows-H4-20261229-114459-596.zip, verificación real del archivo extraído correcta. Incluye inicio con doce bots, 13 participantes, peo y laboratorio, sin solicitudes externas ni errores de página. Primer intento de verificación interrumpido por ECONNRESET local; segundo completo pasó sin cambiar el archivo. Ver WINDOWS_PLAYTEST.md para hash/ruta/evidencia.
+- Consulta de peligros compartida con navegación y spawn. Cuatro placas señalizadas cerca de huecos y hélice de 6 m; dos pads originales desplazados fuera de su radio. No se repite match grabado ni se resuelven hallazgos de cámara/agarre del informe anterior en esta tarea. Balance y rendimiento con doce bots en GPU real pendientes de prueba humana.
+
+## Ciclo local por rondas
+
+Lobby, rondas/tiempo, Tab, podio, revancha e interfaz limpia con H implementados por solicitud del usuario. Respawn de dos segundos y captura gradual del agarre revisados. Ver LOCAL_MATCH_VALIDATION.md: 120 tests correctos, regresiones de navegador cubiertas en ejecuciones documentadas y prueba dirigida de agarre inclinado. Revisión humana pendiente; sin nueva partida grabada ni ZIP.

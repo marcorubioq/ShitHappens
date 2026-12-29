@@ -5,11 +5,16 @@ import {
   ARENA_BAR,
   ARENA_ICE,
   ARENA_SPRING,
+  ARENA_LAUNCHERS,
+  ARENA_LAUNCHER_CONFIG,
+  arenaHazardAt,
 } from '@sh/shared';
 import type { CharacterSimulation } from '../characters/character-simulation';
 import type { Vector3 } from '@sh/shared';
+import { ArenaHazards } from './arena-hazards';
 
 export class ArenaPhysics {
+  private readonly hazards = new ArenaHazards();
   private readonly bar: RAPIER.RigidBody;
   private readonly springLocks = new Map<string, number>();
   private readonly springSpeed: number;
@@ -49,6 +54,13 @@ export class ArenaPhysics {
         ARENA_BAR.z,
       ),
     );
+    for (const pad of ARENA_LAUNCHERS)
+      world.createCollider(
+        RAPIER.ColliderDesc.cylinder(0.035, ARENA_LAUNCHER_CONFIG.radius)
+          .setTranslation(pad.x, 0.035, pad.z)
+          .setFriction(0.5)
+          .setCollisionGroups(0x00020001),
+      );
     world.createCollider(
       RAPIER.ColliderDesc.cuboid(
         ARENA_BAR.halfLength,
@@ -68,19 +80,7 @@ export class ArenaPhysics {
       : 1;
   }
   dangerous(position: Vector3, padding = 1) {
-    if (
-      Math.hypot(position.x - ARENA_SPRING.x, position.z - ARENA_SPRING.z) <
-        ARENA_SPRING.radius + padding &&
-      position.y < 1.5
-    )
-      return true;
-    if (
-      Math.hypot(position.x - ARENA_BAR.x, position.z - ARENA_BAR.z) <
-        ARENA_BAR.halfLength + padding &&
-      Math.abs(position.y - ARENA_BAR.y) < 1.5
-    )
-      return true;
-    return this.traction(position) < 1;
+    return position.y < 2.2 && arenaHazardAt(position.x, position.z, padding);
   }
   step(
     dt: number,
@@ -97,6 +97,7 @@ export class ArenaPhysics {
       z: 0,
       w: Math.cos(this.angle / 2),
     });
+    this.hazards.step(dt, this.angle, actors);
     for (const [id, time] of this.springLocks) {
       if (time <= dt) this.springLocks.delete(id);
       else this.springLocks.set(id, time - dt);
@@ -126,6 +127,7 @@ export class ArenaPhysics {
     }
   }
   reset() {
+    this.hazards.reset();
     this.angle = 0;
     this.springLocks.clear();
     this.bar.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);

@@ -3,7 +3,7 @@ SHIT HAPPENS - PLAYTEST LOCAL
 PARA JUGAR
 1. Extrae todo el ZIP (clic derecho -> Extraer todo).
 2. Abre la carpeta extraida y haz doble clic en Jugar.exe.
-3. Se abrira el juego en tu navegador. Elige de 0 a 3 bots y pulsa Empezar entrenamiento.
+3. Se abrira el juego en tu navegador. Pulsa Empezar entrenamiento: vienen 12 bots seleccionados.
 
 Deja abierta la ventana del lanzador mientras juegas. Para terminar, cierra la
 pestana del juego y pulsa Cerrar en el lanzador.
@@ -15,6 +15,10 @@ El juego funciona localmente sin conexion a Internet. No abras index.html
 directamente: utiliza Jugar.exe. Conserva la carpeta juego junto al lanzador.
 
 Esta version es individual contra bots. Todavia NO tiene partidas online entre PCs.
+
+NOVEDADES
+12 bots por defecto. Cuatro placas rojas te lanzan hacia los agujeros.
+La helice central es mas grande, gira mas rapido y derriba al golpear.
 
 CONTROLES
 WASD / flechas: moverte. Espacio: saltar.

@@ -1,0 +1,98 @@
+import { expect, it } from 'vitest';
+import { DEFAULT_MATCH, validateMatch } from '@sh/shared';
+import type { ParticipantSnapshot } from '@sh/shared';
+import { RoundMatch } from './round-match';
+import { LocalGameSession } from './local-game-session';
+
+it('validates lobby settings and counts round scores exactly once, including shared places', async () => {
+  for (const config of [
+    { rounds: 0, roundSeconds: 120 },
+    { rounds: 10, roundSeconds: 120 },
+    { rounds: 1, roundSeconds: 29 },
+    { rounds: 1, roundSeconds: 601 },
+    { rounds: 1, roundSeconds: NaN },
+  ])
+    expect(() => validateMatch(config)).toThrow(RangeError);
+  expect(() => validateMatch(DEFAULT_MATCH)).not.toThrow();
+  const session = await LocalGameSession.create({ bots: 2 });
+  try {
+    const players: ParticipantSnapshot[] = session.snapshot().participants;
+    const match = new RoundMatch({ rounds: 2, roundSeconds: 30 }, 1 / 60);
+    players[0]!.kos = 2;
+    players[0]!.falls = 2;
+    players[1]!.kos = 2;
+    players[1]!.falls = 1;
+    const original = structuredClone(players);
+    for (let tick = 0; tick < 1799; tick++) match.step(players);
+    expect(match.snapshot(players).phase).toBe('playing');
+    match.step(players);
+    expect(match.snapshot(players).phase).toBe('round-over');
+    expect(match.snapshot(players).standings[0]!.id).toBe('player-1');
+    for (let i = 0; i < 50; i++) match.step(players);
+    expect(match.snapshot(players).standings[0]!.kos).toBe(2);
+    expect(match.nextRound()).toBe(true);
+    for (const p of players) {
+      p.kos = 0;
+      p.falls = 0;
+    }
+    players[0]!.kos = 1;
+    players[2]!.kos = 3;
+    players[2]!.falls = 2;
+    for (let tick = 0; tick < 1800; tick++) match.step(players);
+    const final = match.snapshot(players);
+    expect(final.phase).toBe('finished');
+    expect(final.remainingSeconds).toBe(0);
+    expect(final.standings.map((p) => [p.id, p.kos, p.falls, p.place])).toEqual(
+      [
+        ['player-0', 3, 2, 1],
+        ['player-2', 3, 2, 1],
+        ['player-1', 2, 1, 3],
+      ],
+    );
+    expect(match.nextRound()).toBe(false);
+    match.reset();
+    for (const p of players) {
+      p.kos = 0;
+      p.falls = 0;
+    }
+    expect(match.snapshot(players).standings.every((p) => p.kos === 0)).toBe(
+      true,
+    );
+    expect(original[0]!.kos).toBe(2);
+  } finally {
+    session.dispose();
+  }
+});
+
+it('stops the physical world at round boundaries and resets lives, combat and totals for rematch', async () => {
+  const session = await LocalGameSession.create({
+    bots: 0,
+    match: { rounds: 2, roundSeconds: 30 },
+  });
+  try {
+    for (let tick = 0; tick < 1800; tick++) session.step();
+    const end = session.snapshot();
+    expect(end.tick).toBe(1800);
+    expect(end.match!.phase).toBe('round-over');
+    session.step({ seq: 5000, moveX: 1, moveZ: 0, jumpPressed: true });
+    expect(session.snapshot()).toEqual(end);
+    expect(session.nextRound()).toBe(true);
+    expect(session.snapshot().match!.round).toBe(2);
+    expect(session.snapshot().tick).toBe(0);
+    expect(session.snapshot().participants[0]!.generation).toBe(1);
+    expect(session.snapshot().combat.traps).toHaveLength(0);
+    for (let tick = 0; tick < 1800; tick++) session.step();
+    expect(session.snapshot().match!.phase).toBe('finished');
+    session.reset();
+    expect(session.snapshot().match!.phase).toBe('playing');
+    expect(session.snapshot().match!.round).toBe(1);
+    expect(session.snapshot().match!.remainingSeconds).toBe(30);
+    expect(
+      session
+        .snapshot()
+        .match!.standings.every((p) => p.kos === 0 && p.falls === 0),
+    ).toBe(true);
+  } finally {
+    session.dispose();
+  }
+});

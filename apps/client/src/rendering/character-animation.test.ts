@@ -1,0 +1,290 @@
+import * as THREE from 'three';
+import { expect, it } from 'vitest';
+import { DEFAULT_CHARACTER, DEFAULT_COMBAT } from '@sh/shared';
+import type { CharacterSnapshot, CombatStateSnapshot } from '@sh/shared';
+import { CharacterAnimation } from './character-animation';
+import { createCharacterView } from './character-view';
+import { CharacterGestures } from './character-gestures';
+import { gripHands } from './grip-hands';
+
+function body(): CharacterSnapshot {
+  return {
+    tick: 10,
+    state: 'grounded',
+    grounded: true,
+    tilt: 0,
+    facing: 0,
+    jumps: 0,
+    force: { x: 0, y: 0, z: 0 },
+    jointError: 0,
+    bodies: 5,
+    joints: 4,
+    config: DEFAULT_CHARACTER,
+    body: {
+      id: 'player-0',
+      position: { x: 0, y: 0.7, z: 0 },
+      velocity: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+    limbs: [],
+  };
+}
+const combat = (): CombatStateSnapshot => ({
+  cooldowns: { pee: 0, vomit: 0, trap: 0, dash: 0 },
+  channeling: false,
+  channelRemaining: 0,
+  windup: null,
+  stunRemaining: 0,
+  immunityRemaining: 0,
+  airDashUsed: false,
+});
+
+it('places both palms along every edge tangent and keeps their support fixed during strain', () => {
+  for (const facing of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+    const scene = new THREE.Scene(),
+      view = createCharacterView(scene),
+      snapshot = body();
+    snapshot.facing = facing;
+    snapshot.state = 'hanging';
+    snapshot.grip = { anchor: { x: 3, y: 0, z: -2 }, ready: false };
+    snapshot.limbs = [0, 1].map((i) => ({
+      ...structuredClone(snapshot.body),
+      id: `arm-${i}`,
+    }));
+    const original = structuredClone(snapshot);
+    const [a, b] = gripHands(snapshot)!;
+    expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeCloseTo(0.4);
+    expect(
+      (a.x - b.x) * Math.sin(facing) + (a.z - b.z) * Math.cos(facing),
+    ).toBeCloseTo(0);
+    expect((a.x + b.x) / 2).toBe(3);
+    expect((a.z + b.z) / 2).toBe(-2);
+    for (let i = 0; i < 30; i++) view.update(snapshot, 1 / 60);
+    expect(scene.getObjectByName('grip-hand-left')!.position.toArray()).toEqual(
+      [a.x, a.y, a.z],
+    );
+    expect(
+      scene.getObjectByName('grip-hand-right')!.position.toArray(),
+    ).toEqual([b.x, b.y, b.z]);
+    expect(snapshot).toEqual(original);
+    delete snapshot.grip;
+    view.update(snapshot, 1 / 60);
+    expect(scene.getObjectByName('grip-hand-left')!.visible).toBe(false);
+    view.dispose();
+    expect(scene.children).toHaveLength(0);
+  }
+});
+
+it('adds braking, turning and edge balance without mutating physics or advancing while paused', () => {
+  const gestures = new CharacterGestures(),
+    snapshot = body();
+  snapshot.body.velocity.z = 5;
+  gestures.update(snapshot, 1 / 60);
+  snapshot.body.velocity.z = 3;
+  expect(gestures.update(snapshot, 1 / 60).name).toBe('brake');
+  snapshot.facing = 0.1;
+  expect(gestures.update(snapshot, 1 / 60).name).toBe('turn');
+  const original = structuredClone(snapshot);
+  const pose = structuredClone(
+    gestures.update(snapshot, 1 / 60, undefined, { edge: true }),
+  );
+  expect(pose.name).toBe('edge');
+  expect(pose.spread).toBeGreaterThan(0);
+  expect(gestures.update(snapshot, 0)).toEqual(pose);
+  expect(snapshot).toEqual(original);
+});
+
+it('reacts to directional impacts and suppresses the self-dash impact gesture', () => {
+  const snapshot = body();
+  for (const direction of [-1, 1]) {
+    const gestures = new CharacterGestures();
+    snapshot.body.velocity.x = 0;
+    gestures.update(snapshot, 1 / 60);
+    snapshot.state = 'unstable';
+    snapshot.body.velocity.x = direction * 4;
+    const pose = gestures.update(snapshot, 1 / 60);
+    expect(pose.name).toBe('hit');
+    expect(Math.sign(pose.roll)).toBe(-direction);
+    gestures.reset();
+    snapshot.body.velocity.x = 0;
+    gestures.update(snapshot, 1 / 60);
+    snapshot.body.velocity.x = direction * 4;
+    expect(
+      gestures.update(snapshot, 1 / 60, undefined, { selfDash: true }).name,
+    ).not.toBe('hit');
+  }
+});
+
+it('sequences hang, climb, rebound, KO and respawn reactions while allowing ragdoll', () => {
+  const gestures = new CharacterGestures(),
+    snapshot = body();
+  expect(gestures.update(snapshot, 1 / 60, undefined, { kos: 2 }).name).toBe(
+    'neutral',
+  );
+  expect(gestures.update(snapshot, 1 / 60, undefined, { kos: 3 }).name).toBe(
+    'victory',
+  );
+  gestures.reset(true);
+  expect(gestures.update(snapshot, 1 / 60).name).toBe('respawn');
+  snapshot.grip = { anchor: { x: 0, y: 0, z: 0 }, ready: true };
+  expect(gestures.update(snapshot, 1 / 60).name).toBe('hang');
+  delete snapshot.grip;
+  snapshot.body.velocity.y = 4;
+  expect(gestures.update(snapshot, 1 / 60).name).toBe('climb');
+  gestures.reset();
+  gestures.update(snapshot, 1 / 60);
+  snapshot.rebounding = true;
+  gestures.update(snapshot, 1 / 60);
+  const rebound = gestures.update(snapshot, 1 / 60);
+  expect(rebound.name).toBe('rebound');
+  expect(rebound.kick).toBeGreaterThan(0);
+  snapshot.state = 'downed';
+  const passive = gestures.update(snapshot, 1 / 60);
+  expect([
+    passive.lean,
+    passive.roll,
+    passive.twist,
+    passive.bob,
+    passive.arms,
+    passive.kick,
+    passive.spread,
+  ]).toEqual([0, 0, 0, 0, 0, 0, 0]);
+});
+
+it('puffs cheeks during attack preparation and shows relief after pee', () => {
+  const gestures = new CharacterGestures(),
+    snapshot = body(),
+    state = combat();
+  state.windup = { ability: 'vomit', remaining: 0.3 };
+  expect(gestures.update(snapshot, 1 / 60, state).cheek).toBeGreaterThan(0);
+  state.windup = null;
+  state.channeling = true;
+  gestures.update(snapshot, 1 / 60, state);
+  state.channeling = false;
+  expect(gestures.update(snapshot, 1 / 60, state).name).toBe('relief');
+});
+
+it('keeps podium dance, jumping and simple idle distinct and freezes presentation at zero delta', () => {
+  const snapshot = body();
+  const original = structuredClone(snapshot);
+  const dance = new CharacterGestures(),
+    jump = new CharacterGestures(),
+    idle = new CharacterGestures();
+  let maximumJump = 0,
+    maximumTwist = 0,
+    maximumKick = 0;
+  for (let frame = 0; frame < 150; frame++) {
+    const a = dance.update(snapshot, 1 / 60, undefined, {
+      celebration: 'dance',
+    });
+    const b = jump.update(snapshot, 1 / 60, undefined, { celebration: 'jump' });
+    const c = idle.update(snapshot, 1 / 60, undefined, { celebration: 'idle' });
+    maximumJump = Math.max(maximumJump, b.bob);
+    maximumTwist = Math.max(maximumTwist, Math.abs(a.twist));
+    maximumKick = Math.max(maximumKick, Math.abs(a.kick));
+    expect(c.bob).toBe(0);
+    expect(c.twist).toBe(0);
+    expect(c.kick).toBe(0);
+  }
+  expect(maximumJump).toBeGreaterThan(0.35);
+  expect(maximumTwist).toBeGreaterThan(0.15);
+  expect(maximumKick).toBeGreaterThan(0.3);
+  const pose = structuredClone(dance.update(snapshot, 0));
+  expect(dance.update(snapshot, 0)).toEqual(pose);
+  expect(snapshot).toEqual(original);
+});
+
+it('walks with alternating limbs based on speed, pauses exactly and never edits the snapshot', () => {
+  const animation = new CharacterAnimation(),
+    snapshot = body();
+  snapshot.body.velocity.z = 4;
+  const original = structuredClone(snapshot);
+  for (let i = 0; i < 12; i++) animation.update(snapshot, 1 / 60);
+  const pose = structuredClone(animation.update(snapshot, 1 / 60));
+  expect(pose.mode).toBe('walk');
+  expect(Math.abs(pose.swing[2]!)).toBeGreaterThan(0.1);
+  expect(pose.swing[2]! * pose.swing[3]!).toBeLessThan(0);
+  expect(animation.update(snapshot, 0)).toEqual(pose);
+  expect(snapshot).toEqual(original);
+  snapshot.body.velocity.z = 0;
+  for (let i = 0; i < 60; i++) animation.update(snapshot, 1 / 60);
+  expect(animation.update(snapshot, 1 / 60).gait).toBeLessThan(0.01);
+});
+it('reads takeoff, falling, landing, ragdoll and recovery as separate physical states', () => {
+  const animation = new CharacterAnimation(),
+    snapshot = body();
+  animation.update(snapshot, 1 / 60);
+  snapshot.grounded = false;
+  snapshot.state = 'airborne';
+  snapshot.jumps = 1;
+  snapshot.body.velocity.y = 6;
+  expect(animation.update(snapshot, 1 / 60).mode).toBe('takeoff');
+  for (let i = 0; i < 15; i++) animation.update(snapshot, 1 / 60);
+  expect(animation.update(snapshot, 1 / 60).mode).toBe('rise');
+  snapshot.body.velocity.y = -6;
+  expect(animation.update(snapshot, 1 / 60).mode).toBe('fall');
+  snapshot.grounded = true;
+  snapshot.body.velocity.y = 0;
+  snapshot.state = 'grounded';
+  for (let i = 0; i < 3; i++) animation.update(snapshot, 1 / 60);
+  const landing = animation.update(snapshot, 1 / 60);
+  expect(landing.mode).toBe('land');
+  expect(landing.stretch).toBeLessThan(1);
+  snapshot.state = 'downed';
+  expect(animation.update(snapshot, 1 / 60).mode).toBe('ragdoll');
+  snapshot.state = 'recovering';
+  expect(animation.update(snapshot, 1 / 60).mode).toBe('recover');
+  animation.reset();
+  expect(animation.update(body(), 1 / 60).mode).toBe('idle');
+});
+it('animates channeling, vomit windup/burst and caca preparation, then lets hanging override attacks', () => {
+  const animation = new CharacterAnimation(),
+    snapshot = body(),
+    state = combat();
+  state.channeling = true;
+  expect(animation.update(snapshot, 1 / 60, state).mode).toBe('pee');
+  state.channeling = false;
+  state.windup = { ability: 'vomit', remaining: DEFAULT_COMBAT.vomitWindup };
+  expect(animation.update(snapshot, 1 / 60, state).mode).toBe('vomit');
+  state.windup = null;
+  const event = {
+    id: 1,
+    kind: 'vomit' as const,
+    actorId: 'player-0',
+    position: { x: 0, y: 1, z: 0 },
+    direction: { x: 0, y: 0, z: 1 },
+    remaining: 0.35,
+  };
+  for (let i = 0; i < 10; i++) animation.update(snapshot, 1 / 60, state, event);
+  expect(
+    animation.update(snapshot, 1 / 60, state, event).mouth,
+  ).toBeGreaterThan(3);
+  for (let i = 0; i < 60; i++) animation.update(snapshot, 1 / 60, state, event);
+  state.windup = { ability: 'trap', remaining: 0.3 };
+  expect(animation.update(snapshot, 1 / 60, state).mode).toBe('trap');
+  snapshot.grip = { anchor: { x: 1, y: 0, z: 0 }, ready: false };
+  snapshot.state = 'hanging';
+  expect(animation.update(snapshot, 1 / 60, state).mode).toBe('hang');
+});
+it('keeps downed visual limbs on physical transforms and disposes scene objects', () => {
+  const scene = new THREE.Scene(),
+    view = createCharacterView(scene),
+    snapshot = body();
+  snapshot.state = 'downed';
+  snapshot.grounded = true;
+  snapshot.limbs = [
+    {
+      id: 'limb',
+      position: { x: 2, y: 3, z: 4 },
+      velocity: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+  ];
+  view.update(snapshot, 1 / 60, { stretch: 1.5, lean: 0.5, limbSwing: 1 });
+  const root = scene.getObjectByName('character-body')!;
+  expect(root.userData.animation).toBe('ragdoll');
+  const limb = scene.children.find((child) => child.position.x === 2)!;
+  expect(limb.position.toArray()).toEqual([2, 3, 4]);
+  view.dispose();
+  expect(scene.children).toHaveLength(0);
+});

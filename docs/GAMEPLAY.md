@@ -226,3 +226,92 @@ Estos ajustes están implementados y pendientes de pruebas de juego por petició
 ## Arena abierta sin cubos centrales
 
 A petición del usuario se eliminan middle y summit: centro transitable a Y=0, sin plataformas elevadas, colliders ni agarres superiores. Barra y pivote bajan a suelo (centro de barra Y=0,42), spawns elevados a Y=1,4 y grafo solo a nivel base. Se conservan cuatro huecos, bordes/agarres reales, hielo y trampolín. El menú pasa a Arena abierta; el identificador interno de opción vertical se conserva por compatibilidad. El laboratorio de peo independiente no cambia.
+
+## Animación procedural y arreglos de intención
+
+El dash toma dirección de movimiento del tick normalizada (WASD/flechas); sin movimiento usa facing. No espera al giro físico del torso ni cambia posición por teletransporte. La misma función dashDirection resuelve dirección en autoridad y comprobación de suelo de bots. El gas del peo se orienta contra la dirección confirmada del evento, aunque el cuerpo aún esté girando.
+
+Las trampas no vuelven a derribar víctimas que siguen downed/recovering o con protección breve. Al recuperar apoyo y salir del derribo se aplica protección existente stunImmunity (0,9 s por defecto), también usada por vómito/mojón. No protege de empuje continuo de orine o knockback normal del dash. La trampa no se consume por pasar sobre una víctima protegida.
+
+La IA puede aproximarse para un salto de cabeza desde su órbita cuando el cooldown de caca está disponible, con una ventana táctica y comprobación de suelo; ya no exige una distancia a la que su separación habitual impedía llegar. No se aumenta alcance ni fuerza de R. La facilidad de acertar con humano sigue pendiente de playtest.
+
+Animación visual por estados: respiración mínima en reposo; pasos alternados y balanceo ligados a velocidad; compresión inmediata de despegue sin retrasar salto físico, extensión ascendente, brazos abiertos al caer, compresión de aterrizaje y recuperación; poses de orine, preparación/expulsión de vómito, cuclillas de caca, rebote y stun. El peo conserva su resorte de squash/stretch. Caído/derribado usa transforms del ragdoll, sin ciclo de caminata ni pose de ataque por encima. Agarre conserva manos ancladas.
+
+El perfil de gas de arena usa opacidad 0,36, vida 1,35 s y tamaño final 0,72, con desvanecimiento a menos de 3 m de cámara. El laboratorio independiente conserva su perfil y distorsión opcional; los líquidos no cambian.
+
+### Meao con mayor empuje
+
+peeAcceleration vigente 24 m/s² a referencia de 60 kg, antes 12: fuerza de 1.440 N frente a 720 N. Se conserva alcance 6 m, canal 2 s, cooldown 2 s, anchura y movilidad. No se anula control del objetivo ni se modifica el frenado: es una fuerza continua, compartida con bots.
+
+## Gestos secundarios y agarre visual
+
+La frenada inclina el cuerpo y abre brazos, el giro añade contrapeso y torsión. A menos de 0,8 m de un borde se muestra equilibrio visual sin frenar automáticamente. Los cambios bruscos de velocidad en estados de impacto producen reacción direccional breve; el dash propio queda excluido. El ragdoll mantiene sus transformaciones físicas.
+
+Al colgar, las dos palmas se separan 0,40 m siguiendo la tangente del borde y permanecen sobre el apoyo, con brazos dirigidos desde los hombros. El esfuerzo mueve cuerpo/piernas sin desplazar las manos. Al subir aparece una recogida de piernas de 0,5 s. El rebote incorpora patada y torsión visual de 0,45 s, conservando el control del segundo salto.
+
+Mejillas durante preparación de vómito/caca, alivio tras orine, celebración breve al aumentar KOs y reacción de respawn. Son gestos interrumpibles: no bloquean ataques, movimiento o salto. Ningún parámetro físico se modifica en esta tarea.
+
+## Prueba de carga local: doce bots
+
+Solo para la prueba autorizada: ?stress=12 en servidor de desarrollo permite elegir doce bots (más el humano). Se conservan reglas, fuerzas, cooldowns y comportamiento de IA. Se calculan colisiones entre todos los participantes y se amplían los puntos de aparición sobre el mismo suelo. El menú normal y el build de distribución conservan 0–3 bots. No constituye balance validado para trece participantes.
+
+## Doce bots permanentes y peligros activos
+
+El usuario pide conservar doce bots como valor normal: DEFAULT_TRAINING.bots=12 y menú con doce seleccionados al abrir/volver. Se retira la condición de desarrollo/stressTest; las cantidades reducidas siguen disponibles para pruebas. Límite validado 0–12; trece cuerpos articulados de personaje con grupos de colisión cruzados. Puntos de aparición adicionales separados y fuera de peligros; dos pads originales se mueven al ampliar el barrido de la hélice.
+
+Cuatro placas direccionales: centros (±5, ±5) m, radio 0,95 m, velocidad horizontal objetivo 8 m/s y vertical 4,6 m/s, pausa 1,1 s por actor. Flechas indican dirección hacia los agujeros laterales. Se activa en contacto bajo con la placa, no al pasar saltando por encima. Impulso horizontal máximo 800 N·s y vertical 450 N·s; se conserva velocidad perpendicular y no se escribe posición.
+
+Hélice: longitud total 6 m (antes 2,3), radio de sección 0,20 m, altura central 0,65 m, velocidad angular 3,2 rad/s (antes 1,8). Contacto cercano aplica impulso tangencial hasta velocidad proyectada objetivo 7,5 m/s, elevación 2,2 m/s y derribo. Impulsos limitados a 700/200 N·s horizontal/vertical; bloqueo 0,9 s por actor. El collider cinemático sigue resolviendo contacto real. Placas/hélice comparten un bloqueo de peligro por actor para evitar acumulación cada frame; trampolín original conserva su bloqueo propio.
+
+Navegación directa, consulta de peligro y elección de respawn usan arenaHazardAt compartida. No se cambian habilidades, gravedad, controles ni contador de partida. El balance de trece actores con estos peligros queda pendiente de prueba humana.
+
+## Partida local por rondas
+
+Lobby con doce bots por defecto y configuración de 1–9 rondas, 30–600 segundos enteros por ronda. Valores iniciales: tres rondas de 120 s. La selección se valida en cliente y simulación. Sin temporizador de pared: el reloj cuenta ticks físicos y se detiene con pausa, pestaña oculta o lobby.
+
+Cada KO atribuido vale un punto. Clasificación por KOs acumulados en todas las rondas, luego menos caídas; igualdad completa comparte puesto. El orden estable del lobby solo ordena visualmente los empatados. Al llegar a cero se congela la simulación antes de que entren más golpes o KOs. Las caídas pendientes que aún no alcanzaron el plano de muerte no se completan fuera del tiempo.
+
+Entre rondas se muestra clasificación y botón Siguiente ronda. Al continuar, se reinician vidas, cuerpos, trampas, cooldowns, peligros y puntuación de la ronda; se conservan totales y configuración. La partida termina al completar todas las rondas. Podio de los tres primeros puestos visuales: primero baila, segundo salta y tercero respira en idle. Los empates se indican explícitamente y no se resuelven por el orden decorativo del podio. Menos de tres participantes solo ocupa sus plazas reales. Revancha conserva parámetros y reinicia rondas, puntuación, vidas y habilidades.
+
+Durante la partida se ven por defecto habilidades, tiempo y ronda. H muestra/oculta datos auxiliares de física, posiciones, participantes y controles del laboratorio. Tab mantenido abre el marcador y al soltarlo se cierra; también hay botón. El marcador no pausa el combate. No secuestrar Tab al editar campos del lobby. Fin de ronda/partida conserva controles de navegación por teclado.
+
+Respawn predeterminado de 2 s, antes 3. Conserva selección de aparición segura fuera de enemigos/peligros/trampas. Mientras cae y reaparece el humano, la cámara abre encuadre hacia suelo de arena en vez de seguir el vacío; vuelve al personaje suavemente y conserva yaw manual. No se añaden inmunidades ni modificaciones de fuerzas del combate.
+
+Agarre: el punto cinemático comienza en el anclaje superior real del torso inclinado y se acerca al borde a velocidad máxima de 3 m/s, evitando corrección posicional instantánea por crear un joint desalineado. Se rechaza captura a velocidades totales superiores a 12 m/s. Espera de 3 s para subir y vulnerabilidad a ataques conservadas; sin cuenta atrás. El torso sigue dinámico, sin teletransporte o asignación de velocidad para agarrar.
+
+## Sala P2P inicial
+
+Modo local conserva doce bots por defecto. Crear sala cambia a dos humanos y permite 0–2 bots; anfitrión configura mapa/rondas/duración e inicia. Invitado une mediante código de seis caracteres y recibe parámetros; no puede cambiar física, pausar, reiniciar, avanzar ronda ni ordenar revancha. El anfitrión publica todas esas transiciones y decide física, impactos, KOs y respawns.
+
+Entradas remotas a 30 Hz, snapshots a 20 Hz, simulación del anfitrión a 60 Hz. Se libera entrada tras 250 ms sin controles nuevos; acciones discretas consumidas una vez y paquetes previos a revancha descartados por epoch. Invitado interpola estados y reproduce efectos localmente; no se transmiten partículas. Sin predicción en esta primera versión, la respuesta remota tendrá latencia de red.
+
+Escape del invitado abre su menú y deja de enviar controles; puede volver a la partida. Escape del anfitrión devuelve ambos al lobby de sala y congela la partida. Si cualquiera sale o se pierde la conexión, se cierra la sala y se vuelve al lobby normal; no hay migración/reconexión. Si el host oculta la pestaña, la simulación se pausa; una suspensión larga puede cerrar la conexión por heartbeat. No se añade lobby público, cuentas ni matchmaking.
+
+## Cámara libre con ratón: primera revisión de controles
+
+Autorizado primero el cambio de cámara, sin aplicar todavía vómito cargado, nuevas asignaciones de ataques, cambios del dash o retirada de caca aérea. Red/crossplay y modo El Botín permanecen en standby.
+
+Un clic izquierdo sobre escenario captura el mouse mediante Pointer Lock; ese clic no ataca. Movimiento del ratón orbita sin botones y sin límites del cursor. Escape libera cursor y abre lobby; H libera cursor para consultar auxiliares sin abandonar partida. Volver a capturar requiere otro clic sobre escenario. Pausa, resultados y salida liberan cursor/entradas, y los listeners se limpian con la escena.
+
+WASD conserva movimiento relativo al yaw actual de cámara, no a la inclinación vertical. La cámara no cambia yaw por caminar, retroceder, golpes o bamboleo; C recentra explícitamente. Durante captura, las habilidades apuntan en la dirección horizontal de la mira central. El cuerpo gira según las reglas físicas actuales y no se transforma por root motion.
+
+Zoom de juego: 6,5 m inicial, rango 5–8 m, objetivo por rueda limitado por evento y acercamiento exponencial de 12 s⁻¹. No modifica yaw, pitch ni FOV. Pitch manual limitado a 0,20–1,05 rad. Se conserva seguimiento amortiguado y encuadre de respawn existente, que abre temporalmente la vista a 13 m durante muerte; no es zoom de juego seleccionable. Laboratorio independiente mantiene controles orbitales anteriores y su rango de rueda.
+
+## Reparación de acceso a cámara y disparo
+
+El usuario informa que no puede girar ni disparar. Se elimina la dependencia exclusiva de Pointer Lock: al iniciar desde el lobby se solicita captura automáticamente sobre la vista nueva. Si el navegador la rechaza o no implementa la API, se activa modo alternativo de mouse libre dentro del canvas, conservando apuntado central y ataques Q/E/R + clic. En modo normal, la recaptura manual sigue consumiendo el clic inicial para no atacar por accidente.
+
+La UI distingue captura de modo alternativo y muestra retícula en ambos. El fallback no permite giro ilimitado fuera de los bordes de la ventana: es recuperación de compatibilidad, no sustituto equivalente de Pointer Lock. H/menú siguen siendo accesibles y los errores de permiso se manejan sin bloquear el juego. No se cambian asignación ni balance de habilidades.
+
+## Captura al cambiar de ventana
+
+Usuario solicita confinar mouse salvo Alt+Tab. Se usa Pointer Lock mientras la ventana de juego tiene foco; no se intercepta Alt+Tab ni se cambia el sistema operativo. Blur libera captura, limpia controles y detiene avance local hasta recuperar foco. Perder captura por salir de la ventana no abre lobby. Al volver se exige un clic de recaptura, consumido sin ataque; el navegador requiere gesto de usuario. Escape sigue liberando/abriendo menú y H/F2 permiten interfaz auxiliar.
+
+Si el navegador rechaza Pointer Lock, el fallback permite cámara/disparos dentro del canvas pero no puede confinar cursor por fuera de las capacidades del navegador. El fallback se desactiva al perder foco para ofrecer recaptura segura al volver. No se afirma confinamiento nativo de un cursor visible en un rectángulo: en web se captura y oculta el cursor para obtener movimiento relativo ilimitado.
+
+### Revision de empuje y carga (pendiente de balance humano)
+
+- Meao: 24 a 42 m/s2 equivalentes a 60 kg (+75%); conserva alcance 6 m y cooldown 2 s.
+- Vomito: E selecciona, mantener clic carga en 1.2 s, soltar dispara tras 0.25 s. Alcance 3 a 6 m e impulso 200 a 500 N s; movilidad 35%, cooldown 4 s desde liberacion. Barra visible bajo el estado de habilidades. Bots conservan disparo rapido. VFX recibe alcance confirmado.
+- Mierda: derribo con impulso horizontal 160 N s en direccion del movimiento o hacia delante estando quieto; elimina impulso vertical de 40 N s.
+- Validacion: 126 tests, lint, typecheck, build y prueba dirigida Chromium de carga/liberacion correctos. Sin nueva partida humana ni pruebas de red. Bundle grande preexistente.

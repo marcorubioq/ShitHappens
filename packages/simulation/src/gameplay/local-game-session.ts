@@ -29,6 +29,8 @@ import { CombatGeometry } from '../abilities/combat-geometry';
 import { ArenaPhysics } from '../arena/arena-physics';
 import { arenaSteer } from '../arena/arena-navigation';
 import { KoTracker } from '../arena/ko-tracker';
+import { participantGroups, stressSpawnPoints } from './stress-layout';
+import { RoundMatch } from './round-match';
 
 interface Participant {
   id: string;
@@ -41,6 +43,7 @@ interface Participant {
   falls: number;
 }
 export class LocalGameSession {
+  private readonly match: RoundMatch | null;
   private tick = 0;
   private disposed = false;
   private readonly participants: Participant[] = [];
@@ -53,6 +56,9 @@ export class LocalGameSession {
     readonly options: Readonly<TrainingOptions>,
     combatConfig: Partial<CombatConfig>,
   ) {
+    this.match = options.match
+      ? new RoundMatch(options.match, config.fixedDelta)
+      : null;
     this.arena = options.arena === 'vertical' ? new ArenaPhysics(world) : null;
     this.combat = new CombatSystem(
       new CombatGeometry(world),
@@ -69,11 +75,11 @@ export class LocalGameSession {
       },
     );
     const pads = this.spawnPoints();
-    for (let i = 0; i <= options.bots; i++) {
+    const humans = options.humans ?? 1;
+    for (let i = 0; i < options.bots + humans; i++) {
       const id = `player-${i}`;
       const spawn = pads[i]!;
-      const bit = 1 << (i + 2);
-      const groups = ((1 | bit) << 16) | (2 | (0x3c & ~bit));
+      const groups = participantGroups(i, options.bots + humans);
       const character = CharacterSimulation.attach(world, config, {
         id,
         position: spawn,
@@ -85,14 +91,15 @@ export class LocalGameSession {
         id,
         character,
         spawn,
-        brain: i
-          ? new BotBrain(
-              id,
-              options.botConfig,
-              config.fixedDelta,
-              this.combat.config,
-            )
-          : null,
+        brain:
+          i >= humans
+            ? new BotBrain(
+                id,
+                options.botConfig,
+                config.fixedDelta,
+                this.combat.config,
+              )
+            : null,
         generation: 0,
         respawning: false,
         remaining: 0,
@@ -112,8 +119,20 @@ export class LocalGameSession {
         ...(overrides.botConfig ?? DEFAULT_TRAINING.botConfig),
       }),
     });
-    if (!Number.isInteger(options.bots) || options.bots < 0 || options.bots > 3)
-      throw new RangeError('Bots must be 0..3');
+    const maxBots = 12;
+    if (
+      !Number.isInteger(options.bots) ||
+      options.bots < 0 ||
+      options.bots > maxBots
+    )
+      throw new RangeError(`Bots must be 0..${maxBots}`);
+    if (
+      (options.humans !== undefined &&
+        options.humans !== 1 &&
+        options.humans !== 2) ||
+      options.bots + (options.humans ?? 1) > 13
+    )
+      throw new RangeError('Invalid human slots');
     if (
       options.arena !== undefined &&
       options.arena !== 'flat' &&
@@ -146,8 +165,12 @@ export class LocalGameSession {
       throw error;
     }
   }
-  step(humanInput?: PlayerInput): void {
+  step(
+    humanInput?: PlayerInput,
+    remoteInputs?: ReadonlyMap<string, PlayerInput>,
+  ): void {
     this.assertAlive();
+    if (this.match && !this.match.playing) return;
     if (humanInput) validateInput(humanInput);
     const before = this.snapshot().participants;
     const commands = new Map<string, PlayerInput | undefined>();
@@ -170,8 +193,11 @@ export class LocalGameSession {
             this.config.groundHalfExtent,
             this.combat.control(actor.id).stunned,
             this.arena ? arenaSteer : undefined,
+            this.combat.actorState(actor.id),
           )
-        : humanInput;
+        : actor.id === 'player-0'
+          ? humanInput
+          : remoteInputs?.get(actor.id);
       commands.set(actor.id, actor.respawning ? undefined : command);
       actor.character.prepareStep(actor.respawning ? undefined : command, {
         ...this.combat.control(actor.id, command),
@@ -218,8 +244,11 @@ export class LocalGameSession {
         }
       }
     }
+    this.match?.step(this.snapshot().participants);
   }
   private spawnPoints(): Vector3[] {
+    if (this.options.bots + (this.options.humans ?? 1) > 4)
+      return stressSpawnPoints(this.config, !!this.arena);
     if (this.arena) return ARENA_SPAWNS.map((p) => ({ ...p }));
     const d = this.config.groundHalfExtent * 0.4;
     const y = this.config.spawnHeight;
@@ -298,8 +327,15 @@ export class LocalGameSession {
     const participants: ParticipantSnapshot[] = this.participants.map(
       (p, i) => ({
         id: p.id,
-        name: i ? `Bot ${i}` : 'Tú',
-        color: PARTICIPANT_COLORS[i]!,
+        name:
+          i < (this.options.humans ?? 1)
+            ? this.options.humans === 2
+              ? i === 0
+                ? 'Anfitrión'
+                : 'Invitado'
+              : 'Tú'
+            : `Bot ${i - (this.options.humans ?? 1) + 1}`,
+        color: PARTICIPANT_COLORS[i % PARTICIPANT_COLORS.length]!,
         isBot: !!p.brain,
         character: p.character.snapshot(),
         bot: p.brain
@@ -315,6 +351,7 @@ export class LocalGameSession {
       }),
     );
     return {
+      ...(this.match ? { match: this.match.snapshot(participants) } : {}),
       ...(this.arena
         ? { arena: { barAngle: this.arena.angle, kos: this.kos.snapshot() } }
         : {}),
@@ -339,6 +376,16 @@ export class LocalGameSession {
   }
   reset(): void {
     this.assertAlive();
+    this.match?.reset();
+    this.resetWorld();
+  }
+  nextRound(): boolean {
+    this.assertAlive();
+    if (!this.match?.nextRound()) return false;
+    this.resetWorld();
+    return true;
+  }
+  private resetWorld(): void {
     this.tick = 0;
     this.combat.reset();
     this.arena?.reset();

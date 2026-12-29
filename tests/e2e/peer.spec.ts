@@ -1,0 +1,196 @@
+import { captureMouse } from './camera-controls';
+import { expect, test } from '@playwright/test';
+
+test('two WebRTC peers share authority, controls, rounds, rematch and host disconnect', async ({
+  browser,
+}) => {
+  test.setTimeout(125000);
+  const a = await browser.newContext(),
+    b = await browser.newContext();
+  const host = await a.newPage(),
+    guest = await b.newPage(),
+    errors: string[] = [];
+  for (const p of [host, guest])
+    p.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await Promise.all([host.goto('/'), guest.goto('/')]);
+    await host.getByRole('button', { name: 'Crear sala', exact: true }).click();
+    await expect(host.getByTestId('room-code')).toHaveText(/^[A-F0-9]{6}$/);
+    const code = await host.getByTestId('room-code').innerText();
+    await guest.getByLabel('Código de sala', { exact: true }).fill(code);
+    await guest.getByRole('button', { name: 'Unirse', exact: true }).click();
+    await expect(host.getByTestId('peer-status')).toContainText('Los dos', {
+      timeout: 25000,
+    });
+    await expect(guest.getByTestId('peer-status')).toContainText('Los dos', {
+      timeout: 25000,
+    });
+    await host.getByRole('radio', { name: '0 bots', exact: true }).click();
+    await host
+      .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
+      .click();
+    await host.getByLabel('Cantidad de rondas').fill('1');
+    await host.getByLabel('Tiempo por ronda', { exact: true }).fill('30');
+    await expect(guest.getByLabel('Sala P2P')).toContainText('1 rondas');
+    await host.screenshot({ path: 'test-results/p2p-host-lobby.png' });
+    await host.getByRole('button', { name: 'Empezar partida' }).click();
+    await expect(
+      guest.getByLabel('Estado de partida', { exact: true }),
+    ).toBeVisible({ timeout: 15000 });
+    await host.keyboard.press('KeyH');
+    await guest.keyboard.press('KeyH');
+    await expect(guest.getByTestId('participant')).toHaveCount(2);
+    await expect(guest.getByTestId('state')).toHaveAttribute(
+      'data-state',
+      'grounded',
+    );
+    const before = Number(await guest.getByTestId('position-z').innerText());
+    await guest.keyboard.down('KeyW');
+    await guest.waitForTimeout(700);
+    await guest.keyboard.up('KeyW');
+    await expect
+      .poll(async () =>
+        Math.abs(
+          Number(await guest.getByTestId('position-z').innerText()) - before,
+        ),
+      )
+      .toBeGreaterThan(0.5);
+    await guest.keyboard.press('Space');
+    await expect(guest.getByTestId('jumps')).toHaveText('1');
+    await guest.keyboard.press('KeyE');
+    await captureMouse(guest);
+    await guest.mouse.click(800, 400);
+    await expect
+      .poll(async () =>
+        Number(
+          await guest
+            .getByTestId('ability-vomit')
+            .getAttribute('data-cooldown'),
+        ),
+      )
+      .toBeGreaterThan(2);
+    await guest.keyboard.press('Shift');
+    await expect
+      .poll(async () =>
+        Number(
+          await guest.getByTestId('ability-dash').getAttribute('data-cooldown'),
+        ),
+      )
+      .toBeGreaterThan(1);
+    await guest.screenshot({ path: 'test-results/p2p-guest-play.png' });
+    await host.getByRole('button', { name: 'Pausar', exact: true }).click();
+    await guest.waitForTimeout(250);
+    const tick = await guest.getByTestId('tick').innerText();
+    await guest.waitForTimeout(250);
+    await expect(guest.getByTestId('tick')).toHaveText(tick);
+    await host.getByRole('button', { name: 'Reanudar', exact: true }).click();
+    await expect(
+      host.getByRole('dialog', { name: 'Resultado de partida' }),
+    ).toBeVisible({ timeout: 45000 });
+    await expect(
+      guest.getByRole('dialog', { name: 'Resultado de partida' }),
+    ).toBeVisible({ timeout: 10000 });
+    await expect(
+      guest.getByRole('button', { name: 'Esperando al anfitrión' }),
+    ).toBeDisabled();
+    await host.getByRole('button', { name: 'Revancha' }).click();
+    await expect(
+      guest.getByLabel('Estado de partida', { exact: true }),
+    ).toBeVisible();
+    await expect(guest.getByTestId('round-timer')).toHaveText('0:30');
+    await host.close();
+    await expect(
+      guest.getByRole('dialog', { name: 'Lobby de partida' }),
+    ).toBeVisible({ timeout: 15000 });
+    await expect(guest.getByLabel('Sala P2P')).toContainText(
+      /salió|desconect|conexión|responder/,
+    );
+    expect(errors).toEqual([]);
+  } finally {
+    await a.close();
+    await b.close();
+  }
+});
+
+test('two peers tolerate delayed state packets with bots and return cleanly to the room lobby', async ({
+  browser,
+}) => {
+  test.setTimeout(55000);
+  const a = await browser.newContext(),
+    b = await browser.newContext();
+  for (const context of [a, b])
+    await context.addInitScript(() => {
+      const send = RTCDataChannel.prototype.send;
+      let packets = 0;
+      RTCDataChannel.prototype.send = function (
+        data: string | Blob | ArrayBuffer | ArrayBufferView,
+      ) {
+        if (this.label === 'state' && ++packets % 9 === 0) return;
+        setTimeout(() => {
+          if (this.readyState === 'open')
+            (
+              send as (
+                this: RTCDataChannel,
+                value: string | Blob | ArrayBuffer | ArrayBufferView,
+              ) => void
+            ).call(this, data);
+        }, 75);
+      };
+    });
+  const host = await a.newPage(),
+    guest = await b.newPage(),
+    errors: string[] = [];
+  for (const p of [host, guest])
+    p.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await Promise.all([host.goto('/'), guest.goto('/')]);
+    await host.getByRole('button', { name: 'Crear sala', exact: true }).click();
+    await expect(host.getByTestId('room-code')).toHaveText(/^[A-F0-9]{6}$/);
+    await guest
+      .getByLabel('Código de sala', { exact: true })
+      .fill(await host.getByTestId('room-code').innerText());
+    await guest.getByRole('button', { name: 'Unirse', exact: true }).click();
+    await expect(host.getByTestId('peer-status')).toContainText('Los dos', {
+      timeout: 25000,
+    });
+    await host.getByRole('radio', { name: '2 bots', exact: true }).click();
+    await host.getByRole('button', { name: 'Empezar partida' }).click();
+    await expect(
+      guest.getByLabel('Estado de partida', { exact: true }),
+    ).toBeVisible({ timeout: 15000 });
+    await guest.keyboard.press('KeyH');
+    await host.keyboard.press('KeyH');
+    await expect(guest.getByTestId('participant')).toHaveCount(4);
+    const tick = Number(await guest.getByTestId('tick').innerText());
+    await guest.waitForTimeout(1500);
+    expect(Number(await guest.getByTestId('tick').innerText())).toBeGreaterThan(
+      tick + 40,
+    );
+    await guest.keyboard.down('KeyA');
+    await guest.waitForTimeout(250);
+    await guest.keyboard.up('KeyA');
+    await guest.keyboard.down('Tab');
+    await expect(
+      guest.getByRole('dialog', { name: 'Marcador', exact: true }),
+    ).toBeVisible();
+    await guest.keyboard.up('Tab');
+    await host.getByRole('button', { name: 'Menú', exact: true }).click();
+    await expect(
+      guest.getByRole('dialog', { name: 'Lobby de partida' }),
+    ).toBeVisible();
+    await guest.screenshot({ path: 'test-results/p2p-delayed-lobby.png' });
+    await guest
+      .getByRole('button', { name: 'Salir de sala', exact: true })
+      .click();
+    await expect(
+      host.getByRole('dialog', { name: 'Lobby de partida' }),
+    ).toBeVisible();
+    await expect(host.getByLabel('Sala P2P')).toContainText(
+      /desconect|salió|conexión/,
+    );
+    expect(errors).toEqual([]);
+  } finally {
+    await a.close();
+    await b.close();
+  }
+});

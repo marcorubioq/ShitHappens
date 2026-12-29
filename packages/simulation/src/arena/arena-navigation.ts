@@ -2,9 +2,7 @@ import {
   ARENA_NODES,
   ARENA_LINKS,
   arenaHeight,
-  ARENA_ICE,
-  ARENA_SPRING,
-  ARENA_BAR,
+  arenaHazardAt,
 } from '@sh/shared';
 import type { Vector3 } from '@sh/shared';
 
@@ -67,19 +65,7 @@ export function arenaSteer(from: Vector3, to: Vector3): Vector3 | null {
       z = from.z + (to.z - from.z) * t;
     const y = arenaHeight(x, z);
     if (y === null || Math.abs(y - (from.y - 0.7)) > 0.85) direct = false;
-    if (
-      y !== null &&
-      ((y < 0.2 &&
-        Math.abs(x - ARENA_ICE.x) < ARENA_ICE.hx + 0.35 &&
-        Math.abs(z - ARENA_ICE.z) < ARENA_ICE.hz + 0.35) ||
-        (y < 0.2 &&
-          Math.hypot(x - ARENA_SPRING.x, z - ARENA_SPRING.z) <
-            ARENA_SPRING.radius + 0.4) ||
-        (Math.abs(y - (ARENA_BAR.y - 0.42)) < 0.2 &&
-          Math.hypot(x - ARENA_BAR.x, z - ARENA_BAR.z) <
-            ARENA_BAR.halfLength + 0.45))
-    )
-      direct = false;
+    if (y !== null && arenaHazardAt(x, z, 0.4)) direct = false;
   }
   if (direct) return null;
   const route = arenaRoute(from, to);

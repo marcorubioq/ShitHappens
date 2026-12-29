@@ -77,12 +77,43 @@ export const ARENA_ICE = { x: 10, z: 9, hx: 1.8, hz: 2.6, y: 0.025 };
 export const ARENA_SPRING = { x: -11, z: -9, radius: 1.1, y: 0.08, speed: 8.5 };
 export const ARENA_BAR = {
   x: 3.5,
-  y: 0.42,
+  y: 0.65,
   z: 0,
-  halfLength: 1.15,
-  radius: 0.13,
-  speed: 1.8,
+  halfLength: 3,
+  radius: 0.2,
+  speed: 3.2,
+  hitSpeed: 7.5,
+  liftSpeed: 2.2,
+  hitCooldown: 0.9,
 };
+/** Floor launch plates: directions point from the central lanes toward side holes. */
+export const ARENA_LAUNCHERS = [
+  { id: 'launcher-nw', x: -5, z: -5, dx: -1, dz: 0.6 },
+  { id: 'launcher-ne', x: 5, z: -5, dx: 1, dz: 0.6 },
+  { id: 'launcher-sw', x: -5, z: 5, dx: -1, dz: -0.6 },
+  { id: 'launcher-se', x: 5, z: 5, dx: 1, dz: -0.6 },
+] as const;
+export const ARENA_LAUNCHER_CONFIG = {
+  radius: 0.95,
+  speed: 8,
+  liftSpeed: 4.6,
+  cooldown: 1.1,
+};
+
+export function arenaHazardAt(x: number, z: number, padding = 0): boolean {
+  return (
+    Math.hypot(x - ARENA_BAR.x, z - ARENA_BAR.z) <
+      ARENA_BAR.halfLength + padding ||
+    Math.hypot(x - ARENA_SPRING.x, z - ARENA_SPRING.z) <
+      ARENA_SPRING.radius + padding ||
+    (Math.abs(x - ARENA_ICE.x) < ARENA_ICE.hx + padding &&
+      Math.abs(z - ARENA_ICE.z) < ARENA_ICE.hz + padding) ||
+    ARENA_LAUNCHERS.some(
+      (p) =>
+        Math.hypot(x - p.x, z - p.z) < ARENA_LAUNCHER_CONFIG.radius + padding,
+    )
+  );
+}
 export const ARENA_SPAWNS: readonly Vector3[] = [
   { x: -6.5, y: 1.4, z: 10.5 },
   { x: 6.5, y: 1.4, z: 10.5 },
@@ -91,8 +122,8 @@ export const ARENA_SPAWNS: readonly Vector3[] = [
   { x: -12, y: 1.4, z: 12 },
   { x: 12, y: 1.4, z: -12 },
   { x: -3.5, y: 1.4, z: 3.5 },
-  { x: 0, y: 1.4, z: 0 },
-  { x: 3.5, y: 1.4, z: -3.5 },
+  { x: -5.5, y: 1.4, z: 0 },
+  { x: 0, y: 1.4, z: -4 },
 ];
 /** Shared surface query: holes contain no hidden floor at any depth. */
 export function arenaHeight(

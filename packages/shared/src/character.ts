@@ -141,6 +141,11 @@ export function validateCharacter(config: CharacterConfig): void {
 }
 export function validateInput(input: PlayerInput): void {
   if (
+    input.abilities?.vomitHeld !== undefined &&
+    typeof input.abilities.vomitHeld !== 'boolean'
+  )
+    throw new RangeError('Invalid vomitHeld');
+  if (
     input.abilities?.headPoopArmed !== undefined &&
     typeof input.abilities.headPoopArmed !== 'boolean'
   )

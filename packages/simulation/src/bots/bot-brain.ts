@@ -1,4 +1,8 @@
-import { DEFAULT_COMBAT, HEAD_POOP_MIN_FALL_SPEED } from '@sh/shared';
+import {
+  DEFAULT_COMBAT,
+  HEAD_POOP_MIN_FALL_SPEED,
+  dashDirection,
+} from '@sh/shared';
 import type {
   BotConfig,
   BotDebug,
@@ -9,6 +13,7 @@ import type {
   AbilityInput,
   Vector3,
   CombatConfig,
+  CombatStateSnapshot,
 } from '@sh/shared';
 
 interface Command {
@@ -52,6 +57,7 @@ export class BotBrain {
     extent: number,
     stunned = false,
     navigate?: (from: Vector3, to: Vector3) => Vector3 | null,
+    combatState?: CombatStateSnapshot,
   ): PlayerInput {
     if (own.grip) {
       return {
@@ -73,7 +79,14 @@ export class BotBrain {
     } else if (tick >= this.nextDecision) {
       this.nextDecision =
         tick + Math.max(1, Math.round(1 / (this.config.decisionHz * this.dt)));
-      const decision = this.decide(own, others, hasGround, extent, navigate);
+      const decision = this.decide(
+        own,
+        others,
+        hasGround,
+        extent,
+        navigate,
+        combatState,
+      );
       this.queue.push({
         ...decision,
         due: tick + Math.round(this.config.reactionSeconds / this.dt),
@@ -108,6 +121,7 @@ export class BotBrain {
     hasGround: (x: number, z: number) => boolean,
     extent: number,
     navigate?: (from: Vector3, to: Vector3) => Vector3 | null,
+    combatState?: CombatStateSnapshot,
   ): Omit<Command, 'due'> {
     const p = own.body.position;
     const v = own.body.velocity;
@@ -223,21 +237,37 @@ export class BotBrain {
     const headTarget = !['downed', 'recovering', 'fallen'].includes(
       target.character.state,
     );
+    const canHeadAttack =
+      !combatState?.airPoopUsed && (combatState?.cooldowns.trap ?? 0) === 0;
+    const approachingHead =
+      !waypoint &&
+      state !== 'AvoidEdge' &&
+      sameLevel &&
+      headTarget &&
+      canHeadAttack &&
+      distance < 2 &&
+      phase % 32 < 10 &&
+      hasGround(p.x + (dx / distance) * 0.8, p.z + (dz / distance) * 0.8);
+    if (approachingHead && own.grounded) {
+      x = dx / distance;
+      z = dz / distance;
+    }
     if (
       !waypoint &&
       state !== 'AvoidEdge' &&
       sameLevel &&
       headTarget &&
       own.grounded &&
-      distance < 1.05 &&
-      phase % 17 === 0 &&
+      approachingHead &&
+      distance < 1.15 &&
       hasGround(p.x + (dx / distance) * 0.7, p.z + (dz / distance) * 0.7)
     )
       jump = true;
+    const dash = dashDirection(x, z, own.facing);
     const safeDash =
       state !== 'AvoidEdge' &&
       [0.5, 1, 1.5, 2, 2.5, 3].every((t) =>
-        hasGround(p.x + (dx / distance) * t, p.z + (dz / distance) * t),
+        hasGround(p.x + dash.x * t, p.z + dash.z * t),
       );
     const abilities: AbilityInput = {
       peeHeld: sameLevel && distance < this.combat.peeRange && phase % 32 < 17,
@@ -245,7 +275,9 @@ export class BotBrain {
         sameLevel && distance < this.combat.vomitRange && phase % 9 === 0,
       trapPressed: own.grounded && distance < 4 && phase % 19 === 0,
       headPoopArmed:
-        !own.grounded && own.body.velocity.y < -HEAD_POOP_MIN_FALL_SPEED,
+        canHeadAttack &&
+        !own.grounded &&
+        own.body.velocity.y < -HEAD_POOP_MIN_FALL_SPEED,
       dashPressed:
         sameLevel &&
         distance > 2.8 &&

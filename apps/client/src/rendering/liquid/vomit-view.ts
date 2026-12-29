@@ -7,6 +7,7 @@ import { arenaHeight, arenaBaseSafe } from '@sh/shared';
 import type { LiquidEmitter, LiquidHit, LiquidParticle } from './model';
 
 interface Burst {
+  range: number;
   event: number;
   owner: string;
   generation: number;
@@ -197,6 +198,7 @@ export function createVomitView(
         const actor = participants.find((p) => p.id === event.actorId);
         if (actor && !actor.respawning)
           bursts.push({
+            range: event.range ?? snapshot.config.vomitRange,
             event: event.id,
             owner: actor.id,
             generation: actor.generation,
@@ -226,7 +228,7 @@ export function createVomitView(
           },
           direction,
           velocity,
-          range: snapshot.config.vomitRange,
+          range: burst.range,
           spread: Math.min(snapshot.config.vomitHalfAngle, 0.11),
           roundSpray: true,
           intensity: 0.45 + Math.sin(progress * Math.PI * 3) ** 2 * 1.05,

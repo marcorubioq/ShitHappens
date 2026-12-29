@@ -1,8 +1,8 @@
 # Inicio de proyecto
 
-Estado: H0 y H1 aceptados por el usuario. H4 autorizado e implementado; pendiente de playtest y aceptación humana.
+Estado: H0 y H1 aceptados. H4 y ciclo local implementados; H5 P2P de dos humanos autorizado e implementado parcialmente. Revisión humana y prueba entre redes pendientes.
 
-Última revisión de H4: arena abierta de 32 × 32 m, sin cubos centrales ni rampas y con cuatro agujeros interiores reales. Cámara manual con botón derecho; Q/E/R seleccionan y clic izquierdo usa en suelo; R seleccionada activa mojón al caer sobre cabeza, con rebote dirigible WASD. Shift peo. Ver docs/H4_VALIDATION.md para el estado vigente y las revisiones anteriores.
+Última revisión de H4: arena abierta de 32 × 32 m, sin cubos centrales ni rampas y con cuatro agujeros interiores reales. Cámara libre con mouse capturado y rueda 5–8 m; Q/E/R seleccionan y clic izquierdo usa en suelo; R seleccionada activa mojón al caer sobre cabeza, con rebote dirigible WASD. Shift peo. Ver docs/H4_VALIDATION.md para el estado vigente y las revisiones anteriores.
 
 Objetivo: juego 3D web de arena física caótica, 4 participantes, humor escatológico caricaturesco, personajes con peso e inercia, caída al vacío y partidas cortas. Referencias conceptuales: Fall Guys, Gang Beasts, Party Animals y Smash Bros; no copiar assets, personajes ni niveles.
 
@@ -11,7 +11,7 @@ Primer encargo: ejecutar exclusivamente H0 (`prompts/H0.md`). No construir un ju
 Prioridades de producto:
 
 1. Un personaje entretenido de controlar.
-2. Jugar local con 0–3 bots sin servidor externo.
+2. Jugar local con 12 bots por defecto (0–12 disponibles) sin servidor externo.
 3. Cuatro habilidades y caídas físicas divertidas.
 4. Arena compacta con alturas y trampas simples.
 5. Multiplayer autoritativo de cuatro participantes.
@@ -47,3 +47,15 @@ Tras revisar orine y vómito, el usuario solicita Fart VFX Lab como pantalla ind
 ## Entrega H4
 
 H4 autorizado mediante «dale» tras proponer la arena vertical. El menú selecciona Arena vertical; se conserva la plataforma plana. Tres alturas, rampas, peligros, navegación bot, KOs y agarre de bordes vulnerable. Para subir hay que aguantar tres segundos y pulsar Espacio; no hay cuenta atrás. Ver docs/H4_VALIDATION.md. Pendiente aceptación humana; H5 no iniciado.
+
+## Capa de animación y arreglos de intención
+
+Checkpoint previo local 57fc775, etiqueta checkpoint/h4-before-animation. Animaciones procedurales de caminar/salto/caída/ataques y dash por intención implementados; trampas no encadenan derribo durante recuperación, gas de arena más legible. Ver H4_VALIDATION.md para evidencia y límites. ZIP anterior conservado por petición expresa; nueva partida no ejecutada. H4 pendiente de revisión humana.
+
+Revisión vigente autorizada: 12 bots permanentes por defecto, cuatro placas direccionales junto a los agujeros y hélice de 6 m con impulso de derribo. Nueva entrega ZIP autorizada por el usuario; ver H4_VALIDATION.md y WINDOWS_PLAYTEST.md.
+
+Estado vigente: lobby de partida local con doce bots por defecto, rondas/tiempo configurables, marcador Tab, podio y revancha. H muestra la información auxiliar, oculta al iniciar. Respawn de dos segundos y captura gradual del agarre. Ver docs/LOCAL_MATCH_VALIDATION.md. El último ZIP entregado conserva la versión anterior; esta revisión está disponible en el servidor de desarrollo y no se vuelve a empaquetar sin solicitud.
+
+Inicio H5 autorizado: primera sala P2P de dos humanos, anfitrión autoritativo, WebRTC y señalización por código. Ejecutar npm run signal en una terminal y npm run dev en otra; ambos servicios están activos localmente en esta sesión. Probar con dos pestañas de http://127.0.0.1:5173/. Hasta dos bots en sala, doce por defecto en local. Ver docs/P2P_VALIDATION.md. Internet/relay TURN y cuatro humanos pendientes; sin despliegue público ni ZIP actualizado.
+
+Revisión vigente de cámara: clic en escenario captura cursor; mover mouse gira sin botones, rueda 5–8 m suave, Escape abre menú, H permite acceder a auxiliares. Mira central durante captura. Asignación de ataques y reglas del dash conservadas en esta primera prueba; red/crossplay y El Botín en standby. Ver docs/FREE_CAMERA_VALIDATION.md.

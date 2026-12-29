@@ -40,7 +40,14 @@ it('respawns every fallen participant at a safe free pad without adding bodies',
       const generation = session
         .snapshot()
         .participants.find((p) => p.id === id)!.generation;
-      session.applyImpact(id, { x: 1800, y: 0, z: 0 }, { x: 0, y: 0, z: 0 });
+      const position = session.snapshot().participants.find((p) => p.id === id)!
+        .character.body.position;
+      // Eject toward the nearest outer edge: crossing the full arena is not guaranteed after balance/AI changes.
+      const impulse =
+        Math.abs(position.x) >= Math.abs(position.z)
+          ? { x: (Math.sign(position.x) || 1) * 1800, y: 0, z: 0 }
+          : { x: 0, y: 0, z: (Math.sign(position.z) || 1) * 1800 };
+      session.applyImpact(id, impulse, { x: 0, y: 0, z: 0 });
       let sawRespawn = false;
       let returned = false;
       for (let tick = 0; tick < 720; tick++) {
@@ -156,7 +163,7 @@ it('runs 180 simulated seconds with one human input stream and three bots', asyn
 }, 30000);
 
 it('rejects invalid bot counts and tuning', async () => {
-  for (const bots of [-1, 4, 1.5, NaN])
+  for (const bots of [-1, 13, 1.5, NaN])
     await expect(LocalGameSession.create({ bots })).rejects.toThrow(RangeError);
   await expect(
     LocalGameSession.create({ botConfig: { ...DEFAULT_BOTS, aggression: 2 } }),

@@ -70,8 +70,26 @@ await page.route('**/*', (route) => {
 });
 try {
   await page.goto(base);
+  assert.equal(
+    await page
+      .getByRole('radio', { name: '12 bots', exact: true })
+      .getAttribute('aria-checked'),
+    'true',
+  );
+  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  if (await page.locator('.game-ui.ui-hidden').count())
+    await page.keyboard.press('KeyH');
+  await page.getByTestId('state').waitFor();
+  assert.equal(await page.getByTestId('participant').count(), 13);
+  assert.equal(await page.getByTestId('bot-count').innerText(), '12');
+  await page.screenshot({
+    path: process.argv[3].replace('.png', '-12bots.png'),
+  });
+  await page.keyboard.press('Escape');
   await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar entrenamiento' }).click();
+  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  if (await page.locator('.game-ui.ui-hidden').count())
+    await page.keyboard.press('KeyH');
   await page.getByTestId('state').waitFor();
   await page.waitForFunction(
     () =>

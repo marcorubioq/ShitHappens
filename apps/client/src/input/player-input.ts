@@ -88,6 +88,12 @@ export function createPlayerInput(
   }
   function pointerDown(event: PointerEvent) {
     if (!(event.target instanceof HTMLCanvasElement)) return;
+    if (
+      event.defaultPrevented ||
+      (document.pointerLockElement !== event.target &&
+        event.target.dataset.cameraFallback !== 'true')
+    )
+      return;
     if (event.button === 0) {
       cursor = { x: event.clientX, y: event.clientY };
       fireHeld = true;
@@ -106,6 +112,10 @@ export function createPlayerInput(
   }
   function pointerMove(event: PointerEvent) {
     if (!(event.target instanceof HTMLCanvasElement)) return;
+    if (document.pointerLockElement === event.target) {
+      cursor = null;
+      return;
+    }
     cursor = event.buttons & 2 ? null : { x: event.clientX, y: event.clientY };
   }
   function context(event: MouseEvent) {
@@ -155,6 +165,7 @@ export function createPlayerInput(
           ...NO_ABILITIES,
           ...pressed,
           peeHeld: fireHeld && selected === 'pee',
+          vomitHeld: fireHeld && selected === 'vomit',
           headPoopArmed: selected === 'trap',
         },
         ...(aim ? { aim } : {}),

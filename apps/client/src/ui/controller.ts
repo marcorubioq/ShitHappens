@@ -5,6 +5,9 @@ import type {
   TrainingSnapshot,
   CombatConfig,
   Ability,
+  MatchConfig,
+  NetworkStatus,
+  RoomSettings,
 } from '@sh/shared';
 
 export interface LabMetrics {
@@ -15,6 +18,12 @@ export interface LabMetrics {
   cappedFrames: number;
 }
 export interface LabController {
+  network(): NetworkStatus;
+  createRoom(): Promise<void>;
+  joinRoom(code: string): Promise<void>;
+  leaveRoom(): void;
+  configureRoom(settings: RoomSettings): void;
+  resumeRoom(): void;
   snapshot(): CharacterSnapshot;
   training(): TrainingSnapshot;
   menuOpen(): boolean;
@@ -23,10 +32,14 @@ export interface LabController {
     bots: number,
     config?: BotConfig,
     arena?: 'flat' | 'vertical',
+    match?: MatchConfig,
   ): Promise<void>;
   metrics(): LabMetrics;
   reset(): void;
+  nextRound(): void;
+  rematch(): void;
   recenterCamera(): void;
+  releaseMouse(): void;
   impact(): void;
   togglePause(): void;
   isPaused(): boolean;

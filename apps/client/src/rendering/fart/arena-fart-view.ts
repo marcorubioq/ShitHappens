@@ -7,6 +7,13 @@ import { FartBodyAnimation } from './body-animation';
 /** Connects confirmed dash events to the reusable lab effect, without changing combat. */
 export function createArenaFartView(scene: THREE.Scene) {
   const effects = new FartVFX(scene);
+  effects.configure({
+    ...FART_DEFAULTS,
+    opacity: 0.36,
+    cloudLife: 1.35,
+    endSize: 0.72,
+  });
+  effects.setCameraClearance(3);
   const seen = new Set<number>();
   const animations = new Map<
     string,
@@ -15,6 +22,7 @@ export function createArenaFartView(scene: THREE.Scene) {
       generation: number;
       respawning: boolean;
       spring: FartBodyAnimation;
+      direction?: THREE.Vector3;
       pose?: { stretch: number; lean: number; limbSwing: number };
     }
   >();
@@ -68,9 +76,19 @@ export function createArenaFartView(scene: THREE.Scene) {
             (p) => p.id === event.actorId && !p.respawning,
           );
           if (index < 0) continue;
+          sockets[index]!.backward.set(
+            -event.direction.x,
+            0,
+            -event.direction.z,
+          ).normalize();
           effects.trigger(index, sockets[index]!);
           const animation = animations.get(event.actorId)!;
           animation.age = 0;
+          animation.direction = new THREE.Vector3(
+            -event.direction.x,
+            0,
+            -event.direction.z,
+          ).normalize();
           animation.spring.reset();
         }
       for (const animation of animations.values()) {
@@ -89,6 +107,15 @@ export function createArenaFartView(scene: THREE.Scene) {
           delete animation.pose;
           animation.spring.reset();
         }
+      }
+      for (const [index, participant] of participants.entries()) {
+        const animation = animations.get(participant.id);
+        if (
+          animation?.direction &&
+          animation.age >= 0 &&
+          animation.age < FART_DEFAULTS.duration
+        )
+          sockets[index]!.backward.copy(animation.direction);
       }
       effects.update(dt, sockets, camera);
     },

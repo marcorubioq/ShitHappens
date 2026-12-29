@@ -152,6 +152,21 @@ export class CharacterSimulation {
       }
     }
     if (this.grip) {
+      // Capture at the current torso anchor, then pull the physical anchor toward the lip.
+      // Avoids a new joint snapping a tilted torso and tearing its secondary joints apart.
+      const current = this.grip.body.translation();
+      const delta = {
+        x: this.grip.anchor.x - current.x,
+        y: this.grip.anchor.y - current.y,
+        z: this.grip.anchor.z - current.z,
+      };
+      const length = Math.hypot(delta.x, delta.y, delta.z);
+      const blend = length > 0 ? Math.min(1, (3 * dt) / length) : 0;
+      this.grip.body.setNextKinematicTranslation({
+        x: current.x + delta.x * blend,
+        y: current.y + delta.y * blend,
+        z: current.z + delta.z * blend,
+      });
       this.grip.elapsed += dt;
       if (input?.jumpPressed && this.grip.elapsed >= 3) {
         const inward = this.grip.inward;
@@ -617,11 +632,21 @@ export class CharacterSimulation {
       this.grip ||
       this.grabLock > 0 ||
       this.body.linvel().y > -0.1 ||
+      Math.hypot(
+        this.body.linvel().x,
+        this.body.linvel().y,
+        this.body.linvel().z,
+      ) > 12 ||
       this.state === 'fallen'
     )
       return false;
+    const top = rotate(this.body.rotation(), { x: 0, y: 0.58, z: 0 });
     const body = this.world.createRigidBody(
-      RAPIER.RigidBodyDesc.fixed().setTranslation(anchor.x, anchor.y, anchor.z),
+      RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(
+        position.x + top.x,
+        position.y + top.y,
+        position.z + top.z,
+      ),
     );
     const joint = this.world.createImpulseJoint(
       RAPIER.JointData.spherical({ x: 0, y: 0, z: 0 }, { x: 0, y: 0.58, z: 0 }),

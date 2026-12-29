@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createArenaTrapsView } from './arena-traps-view';
 import {
   ARENA_BOXES,
   ARENA_FLOORS,
@@ -9,6 +10,7 @@ import {
 } from '@sh/shared';
 
 export function createArenaView(scene: THREE.Scene) {
+  const traps = createArenaTrapsView(scene);
   const meshes: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[] =
     [];
   const outlines: THREE.LineSegments[] = [];
@@ -98,10 +100,10 @@ export function createArenaView(scene: THREE.Scene) {
   scene.add(bar);
   meshes.push(bar);
   const pivot = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.18, 0.22, 0.45, 12),
+    new THREE.CylinderGeometry(0.24, 0.3, ARENA_BAR.y, 12),
     new THREE.MeshStandardMaterial({ color: '#795a45' }),
   );
-  pivot.position.set(ARENA_BAR.x, ARENA_BAR.y - 0.195, ARENA_BAR.z);
+  pivot.position.set(ARENA_BAR.x, ARENA_BAR.y / 2, ARENA_BAR.z);
   scene.add(pivot);
   meshes.push(pivot);
   const obstacles = meshes.filter(
@@ -111,8 +113,10 @@ export function createArenaView(scene: THREE.Scene) {
     obstacles,
     update(angle: number) {
       bar.rotation.y = angle;
+      traps.update(angle);
     },
     dispose() {
+      traps.dispose();
       for (const m of meshes) {
         scene.remove(m);
         m.geometry.dispose();

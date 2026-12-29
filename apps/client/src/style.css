@@ -725,3 +725,24 @@ summary {
     font-size: 9px;
   }
 }
+
+.vomit-charge {
+  width: 280px;
+  margin: 6px auto;
+  text-align: center;
+  font-size: 11px;
+  color: #d9ee83;
+}
+.vomit-charge > div {
+  height: 9px;
+  border: 1px solid #b4c86b;
+  border-radius: 6px;
+  background: #162019;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.vomit-charge i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #92b536, #f2df68);
+}

@@ -28,7 +28,7 @@ if ($LASTEXITCODE -ne 0) { throw 'La compilacion del lanzador fallo.' }
 
 Copy-Item -LiteralPath (Join-Path $projectRoot 'apps/client/dist') -Destination (Join-Path $packageRoot 'juego') -Recurse
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LEEME.txt') -Destination (Join-Path $packageRoot 'LEEME.txt')
-[IO.File]::WriteAllText((Join-Path $packageRoot 'VERSION.txt'), "Shit Happens - Playtest local`r`n$buildId`r`nArena abierta, 0-3 bots. Sin online.`r`n", [Text.Encoding]::UTF8)
+[IO.File]::WriteAllText((Join-Path $packageRoot 'VERSION.txt'), "Shit Happens - Playtest local`r`n$buildId`r`nArena abierta, 12 bots por defecto, nuevas trampas y helice reforzada. Sin online.`r`n", [Text.Encoding]::UTF8)
 
 $licenses = Join-Path $packageRoot 'LICENCIAS'
 New-Item -ItemType Directory -Path $licenses | Out-Null
