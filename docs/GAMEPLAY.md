@@ -333,3 +333,7 @@ Hay una caca normal en el patio, sin puntuacion de entrega. F recoge dentro de 1
 La caca se sostiene sobre la cabeza con ambas manos. Conserva velocidad, salto y ataques. Impactos leves/stun no liberan por si solos; derribo, borde colgado y KO si. Libre: esfera de 1.5 kg, radio 0.25 m, rebote 0.3 y friccion 0.7, hereda movimiento del portador; velocidad acotada 10 m/s. Antiguo portador espera 0.5 s; otro jugador puede recoger de inmediato. No existe robo ni soltar voluntario.
 
 Objeto accesible permanece sin caducidad, incluso en repisa inferior. Caida bajo kill plane o inaccesibilidad/penetracion confirmada 3 s reserva recuperacion 2 s antes de reaparecer en punto valido; si ocupado, espera. No son los spawns multiples ni los tiempos de dorada del GDD. Config en DEFAULT_LOOT/LOOT_FIELDS y F2 > Mercancia normal L2 (solo servidor de desarrollo). Sin L3 ni nuevas reglas de scoring.
+
+## Inicio local El Botin: 3, 2, 1, YA
+
+Al iniciar o reiniciar una ronda de El Botin desde el lobby, countdownSeconds=3 mantiene reloj y simulacion detenidos antes de arrancar. La sobreimpresion muestra 3,2,1 y YA durante 0.6 s con el juego activo. Las entradas pendientes del humano se descartan durante la espera. Parametro de sesion validado 0-5 s; sin match no se activa cuenta. Otras arenas y online conservan su inicio actual.

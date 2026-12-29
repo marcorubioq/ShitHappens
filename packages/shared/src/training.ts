@@ -36,6 +36,7 @@ export function validateBots(config: BotConfig): void {
     throw new RangeError('Bot seed must be an integer');
 }
 export interface TrainingOptions {
+  countdownSeconds?: number;
   lootConfig?: Partial<LootConfig>;
   humans?: 1 | 2;
   match?: MatchConfig;
@@ -76,6 +77,7 @@ export interface ParticipantSnapshot {
   falls: number;
 }
 export interface TrainingSnapshot {
+  start?: { remainingSeconds: number; goSeconds: number };
   loot?: LootSnapshot;
   match?: MatchSnapshot;
   arena?: {

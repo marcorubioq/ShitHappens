@@ -228,6 +228,7 @@ async function start() {
             match,
             humans: host() ? 2 : 1,
             respawnSeconds: arena === 'loot' ? 3 : 2,
+            countdownSeconds: arena === 'loot' ? 3 : 0,
           },
           simulation.config,
         )
@@ -401,7 +402,11 @@ async function start() {
         stepper.advance(elapsed, () => {
           const start = performance.now();
           previousSnapshot = currentSnapshot;
-          if (view.inspecting) input.clear();
+          if (
+            view.inspecting ||
+            (currentSnapshot.start?.remainingSeconds ?? 0) > 0
+          )
+            input.clear();
           const command = input.read(
             view.yaw,
             view.aim(
@@ -479,6 +484,16 @@ async function start() {
         metrics.stepMs = steps ? stepTime / steps : 0;
         sampleTime = sampleFrames = stepTime = steps = 0;
       }
+    }
+    if (
+      import.meta.env.DEV &&
+      new URLSearchParams(location.search).get('playtest') === '1'
+    ) {
+      window.dispatchEvent(
+        new CustomEvent('sh:playtest-frame', {
+          detail: { snapshot: currentSnapshot, metrics: { ...metrics } },
+        }),
+      );
     }
     frame = requestAnimationFrame(animate);
   }

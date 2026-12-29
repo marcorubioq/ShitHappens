@@ -227,3 +227,7 @@ Correccion expresa del usuario: seleccionar una skill no debe orientar hacia la 
 Se implementa una sola normal para validar recoger/transporte/perdida antes de scoring y spawns multiples. No se utiliza la trampa de combate como mercancia: su identidad y fisicas son independientes. La carga no pesa sobre el actor; collider desactivado y pose visual con manos. Caida/rebote usa Rapier, no interpolacion como autoridad. Proteccion solo al antiguo portador evita recogida instantanea propia sin bloquear rivales.
 
 Orden de actor lexicografico decide F simultaneo en esta fase. Si un golpe deja derribado al actor en el mismo tick, la invalidacion impide recoger. Antes de agregar entregas/robo se ampliara el orden de eventos segun GDD. Recuperacion no elimina objetos accesibles por antiguedad; conserva repisas. Se reutilizan cinco marcas, seleccion circular simple para reponer una unidad inaccesible, no el spawn manager ponderado de L4.
+
+## Cuenta inicial pedida en el playtest de 3 minutos
+
+Se aplica countdown de3s al mapa en revision, El Botin, sin cambiar RoundMatch ni protocolos. Los180s cuentan desde YA. Para fiscalizacion se usa agente independiente y datos/imagenes capturados; humano es asistido por script con inputs ordinarios, no playtest humano. Cualquier bloqueo del ayudante se separa de fallos de bots y no se alteran reglas durante la partida para ocultarlo.

@@ -249,3 +249,9 @@ shared/loot.ts define configuracion validada, estados, eventos, anclaje y snapsh
 Un cuerpo Rapier reutilizable para la normal; desactivado mientras transportada, sin anadir masa/collider al portador. Caida reactiva cuerpo, hereda velocidad y recibe salida limitada. Simulacion posee propiedad y transiciones atomicas; render solo consume. LocalGameSession resuelve combate y world.step, finaliza estados/agarre/KO y despues libera, recupera y recoge loot, antes de cerrar ronda. endRound desactiva/limpia propiedad; reset cambia identidad de ronda sin multiplicar cuerpos.
 
 loot-view procedural usa geometria/materiales compartidos, objeto visual original con ojos simples; character-view reutiliza manos y estira solo brazos visuales. Anclaje sigue pose interpolada; objeto libre interpola solo dentro de misma revision, evitando barridos de recogida/reset. LootHud conserva aviso F con UI auxiliar oculta. LootDebug modifica sesion local completa, no reglas online. Referencias APIs: Rapier RigidBody.setEnabled y World.intersectionWithShape verificadas en documentacion oficial (en TEST_PLAN).
+
+## Cuenta inicial local y registro de prueba
+
+LocalGameSession mantiene countdownTicks y goTicks fuera del reloj de RoundMatch. Durante countdown retorna antes de resolver inputs/IA/physics/combat, conserva tick0 y tiempo completo; reset vuelve a configurar espera. TrainingSnapshot.start expone segundos restantes y duracion de YA, sin agregar fases al protocolo online. Main limpia inputs de espera y App presenta sobreimpresion.
+
+Solo en DEV y con ?playtest=1, un CustomEvent sh:playtest-frame permite leer snapshot y metricas ya calculados; no contiene comandos ni API de mutacion. El script Playwright consume esos datos, emite teclado/mouse normales y registra archivos en test-results. Este modo no esta habilitado en build de distribucion.

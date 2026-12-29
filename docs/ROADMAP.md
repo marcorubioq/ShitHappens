@@ -232,3 +232,7 @@ Solo al disparar chorro o preparar/cargar vomito se orienta rapidamente hacia re
 ## El Botin L2 - mercancia basica autorizada
 
 Una caca normal por ronda, recogida F con linea de vision, transporte sin penalizaciones, perdida fisica al derribo/colgado/KO, proteccion anterior 0.5 s y recuperacion si inaccesible. Una entidad/cuerpo reutilizable, estado en simulacion y pose visual independiente. F2 permite ajustar configuracion/autoPickup. Bots recogen oportunistamente con mismo PlayerInput, sin estrategia de entregas. No implementar L3-L6 ni obstaculos dinamicos; detenerse para probar transporte.
+
+### Playtest solicitado de 180 s con fiscalizador
+
+Usuario autoriza una partida de 3 minutos con bots y agente observador independiente, y pide 3-2-1-YA al comenzar. Se agrega countdown local en El Botin sin consumir reloj de ronda ni adelantar L3. Registro, video y conclusiones en docs/loot/PLAYTEST_3MIN.md. No repetir automaticamente otra partida completa.

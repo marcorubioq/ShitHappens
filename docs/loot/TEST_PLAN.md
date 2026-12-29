@@ -47,3 +47,7 @@ Revisar manualmente apoyo de manos, seguimiento en giros, perdida en combate y c
 Bateria final de navegador: loot-carry, loot-greybox, free-camera, vomit-charge: 7/7 pruebas aprobadas en 54.1 s. Captura revisada en test-results/loot-l2-browser-final/loot-carry-F-collects-a-no-47906-k-and-releases-on-knockdown-chromium/normal-overhead-carry.png. Multiplayer sigue en pausa; no se ejecuta una prueba entre clientes ni una partida grabada, ni se genera ZIP.
 
 El panel nuevo LootDebug se muestra solo con import.meta.env.DEV; no se muestra en builds de distribucion. Usa los validadores compartidos y reinicia sesion completa al aplicar.
+
+## Partida de180s solicitada con fiscalizador
+
+Ver [informe](PLAYTEST_3MIN.md). Una unica partida real grabada de180s+3s countdown con3bots y humano asistido. Confirma recogida humana/bot, perdida por derribo/borde/KO, recuperacion por vacio y fin de ronda. No marca L2 aprobado ni habilita entregas.

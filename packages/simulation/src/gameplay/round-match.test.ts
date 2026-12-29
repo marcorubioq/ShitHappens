@@ -4,6 +4,35 @@ import type { ParticipantSnapshot } from '@sh/shared';
 import { RoundMatch } from './round-match';
 import { LocalGameSession } from './local-game-session';
 
+it('holds the world and clock through 3-2-1 then starts the full round with GO, including reset', async () => {
+  const game = await LocalGameSession.create({
+    arena: 'loot',
+    bots: 3,
+    countdownSeconds: 3,
+    match: { rounds: 1, roundSeconds: 180 },
+  });
+  try {
+    const before = game.snapshot();
+    for (let tick = 0; tick < 180; tick++) {
+      game.step({ seq: tick, moveX: 1, moveZ: 0, jumpPressed: true });
+      if (tick === 59) expect(game.snapshot().start!.remainingSeconds).toBe(2);
+      if (tick === 119) expect(game.snapshot().start!.remainingSeconds).toBe(1);
+    }
+    const go = game.snapshot();
+    expect(go.tick).toBe(0);
+    expect(go.match!.remainingSeconds).toBe(180);
+    expect(go.start!.remainingSeconds).toBe(0);
+    expect(go.start!.goSeconds).toBe(0.6);
+    expect(go.participants).toEqual(before.participants);
+    game.step();
+    expect(game.snapshot().tick).toBe(1);
+    game.reset();
+    expect(game.snapshot().start!.remainingSeconds).toBe(3);
+  } finally {
+    game.dispose();
+  }
+});
+
 it('validates lobby settings and counts round scores exactly once, including shared places', async () => {
   for (const config of [
     { rounds: 0, roundSeconds: 120 },

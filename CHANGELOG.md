@@ -289,3 +289,10 @@ Corrección del usuario antes del cierre: Q/E/R seleccionan y clic izquierdo usa
 - Recuperacion de vacio/inaccesible/incrustacion y persistencia en repisas; pool de una unidad, reset y cierre de ronda limpios.
 - Aviso F y estado de portador; configuracion local F2 y recogida automatica opcional. Bots solo recogen oportunistamente con mismas reglas.
 - Mantiene arena original y modos/laboratorios; sin entregas, robo, doradas, spawns multiples ni nuevas pruebas multiplayer.
+
+## Cuenta atras y fiscalizacion de partida local
+
+- Inicio de El Botin con 3-2-1-YA: pausa fisica/reloj durante tres segundos, YA visible al habilitar juego. Reinicios repiten la cuenta.
+- Configuracion countdownSeconds validada, default 3 en lobby El Botin; otros mapas/online intactos.
+- Instrumentacion solo DEV con ?playtest=1 emite snapshots/metricas de solo lectura para registro local; script explicito scripts/playtest/loot-match.ts graba partida, capturas y muestras, sin modificar reglas.
+- Prueba unitaria verifica congelacion y reloj completo de180s. Partida observada y hallazgos se documentan por separado, sin declarar balance aprobado.

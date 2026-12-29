@@ -163,6 +163,19 @@ export function App({ controller }: { controller: LabController }) {
           {(mouseCaptured || mouseFallback) && (
             <div className="camera-reticle" aria-hidden="true" />
           )}
+          {session.start &&
+            (session.start.remainingSeconds > 0 ||
+              session.start.goSeconds > 0) && (
+              <div
+                className="start-countdown"
+                role="status"
+                aria-label="Inicio de ronda"
+              >
+                {session.start.remainingSeconds > 0
+                  ? Math.ceil(session.start.remainingSeconds)
+                  : '¡YA!'}
+              </div>
+            )}
           <LootHud session={session} />
           {session.match && (
             <MatchHud

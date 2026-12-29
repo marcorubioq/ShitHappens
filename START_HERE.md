@@ -67,3 +67,5 @@ Segunda arena local seleccionable, original conservado. Greybox segun imagen iso
 ## Trabajo vigente - El Botin L2 autorizado
 
 Usuario pide continuar con mercancia basica tras greybox: una normal, F recoge, transporte sobre cabeza con manos, perdida por derribo/colgado/KO y recuperacion fisica. Ver docs/loot/LOOT_STATE_MACHINE.md y TEST_PLAN.md. L3 entregas, L4 spawns multiples, L5 robo y L6 doradas siguen pendientes de aprobacion. Ambas arenas y combate actual conservados; red en pausa.
+
+Ultimo playtest autorizado:180s en El Botin con3bots y fiscalizador independiente, cuenta3-2-1-YA implementada. Video y363 muestras en test-results/loot-match-3min-observed-v1; hallazgos en docs/loot/PLAYTEST_3MIN.md. Pendientes: ritmo del objetivo/IA futura, ayudante tras respawn y ruido HUD. No repetir otra partida larga ni avanzar fases sin pedido.

@@ -54,6 +54,8 @@ interface Participant {
 export class LocalGameSession {
   private readonly match: RoundMatch | null;
   private tick = 0;
+  private countdownTicks = 0;
+  private goTicks = 0;
   private disposed = false;
   private readonly participants: Participant[] = [];
   private readonly combat: CombatSystem;
@@ -68,6 +70,9 @@ export class LocalGameSession {
     readonly options: Readonly<TrainingOptions>,
     combatConfig: Partial<CombatConfig>,
   ) {
+    this.countdownTicks = options.match
+      ? Math.round((options.countdownSeconds ?? 0) / config.fixedDelta)
+      : 0;
     this.surface = options.arena === 'loot' ? factoryHeight : arenaHeight;
     this.walkable = options.arena === 'loot' ? factoryWalkable : arenaWalkable;
     this.match = options.match
@@ -177,6 +182,13 @@ export class LocalGameSession {
       options.arena !== 'loot'
     )
       throw new RangeError('Unknown arena');
+    if (
+      options.countdownSeconds !== undefined &&
+      (!Number.isFinite(options.countdownSeconds) ||
+        options.countdownSeconds < 0 ||
+        options.countdownSeconds > 5)
+    )
+      throw new RangeError('Countdown must be 0..5 seconds');
     validateBots(options.botConfig);
     if (
       !Number.isFinite(options.killPlane) ||
@@ -213,6 +225,13 @@ export class LocalGameSession {
   ): void {
     this.assertAlive();
     if (this.match && !this.match.playing) return;
+    if (this.countdownTicks > 0) {
+      this.countdownTicks--;
+      if (this.countdownTicks === 0)
+        this.goTicks = Math.round(0.6 / this.config.fixedDelta);
+      return;
+    }
+    this.goTicks = Math.max(0, this.goTicks - 1);
     if (humanInput) validateInput(humanInput);
     const before = this.snapshot().participants;
     const commands = new Map<string, PlayerInput | undefined>();
@@ -418,6 +437,14 @@ export class LocalGameSession {
         ? { arena: { barAngle: this.arena.angle, kos: this.kos.snapshot() } }
         : {}),
       ...(this.loot ? { loot: this.loot.snapshot(this.lootActors()) } : {}),
+      ...(this.options.countdownSeconds
+        ? {
+            start: {
+              remainingSeconds: this.countdownTicks * this.config.fixedDelta,
+              goSeconds: this.goTicks * this.config.fixedDelta,
+            },
+          }
+        : {}),
       combat: this.combat.snapshot(),
       tick: this.tick,
       seconds: this.tick * this.config.fixedDelta,
@@ -450,6 +477,12 @@ export class LocalGameSession {
   }
   private resetWorld(): void {
     this.tick = 0;
+    this.countdownTicks = this.options.match
+      ? Math.round(
+          (this.options.countdownSeconds ?? 0) / this.config.fixedDelta,
+        )
+      : 0;
+    this.goTicks = 0;
     this.combat.reset();
     this.arena?.reset();
     this.kos.reset();
