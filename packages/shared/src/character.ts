@@ -16,6 +16,7 @@ export interface PlayerInput {
   moveX: number;
   moveZ: number;
   jumpPressed: boolean;
+  interactPressed?: boolean;
   aim?: { x: number; z: number };
   abilities?: AbilityInput;
 }
@@ -143,6 +144,11 @@ export function validateCharacter(config: CharacterConfig): void {
     throw new RangeError('Spawn must be above capsule');
 }
 export function validateInput(input: PlayerInput): void {
+  if (
+    input.interactPressed !== undefined &&
+    typeof input.interactPressed !== 'boolean'
+  )
+    throw new RangeError('Invalid interaction');
   if (
     input.abilities?.vomitHeld !== undefined &&
     typeof input.abilities.vomitHeld !== 'boolean'

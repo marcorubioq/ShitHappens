@@ -9,6 +9,7 @@ export * from './combat';
 export * from './fart-lab';
 export * from './arena';
 export * from './factory-arena';
+export * from './loot';
 export * from './match';
 export * from './peer';
 export interface Quaternion extends Vector3 {

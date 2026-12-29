@@ -37,6 +37,8 @@ import { factorySteer } from '../arena/factory-navigation';
 import { arenaSteer } from '../arena/arena-navigation';
 import { KoTracker } from '../arena/ko-tracker';
 import { participantGroups, stressSpawnPoints } from './stress-layout';
+import { LootSystem } from './loot-system';
+import type { LootActor } from './loot-system';
 import { RoundMatch } from './round-match';
 
 interface Participant {
@@ -55,6 +57,7 @@ export class LocalGameSession {
   private disposed = false;
   private readonly participants: Participant[] = [];
   private readonly combat: CombatSystem;
+  private readonly loot: LootSystem | null;
   private readonly arena: ArenaPhysics | FactoryArenaPhysics | null;
   private readonly surface: typeof arenaHeight;
   private readonly walkable: typeof arenaWalkable;
@@ -122,6 +125,21 @@ export class LocalGameSession {
         falls: 0,
       });
     }
+    this.loot =
+      options.arena === 'loot'
+        ? new LootSystem(
+            world,
+            this.lootActors(),
+            options.lootConfig,
+            options.killPlane,
+          )
+        : null;
+  }
+  private lootActors(): LootActor[] {
+    return this.participants.map((p) => ({
+      ...p,
+      stunned: this.combat.actorState(p.id).stunRemaining > 0,
+    }));
   }
   static async create(
     overrides: Partial<TrainingOptions> = {},
@@ -200,7 +218,7 @@ export class LocalGameSession {
     const commands = new Map<string, PlayerInput | undefined>();
     for (const actor of this.participants) {
       const own = before.find((p) => p.id === actor.id)!;
-      const command = actor.brain
+      let command = actor.brain
         ? actor.brain.input(
             this.tick,
             own.character,
@@ -226,6 +244,15 @@ export class LocalGameSession {
         : actor.id === 'player-0'
           ? humanInput
           : remoteInputs?.get(actor.id);
+      if (
+        actor.brain &&
+        command &&
+        this.loot?.target({
+          ...actor,
+          stunned: this.combat.actorState(actor.id).stunRemaining > 0,
+        })
+      )
+        command = { ...command, interactPressed: true };
       commands.set(actor.id, actor.respawning ? undefined : command);
       actor.character.prepareStep(actor.respawning ? undefined : command, {
         ...this.combat.control(actor.id, command),
@@ -234,6 +261,7 @@ export class LocalGameSession {
     }
     this.combat.step(this.config.fixedDelta, this.participants, commands);
     this.arena?.step(this.config.fixedDelta, this.participants);
+    this.loot?.beforeStep();
     this.world.step();
     this.tick++;
     for (const actor of this.participants) {
@@ -274,7 +302,9 @@ export class LocalGameSession {
         }
       }
     }
+    this.loot?.afterStep(this.config.fixedDelta, this.lootActors(), commands);
     this.match?.step(this.snapshot().participants);
+    if (this.match && !this.match.playing) this.loot?.endRound();
   }
   private spawnPoints(): Vector3[] {
     if (this.options.arena === 'loot')
@@ -387,6 +417,7 @@ export class LocalGameSession {
       ...(this.arena
         ? { arena: { barAngle: this.arena.angle, kos: this.kos.snapshot() } }
         : {}),
+      ...(this.loot ? { loot: this.loot.snapshot(this.lootActors()) } : {}),
       combat: this.combat.snapshot(),
       tick: this.tick,
       seconds: this.tick * this.config.fixedDelta,
@@ -430,6 +461,7 @@ export class LocalGameSession {
       actor.remaining = 0;
       actor.falls = 0;
     }
+    this.loot?.reset(this.lootActors());
   }
   debugRender(): { vertices: Float32Array; colors: Float32Array } {
     this.assertAlive();
@@ -441,6 +473,7 @@ export class LocalGameSession {
   dispose(): void {
     if (!this.disposed) {
       for (const actor of this.participants) actor.character.dispose();
+      this.loot?.dispose();
       this.world.free();
       this.disposed = true;
     }

@@ -1,4 +1,5 @@
 import type { CharacterSnapshot } from './index';
+import type { LootConfig, LootSnapshot } from './loot';
 import type { CombatSnapshot } from './combat';
 import type { MatchConfig, MatchSnapshot } from './match';
 
@@ -35,6 +36,7 @@ export function validateBots(config: BotConfig): void {
     throw new RangeError('Bot seed must be an integer');
 }
 export interface TrainingOptions {
+  lootConfig?: Partial<LootConfig>;
   humans?: 1 | 2;
   match?: MatchConfig;
   arena?: 'flat' | 'vertical' | 'loot';
@@ -74,6 +76,7 @@ export interface ParticipantSnapshot {
   falls: number;
 }
 export interface TrainingSnapshot {
+  loot?: LootSnapshot;
   match?: MatchSnapshot;
   arena?: {
     barAngle: number;
