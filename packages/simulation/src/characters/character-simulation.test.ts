@@ -579,8 +579,7 @@ it('aligns physical aim sooner while backpedaling without snapping or changing b
           ...input(120 + n, 0, -1),
           aim: { x: 0, z: 1 },
           abilities: {
-            aimHeld: true,
-            peeHeld: false,
+            peeHeld: true,
             vomitPressed: false,
             trapPressed: false,
             dashPressed: false,

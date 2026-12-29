@@ -277,6 +277,6 @@ Corrección del usuario antes del cierre: Q/E/R seleccionan y clic izquierdo usa
 
 ## Respuesta de apuntado al retroceder
 
-- Q/E seleccionada orienta hacia la reticula antes de disparar, conservando movimiento hacia atras y lateral.
-- Giro fisico de apuntado mas rapido mediante aimTurnSpeed=2, configurable 1-3 en F2; presets anteriores compatibles.
-- Comparativa de 180 grados: 1.05 a 0.383 s, sin snap ni derribo en prueba dirigida. Sin cambios de mapa ni nuevas mecanicas de El Botin.
+- Giro rapido hacia reticula solo durante disparo de chorro o preparacion/carga de vomito.
+- Seleccionar Q/E conserva orientacion de locomocion, por aclaracion del usuario.
+- aimTurnSpeed=2 configurable en F2, sin snap ni cambios de velocidad.

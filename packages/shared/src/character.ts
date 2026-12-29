@@ -144,11 +144,6 @@ export function validateCharacter(config: CharacterConfig): void {
 }
 export function validateInput(input: PlayerInput): void {
   if (
-    input.abilities?.aimHeld !== undefined &&
-    typeof input.abilities.aimHeld !== 'boolean'
-  )
-    throw new RangeError('Invalid aimHeld');
-  if (
     input.abilities?.vomitHeld !== undefined &&
     typeof input.abilities.vomitHeld !== 'boolean'
   )

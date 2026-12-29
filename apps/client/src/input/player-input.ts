@@ -169,7 +169,6 @@ export function createPlayerInput(
         abilities: {
           ...NO_ABILITIES,
           ...pressed,
-          aimHeld: selected === 'pee' || selected === 'vomit',
           peeHeld: fireHeld && selected === 'pee',
           vomitHeld: fireHeld && selected === 'vomit',
           headPoopArmed: selected === 'trap',

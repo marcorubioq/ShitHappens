@@ -223,11 +223,7 @@ export class CharacterSimulation {
       if (moving) this.facing = Math.atan2(x, z);
       aiming =
         modifiers.aiming ??
-        !!(
-          input?.abilities?.aimHeld ||
-          input?.abilities?.peeHeld ||
-          input?.abilities?.vomitPressed
-        );
+        !!(input?.abilities?.peeHeld || input?.abilities?.vomitPressed);
       if (input?.aim && aiming)
         this.facing = Math.atan2(input.aim.x, input.aim.z);
       const speed = this.config.speed * (modifiers.movementScale ?? 1);

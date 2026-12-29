@@ -218,6 +218,6 @@ Usuario autoriza conservar el original y una segunda arena segun su referencia i
 
 Se anaden repisas inferiores recuperables exigidas por GDD, bajo los vacios de referencia. Primer recorrido fisico detecto pendiente de retorno demasiado agresiva; longitud aumentada a 7.42 m (aprox.17.7 grados) sin cambiar fuerzas del personaje. Greybox conserva scoring KO de prueba hasta fase de entregas. Sin red, ZIP ni playtest grabado nuevo.
 
-## Apuntado anticipado y giro mas rapido
+## Giro rapido solo durante el ataque
 
-Usuario pide alinearse mas rapido con la mira incluso al correr hacia atras. Se emite AbilityInput.aimHeld opcional al seleccionar Q/E, validado como booleano, para compartir prioridad de orientacion sin activar la habilidad. CombatSystem.control lo transmite al controlador fisico. aimTurnSpeed=2 configurable adapta el resorte de yaw y conserva la prioridad de impulsos externos; no se orienta el collider mediante teletransporte ni se dirige el ataque a una direccion distinta de la del cuerpo fisico. No modifica geometria ni implementa L2. Sin nuevas pruebas de red.
+Correccion expresa del usuario: seleccionar una skill no debe orientar hacia la mira. Se retira aimHeld introducido para la seleccion; CombatSystem.control conserva prioridad de apuntado solo para canal/preparacion/carga o ataque valido que empieza. Se mantiene aimTurnSpeed=2 por torque. Movimiento normal, geometria y fases de El Botin sin cambios. No se modifica networking ni se inicia L2.

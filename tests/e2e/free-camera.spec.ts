@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { captureMouse, freeMouse } from './camera-controls';
 
-test('selected ranged skill aligns to the reticle while backpedaling before firing', async ({
+test('ranged selection keeps movement facing until firing aligns to the reticle', async ({
   page,
 }) => {
   await page.goto('/');
@@ -17,6 +17,11 @@ test('selected ranged skill aligns to the reticle while backpedaling before firi
     .poll(async () => Number(await canvas.getAttribute('data-aim-alignment')))
     .toBeLessThan(-0.9);
   await page.keyboard.press('KeyQ');
+  await page.waitForTimeout(250);
+  expect(Number(await canvas.getAttribute('data-aim-alignment'))).toBeLessThan(
+    -0.9,
+  );
+  await page.mouse.down();
   await expect
     .poll(async () => Number(await canvas.getAttribute('data-aim-alignment')), {
       timeout: 2000,
@@ -32,6 +37,7 @@ test('selected ranged skill aligns to the reticle while backpedaling before firi
     Number(await canvas.getAttribute('data-aim-alignment')),
   ).toBeGreaterThan(0.98);
   await page.keyboard.up('KeyS');
+  await page.mouse.up();
 });
 
 test('free mouse orbit, bounded smooth zoom, camera-relative movement and safe cursor recovery', async ({

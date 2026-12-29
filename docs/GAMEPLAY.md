@@ -320,10 +320,8 @@ Si el navegador rechaza Pointer Lock, el fallback permite cámara/disparos dentr
 
 Lobby local ofrece Arena abierta original, Plataforma de entrenamiento y El Botin - greybox. Nuevo mapa: 42 x 33.6 m, H=1.4 m; centro octogonal +0.7 m, estaciones N/S +1.4 m, cuatro repisas -2.1 m y retorno por rampas suaves. Cinco marcas de spawn, cinta/puente/brazo/descarga como reservas estaticas, sin mercancias ni entregas funcionales. Default 1 humano + 3 bots, 3 rondas de 90 s, respawn 3 s; exploracion usa aun scoring KO existente. Parametros de combate y locomocion intactos. Original conserva geometria y peligros. F6: gameplay/isometrica/superior/libre; inspector no dispara habilidades. [Configuracion y medidas](loot/BALANCE_CONFIG.md). Revision humana pendiente antes de L2.
 
-## Giro hacia mira al retroceder
+## Giro hacia mira solamente al atacar
 
-Q o E seleccionada mantiene prioridad de apuntado hacia la reticula aunque WASD indique retroceso o movimiento lateral; no exige iniciar el disparo. R/sin habilidad seleccionada conserva orientacion de locomocion. Seleccionar no consume cooldown ni reduce velocidad. No requiere presionar boton derecho.
+Seleccionar Q/E no cambia orientacion ni inicia apuntado. Sin ataque, el personaje mira hacia su movimiento, incluido retroceso. Al disparar el chorro o preparar/cargar vomito, prioriza la mira y utiliza giro fisico rapido. Al terminar, vuelve a seguir el movimiento.
 
-Nuevo parametro de personaje aimTurnSpeed: multiplicador adimensional 1-3, por defecto 2. Durante apuntado valido, rigidez y limite de torque de yaw se multiplican por su cuadrado y amortiguacion por el multiplicador; conserva respuesta amortiguada y giro por torque, sin asignar rotacion. Impactos, derribos y agarre mantienen sus prioridades. Presets version 1 anteriores completan el nuevo campo con el default. Control disponible en F2, Rapidez de giro al apuntar.
-
-Medicion dirigida de giro 180 grados retrocediendo: 1.05 s con multiplicador 1 frente a 0.383 s con multiplicador 2 para entrar en error menor de 10 grados. Misma velocidad de desplazamiento; no equivale a medicion de latencia humana. Aplica en ambas arenas.
+Parametro aimTurnSpeed: multiplicador adimensional 1-3, default 2. Rigidez/limite de torque de yaw escalan con su cuadrado y amortiguacion con el multiplicador; no asigna rotacion ni elimina impulsos externos. F2 permite ajustarlo. Presets version 1 antiguos completan default. Test comparativo de giro 180 grados durante ataque: 1.05 s a 0.383 s hasta error menor de 10 grados.

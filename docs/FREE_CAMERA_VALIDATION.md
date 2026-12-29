@@ -47,10 +47,10 @@ Usuario pide confinamiento salvo Alt+Tab. Implementado con Pointer Lock y lifecy
 
 Build/typecheck y lint correctos. Playwright `test-results/window-mouse-confinement`: 3/3 correctos (cámara/zoom/clic seguro, permiso rechazado con disparos funcionales y pérdida/recuperación de foco). El tercer caso despacha blur/focus para verificar el lifecycle y observa liberación real de Pointer Lock; no se presenta como una pulsación Alt+Tab del sistema operativo. Sin nuevo test de red, partida larga o empaquetado.
 
-## Apuntado rapido durante retroceso
+## Apuntado rapido al disparar durante retroceso
 
-Prueba unitaria compara aimTurnSpeed 1 y 2: alineacion fisica menor de 10 grados en 1.05 y 0.383 s respectivamente. Verifica primer tick sin snap, desplazamiento hacia atras, ausencia de derribo y error de joints menor de 0.1 m. Prueba Chromium parte retrocediendo sin habilidad, selecciona Q, comprueba alineacion a reticula mayor de 0.98 sin disparar ni gastar cooldown y mantiene retroceso.
+Prueba fisica compara aimTurnSpeed 1/2 mientras se dispara: 1.05/0.383 s hasta error menor de 10 grados. Conserva retroceso, primer tick sin snap y articulaciones estables.
 
-Comandos: npm test -- --maxWorkers=1 --reporter=dot (135 tests, 31 archivos, correctos); npm run lint; npm run build (incluye typecheck). Bateria dirigida de camara, carga de vomito y greybox en test-results/aim-alignment-final. Sin partida grabada, empaquetado ni prueba online.
+Chromium verifica que seleccionar Q mientras se retrocede NO cambia la orientacion; al mantener clic izquierdo se alinea con la mira, conservando retroceso. Correccion del comportamiento anticipado descartado por usuario. Sin partida grabada ni prueba online.
 
-Resultado navegador: 6/6 pruebas dirigidas aprobadas, incluidas camara normal/fallback, Alt+Tab/foco, carga de vomito y seleccion/inspeccion del greybox.
+Validacion de la correccion: lint/typecheck/build correctos; 33 tests dirigidos de personaje/combate y 5 pruebas Chromium aprobados. Suite global: 135 assertions aprobadas, pero ejecucion NO limpia por ECONNRESET asincrono en apps/server/src/signaling-server.test.ts, tambien en repeticion secuencial. Incidencia ya registrada antes de este cambio; no se modifica ni suprime el test de red fuera de alcance. Logs: test-results/aim-on-fire-unit-verified.txt y aim-on-fire-directed-final.txt.

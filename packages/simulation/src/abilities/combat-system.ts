@@ -80,7 +80,6 @@ export class CombatSystem {
     return {
       stunned: s.stunRemaining > 0,
       aiming:
-        !!input?.abilities?.aimHeld ||
         s.channeling ||
         s.windup?.ability === 'vomit' ||
         (!!input?.abilities?.peeHeld && s.cooldowns.pee === 0) ||
