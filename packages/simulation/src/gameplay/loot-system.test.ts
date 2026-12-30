@@ -4,6 +4,7 @@ import {
   DEFAULT_CHARACTER,
   DEFAULT_LOOT,
   FACTORY_LOOT_MARKERS,
+  FACTORY_STATIONS,
   validateLoot,
 } from '@sh/shared';
 import type { PlayerInput } from '@sh/shared';
@@ -312,5 +313,46 @@ it('carrying preserves full movement, jumping and attack inputs in a real sessio
     );
   } finally {
     game.dispose();
+  }
+});
+
+it.each([0, 1])('deposits once at station %i', async (index) => {
+  const f = await fixture();
+  try {
+    const actor = f.actors[index]!;
+    const station = FACTORY_STATIONS[index]!;
+    f.step(index === 0, index === 1);
+    expect(f.loot.snapshot(f.actors).items[0]!.carrierId).toBe(actor.id);
+
+    const bodyHeight =
+      DEFAULT_CHARACTER.radius + DEFAULT_CHARACTER.halfSegment;
+    actor.character.reset({
+      ...station.position,
+      y: station.position.y + bodyHeight + 1,
+    });
+    f.step();
+    expect(f.loot.deliveryCount(actor.id)).toBe(0);
+
+    actor.character.reset({
+      ...station.position,
+      y: station.position.y + bodyHeight + 0.05,
+    });
+    for (let tick = 0; tick < 20; tick++) f.step();
+    const delivered = f.loot.snapshot(f.actors);
+    expect(delivered.items[0]!.carrierId).toBeNull();
+    expect(delivered.items[0]!.state).toBe('recovery_pending');
+    expect(delivered.events.filter((e) => e.kind === 'delivered')).toEqual([
+      expect.objectContaining({ actorId: actor.id }),
+    ]);
+    expect(f.loot.deliveryCount(actor.id)).toBe(1);
+    expect(f.loot.deliveryCount(f.actors[1 - index]!.id)).toBe(0);
+
+    for (let tick = 0; tick < 150; tick++) f.step();
+    expect(f.loot.deliveryCount(actor.id)).toBe(1);
+    expect(f.loot.snapshot(f.actors).items[0]!.state).toBe('available');
+    f.loot.reset(f.actors);
+    expect(f.loot.deliveryCount(actor.id)).toBe(0);
+  } finally {
+    f.dispose();
   }
 });

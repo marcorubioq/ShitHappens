@@ -75,6 +75,7 @@ export interface BotDebug {
 }
 export interface ParticipantSnapshot {
   kos?: number;
+  deliveries?: number;
   id: string;
   name: string;
   color: string;

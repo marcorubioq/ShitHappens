@@ -102,7 +102,7 @@ export function createFactoryArenaView(scene: THREE.Scene) {
       `delivery-zone-${station.id}`,
     );
     pad.receiveShadow = true;
-    // Simple, non-solid station placeholders: functional delivery is a later phase.
+    // Non-solid toilet markers; delivery is resolved by the simulation.
     add(
       new THREE.CylinderGeometry(0.55, 0.4, 0.6, 12),
       '#e2e7e6',

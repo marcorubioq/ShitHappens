@@ -1,4 +1,4 @@
-import { validateMatch } from '@sh/shared';
+import { NORMAL_LOOT_POINTS, validateMatch } from '@sh/shared';
 import type {
   MatchConfig,
   MatchSnapshot,
@@ -11,11 +11,15 @@ export class RoundMatch {
   private ticks = 0;
   private round = 1;
   private phase: MatchSnapshot['phase'] = 'playing';
-  private readonly totals = new Map<string, { kos: number; falls: number }>();
+  private readonly totals = new Map<
+    string,
+    { kos: number; falls: number; deliveries: number }
+  >();
   readonly config: Readonly<MatchConfig>;
   constructor(
     config: MatchConfig,
     private readonly dt: number,
+    private readonly scoreLoot = false,
   ) {
     validateMatch(config);
     this.config = Object.freeze({ ...config });
@@ -28,10 +32,15 @@ export class RoundMatch {
     this.ticks++;
     if (this.ticks < Math.round(this.config.roundSeconds / this.dt)) return;
     for (const p of players) {
-      const previous = this.totals.get(p.id) ?? { kos: 0, falls: 0 };
+      const previous = this.totals.get(p.id) ?? {
+        kos: 0,
+        falls: 0,
+        deliveries: 0,
+      };
       this.totals.set(p.id, {
         kos: previous.kos + (p.kos ?? 0),
         falls: previous.falls + p.falls,
+        deliveries: previous.deliveries + (p.deliveries ?? 0),
       });
     }
     this.phase = this.round === this.config.rounds ? 'finished' : 'round-over';
@@ -51,32 +60,34 @@ export class RoundMatch {
   }
   snapshot(players: readonly ParticipantSnapshot[]): MatchSnapshot {
     const standings: ScoreEntry[] = players.map((p) => {
-      const total = this.totals.get(p.id) ?? { kos: 0, falls: 0 };
+      const total = this.totals.get(p.id) ?? { kos: 0, falls: 0, deliveries: 0 };
+      const kos = total.kos + (this.playing ? (p.kos ?? 0) : 0);
+      const deliveries =
+        total.deliveries + (this.playing ? (p.deliveries ?? 0) : 0);
       return {
         id: p.id,
         name: p.name,
         color: p.color,
-        kos: total.kos + (this.playing ? (p.kos ?? 0) : 0),
+        kos,
+        ...(this.scoreLoot
+          ? { deliveries, lootPoints: deliveries * NORMAL_LOOT_POINTS + kos }
+          : {}),
         falls: total.falls + (this.playing ? p.falls : 0),
         roundKos: p.kos ?? 0,
         roundFalls: p.falls,
         place: 0,
       };
     });
-    // Stable lobby order only places identical results visually; equal scores share their rank.
-    standings.sort(
-      (a, b) =>
-        b.kos - a.kos ||
-        a.falls - b.falls ||
-        players.findIndex((p) => p.id === a.id) -
-          players.findIndex((p) => p.id === b.id),
-    );
+    const compare = (a: ScoreEntry, b: ScoreEntry) =>
+      this.scoreLoot
+        ? (b.lootPoints ?? 0) - (a.lootPoints ?? 0) ||
+          (b.deliveries ?? 0) - (a.deliveries ?? 0)
+        : b.kos - a.kos || a.falls - b.falls;
+    // Stable lobby order places tied results visually.
+    standings.sort(compare);
     standings.forEach((p, i) => {
       const previous = standings[i - 1];
-      p.place =
-        previous && p.kos === previous.kos && p.falls === previous.falls
-          ? previous.place
-          : i + 1;
+      p.place = previous && compare(previous, p) === 0 ? previous.place : i + 1;
     });
     return {
       config: this.config,

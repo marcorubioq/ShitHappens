@@ -1,8 +1,4 @@
-import {
-  FACTORY_LOOT_MARKERS,
-  factoryHeight,
-  factoryWalkable,
-} from '@sh/shared';
+import { FACTORY_STATIONS } from '@sh/shared';
 import type {
   CharacterSnapshot,
   LootSnapshot,
@@ -45,56 +41,20 @@ export function lootGoal(
       : null;
   }
   if (item.carrierId === id) {
-    // L2 has no deliveries. Seek space on the central patio rather than camping the toilet.
     const p = own.body.position;
-    const threats = others.filter((a) => a.id !== id && !a.respawning);
-    const candidates = FACTORY_LOOT_MARKERS.map((n) => ({
-      ...n,
-      y: n.y + 0.7,
-    }));
-    candidates.sort((a, b) => {
-      const score = (v: Vector3) =>
-        Math.min(
-          8,
-          ...threats.map((t) =>
-            Math.hypot(
-              t.character.body.position.x - v.x,
-              t.character.body.position.z - v.z,
-            ),
-          ),
-        ) -
-        0.12 * Math.hypot(v.x - p.x, v.z - p.z);
-      return score(b) - score(a);
-    });
-    let position = candidates[0]!;
-    const nearest = threats.sort(
-      (a, b) =>
-        Math.hypot(
-          a.character.body.position.x - p.x,
-          a.character.body.position.z - p.z,
-        ) -
-        Math.hypot(
-          b.character.body.position.x - p.x,
-          b.character.body.position.z - p.z,
-        ),
-    )[0];
-    if (
-      nearest &&
-      Math.hypot(
-        nearest.character.body.position.x - p.x,
-        nearest.character.body.position.z - p.z,
-      ) < LOOT_BOT_TUNING.evasionRange
-    ) {
-      const dx = p.x - nearest.character.body.position.x,
-        dz = p.z - nearest.character.body.position.z,
-        length = Math.hypot(dx, dz) || 1;
-      const x = p.x + (dx / length) * LOOT_BOT_TUNING.safeCarryRadius,
-        z = p.z + (dz / length) * LOOT_BOT_TUNING.safeCarryRadius;
-      const y = factoryHeight(x, z, p.y + 0.4);
-      if (y !== null && factoryWalkable(x, z, y, 0.8))
-        position = { x, y: y + 0.7, z };
-    }
-    return { kind: 'CarryLoot', position, targetId: item.id };
+    const distance = ({ position }: (typeof FACTORY_STATIONS)[number]) =>
+      Math.hypot(position.x - p.x, position.z - p.z);
+    const station = [...FACTORY_STATIONS].sort(
+      (a, b) => distance(a) - distance(b),
+    )[0]!;
+    return {
+      kind: 'CarryLoot',
+      position: {
+        ...station.position,
+        y: station.position.y + own.config.radius + own.config.halfSegment,
+      },
+      targetId: item.id,
+    };
   }
   if (item.lastCarrierId === id && item.protectionRemaining > 0) return null;
   return {

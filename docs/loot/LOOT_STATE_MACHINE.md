@@ -10,7 +10,7 @@ carried -> dropped: derribo, colgado o respawn/KO. Aturdimiento y empuje leves n
 
 available/dropped -> recovery_pending: por debajo de kill plane, valores invalidos, penetracion persistente o inaccesibilidad confirmada durante 3 s. Una pieza accesible no se elimina por antiguedad. Repisas inferiores conservan mercancía recuperable.
 
-recovery_pending -> available: esperar 2 s, elegir uno de los cinco puntos validos sin actor dentro y reactivar el mismo cuerpo. Si estan ocupados, esperar, sin crear objetos adicionales. La recuperacion no es reposicion por entrega ni implementa spawns periodicos L4.
+recovery_pending -> available: esperar 2 s, elegir uno de los cinco puntos validos sin actor dentro y reactivar el mismo cuerpo. Si estan ocupados, esperar, sin crear objetos adicionales. La misma reserva repone la pieza entregada. El pool mantiene una sola pieza activa.
 
 ## Identidad y simultaneidad
 
@@ -18,4 +18,4 @@ ID loot-N vinculado a contador de ronda; revision incrementa al cambiar estado p
 
 Orden fijo: obtener inputs humanos/bots; movimiento y combate; preparar limite de velocidad libre; world.step; finalizar personaje, agarre y KO/respawn; loot libera propiedad invalida, valida recuperacion y resuelve recogidas; finalizar reloj de ronda. Si hay derribo y F en mismo tick, gana invalidacion del personaje y no puede recoger. Si hay varios F validos, IDs de actor ordenados lexicograficamente; primer intento valido gana y el resto encuentra carried. Secuencia de input no puede reutilizar un F antiguo. Al cerrar ronda se elimina portador, se desactiva objeto y se bloquea avance; reset limpia eventos/proteccion/inputs y reserva una unica entidad.
 
-No hay estados contested/delivered/golden, robos ni puntos de entregas. Se agregaran en sus fases. La politica de orden se ampliara antes de implementar interacciones simultaneas con entregas.
+En estado carried, el sistema primero valida al portador. Si sigue de pie, apoyado, sin aturdimiento y dentro del círculo de un inodoro en la cota correcta, registra una entrega, limpia al portador y pasa a recovery_pending. La transición sucede antes de actualizar el reloj de ronda. El evento delivered da feedback y el contador autoritativo aporta cinco puntos por entrega. La reposición reutiliza el mismo cuerpo.

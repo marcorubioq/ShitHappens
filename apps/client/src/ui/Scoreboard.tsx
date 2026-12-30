@@ -1,12 +1,15 @@
 import type { MatchSnapshot } from '@sh/shared';
 
 export function ScoreTable({ match }: { match: MatchSnapshot }) {
+  const scoresLoot = match.standings.some((p) => p.lootPoints !== undefined);
   return (
     <table className="score-table">
       <thead>
         <tr>
           <th>Puesto</th>
           <th>Jugador</th>
+          {scoresLoot && <th>Puntos</th>}
+          {scoresLoot && <th>Entregas</th>}
           <th>KOs totales</th>
           <th>Caídas</th>
           <th>KOs ronda</th>
@@ -20,6 +23,8 @@ export function ScoreTable({ match }: { match: MatchSnapshot }) {
               <i style={{ background: p.color }} />
               {p.name}
             </th>
+            {scoresLoot && <td>{p.lootPoints ?? 0}</td>}
+            {scoresLoot && <td>{p.deliveries ?? 0}</td>}
             <td>{p.kos}</td>
             <td>{p.falls}</td>
             <td>{p.roundKos}</td>
@@ -73,7 +78,12 @@ export function Scoreboard({
         </div>
         <h2>Así va el caos.</h2>
         <ScoreTable match={match} />
-        <p>Más KOs, menos caídas. Suelta Tab para volver.</p>
+        <p>
+          {match.standings.some((p) => p.lootPoints !== undefined)
+            ? 'Gana el mayor puntaje. Las entregas desempatan.'
+            : 'Más KOs, menos caídas.'}{' '}
+          Suelta Tab para volver.
+        </p>
       </section>
     </div>
   );

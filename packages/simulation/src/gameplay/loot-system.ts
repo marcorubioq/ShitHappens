@@ -2,6 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import {
   DEFAULT_LOOT,
   FACTORY_LOOT_MARKERS,
+  FACTORY_STATIONS,
   factoryWalkable,
   lootCarryPosition,
   validateLoot,
@@ -30,7 +31,7 @@ function canCarry(actor: LootActor): boolean {
     )
   );
 }
-/** L2 pool of exactly one normal collectible, owned solely by the fixed simulation. */
+/** Pool of one normal collectible, owned solely by the fixed simulation. */
 export class LootSystem {
   readonly config: Readonly<LootConfig>;
   private readonly body: RAPIER.RigidBody;
@@ -42,6 +43,7 @@ export class LootSystem {
   private spawnCursor = 0;
   private invalidSeconds = 0;
   private readonly sequences = new Map<string, number>();
+  private readonly deliveries = new Map<string, number>();
   constructor(
     private readonly world: RAPIER.World,
     actors: readonly LootActor[],
@@ -197,7 +199,19 @@ export class LootSystem {
     this.readBody();
     this.event('dropped', actor.id);
   }
+  deliveryCount(actorId: string): number {
+    return this.deliveries.get(actorId) ?? 0;
+  }
+  private deliver(actorId: string): void {
+    this.beginRespawn();
+    this.deliveries.set(actorId, this.deliveryCount(actorId) + 1);
+    this.event('delivered', actorId);
+  }
   private recover(): void {
+    this.beginRespawn();
+    this.event('recovering');
+  }
+  private beginRespawn(): void {
     this.body.setEnabled(false);
     this.item = {
       ...this.item,
@@ -209,7 +223,6 @@ export class LootSystem {
       protectionRemaining: 0,
     };
     this.invalidSeconds = 0;
-    this.event('recovering');
   }
   private readBody(): void {
     this.item.position = { ...this.body.translation() };
@@ -254,6 +267,20 @@ export class LootSystem {
       if (!canCarry(carrier)) this.drop(carrier);
       else {
         const body = carrier.character.snapshot();
+        const p = body.body.position;
+        const feet = p.y - body.config.radius - body.config.halfSegment;
+        if (
+          body.grounded &&
+          !carrier.stunned &&
+          FACTORY_STATIONS.some(
+            ({ position, radius }) =>
+              Math.abs(feet - position.y) <= 0.4 &&
+              Math.hypot(p.x - position.x, p.z - position.z) <= radius,
+          )
+        ) {
+          this.deliver(carrier.id);
+          return;
+        }
         this.item.position = lootCarryPosition(body, this.config);
         this.item.rotation = { ...body.body.rotation };
         this.item.velocity = { ...body.body.velocity };
@@ -355,6 +382,7 @@ export class LootSystem {
     this.item = this.fresh();
     this.events = [];
     this.sequences.clear();
+    this.deliveries.clear();
     this.invalidSeconds = 0;
     this.trySpawn(actors);
   }

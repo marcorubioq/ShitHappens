@@ -80,7 +80,11 @@ export class LocalGameSession {
     this.surface = options.arena === 'loot' ? factoryHeight : arenaHeight;
     this.walkable = options.arena === 'loot' ? factoryWalkable : arenaWalkable;
     this.match = options.match
-      ? new RoundMatch(options.match, config.fixedDelta)
+      ? new RoundMatch(
+          options.match,
+          config.fixedDelta,
+          options.arena === 'loot',
+        )
       : null;
     this.arena =
       options.arena === 'loot'
@@ -472,6 +476,7 @@ export class LocalGameSession {
         respawnRemaining: p.remaining,
         falls: p.falls,
         kos: this.kos.score(p.id),
+        ...(this.loot ? { deliveries: this.loot.deliveryCount(p.id) } : {}),
       }),
     );
     return {

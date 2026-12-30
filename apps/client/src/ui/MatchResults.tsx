@@ -12,6 +12,7 @@ export function MatchResults({
   controller: LabController;
 }) {
   const [error, setError] = useState('');
+  const scoresLoot = match.standings.some((p) => p.lootPoints !== undefined);
   const finished = match.phase === 'finished';
   const winners = match.standings.filter((p) => p.place === 1);
   return (
@@ -36,14 +37,19 @@ export function MatchResults({
         {finished && <Podium leaders={match.standings.slice(0, 3)} />}
         {!finished && (
           <p>
-            Ronda {match.round} de {match.config.rounds}. Los KOs se acumulan
-            hasta el final.
+            Ronda {match.round} de {match.config.rounds}.{' '}
+            {scoresLoot
+              ? 'Los puntos se acumulan hasta el final.'
+              : 'Los KOs se acumulan hasta el final.'}
           </p>
         )}
         {finished && winners.length > 1 && (
           <p>
-            Empate en KOs y caídas: {winners.map((p) => p.name).join(', ')}. El
-            orden del podio es visual.
+            {scoresLoot
+              ? 'Empate en puntos y entregas'
+              : 'Empate en KOs y caídas'}
+            :{' '}
+            {winners.map((p) => p.name).join(', ')}. El orden del podio es visual.
           </p>
         )}
         <div className="results-scores">

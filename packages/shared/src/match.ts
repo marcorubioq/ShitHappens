@@ -27,6 +27,8 @@ export interface ScoreEntry {
   falls: number;
   roundKos: number;
   roundFalls: number;
+  deliveries?: number;
+  lootPoints?: number;
   place: number;
 }
 export interface MatchSnapshot {

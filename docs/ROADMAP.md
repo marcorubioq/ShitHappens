@@ -259,3 +259,7 @@ Usuario vuelve a pausar UI V3 y reporta caidas repentinas de FPS/tirones de pers
 Busqueda de rutas reemplaza barrido de todas las aristas/ordenacion repetida por adyacencia cacheada de geometria inmutable y cola de prioridad, conservando desempates y costes dinamicos. Decisiones de bots distribuidas entre ticks; mismos Hz configurados y reaccion, desfase inicial maximo 7 ticks a 8 Hz. No cambia controlador fisico, fuerzas, salto, combate ni geometria. Bounding boxes de mallas preparadas una vez para rayos cosmeticos de liquidos.
 
 Diagnostico corto con 12 bots en El Botin: p99 de step 26.47 -> 8.12 ms, maximo 34.58 -> 12.90 ms. No es garantia de FPS ni prueba humana; Chromium automatizado usa SwiftShader, no la GPU del usuario. Detalles y limites en docs/LOCAL_STUTTER_VALIDATION.md.
+
+## El Botín — entrega normal
+
+Los inodoros norte y sur aceptan automáticamente la mercancía normal. La simulación autoritativa suma cinco puntos por entrega y repone la pieza. La prueba humana de la actualización queda pendiente.

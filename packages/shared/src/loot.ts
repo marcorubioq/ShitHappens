@@ -1,6 +1,8 @@
 import type { CharacterSnapshot, Quaternion, Vector3 } from './index';
 
-/** L2: one normal collectible; delivery/stealing/golden rules are intentionally absent. */
+export const NORMAL_LOOT_POINTS = 5;
+
+/** Configuration for the pooled normal collectible. */
 export interface LootConfig {
   pickupRange: number;
   autoPickup: boolean;
@@ -82,7 +84,7 @@ export interface LootItemSnapshot {
 export interface LootEvent {
   id: number;
   itemId: string;
-  kind: 'picked-up' | 'dropped' | 'recovering' | 'respawned';
+  kind: 'picked-up' | 'dropped' | 'recovering' | 'respawned' | 'delivered';
   actorId: string | null;
   remaining: number;
 }

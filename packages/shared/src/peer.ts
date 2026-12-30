@@ -345,9 +345,13 @@ export function decodePeerMessage(text: string): PeerMessage | null {
             Number.isSafeInteger(e.id) &&
             typeof e.itemId === 'string' &&
             e.itemId.length < 40 &&
-            ['picked-up', 'dropped', 'recovering', 'respawned'].includes(
-              e.kind,
-            ) &&
+            [
+              'picked-up',
+              'dropped',
+              'recovering',
+              'respawned',
+              'delivered',
+            ].includes(e.kind) &&
             (e.actorId === null || ids.has(e.actorId)) &&
             finite(e.remaining),
         )
@@ -381,6 +385,10 @@ export function decodePeerMessage(text: string): PeerMessage | null {
             finite(p.falls) &&
             finite(p.roundKos) &&
             finite(p.roundFalls) &&
+            (p.deliveries === undefined ||
+              (Number.isSafeInteger(p.deliveries) && p.deliveries >= 0)) &&
+            (p.lootPoints === undefined ||
+              (Number.isSafeInteger(p.lootPoints) && p.lootPoints >= 0)) &&
             Number.isInteger(p.place) &&
             p.place >= 1,
         )

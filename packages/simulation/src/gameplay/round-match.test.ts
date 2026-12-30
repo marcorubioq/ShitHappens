@@ -125,3 +125,29 @@ it('stops the physical world at round boundaries and resets lives, combat and to
     session.dispose();
   }
 });
+
+it('scores and ranks loot deliveries across rounds without counting them twice', async () => {
+  const game = await LocalGameSession.create({ bots: 1 });
+  try {
+    const players = game.snapshot().participants;
+    const match = new RoundMatch({ rounds: 2, roundSeconds: 30 }, 1, true);
+    players[0]!.kos = 5;
+    players[1]!.deliveries = 1;
+    expect(match.snapshot(players).standings[0]).toMatchObject({
+      id: 'player-1',
+      place: 1,
+      lootPoints: 5,
+      deliveries: 1,
+    });
+    for (let tick = 0; tick < 31; tick++) match.step(players);
+    expect(match.snapshot(players).standings[0]!.lootPoints).toBe(5);
+    expect(match.nextRound()).toBe(true);
+    players[0]!.kos = 0;
+    players[1]!.deliveries = 0;
+    expect(match.snapshot(players).standings[0]!.lootPoints).toBe(5);
+    match.reset();
+    expect(match.snapshot(players).standings[0]!.lootPoints).toBe(0);
+  } finally {
+    game.dispose();
+  }
+});
