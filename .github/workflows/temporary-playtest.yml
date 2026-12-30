@@ -1,0 +1,37 @@
+name: Temporary Windows playtest
+on:
+  push:
+    branches: [playtest/temporary-d8738a9]
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Package playable client and signaling server
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/playtest/servidor" .playtest-transfer
+          cp -a apps/client/dist "$RUNNER_TEMP/playtest/juego"
+          cp scripts/playtest/serve-game.mjs "$RUNNER_TEMP/playtest/servidor/juego.mjs"
+          cp scripts/playtest/Jugar.cmd scripts/playtest/Servidor.cmd "$RUNNER_TEMP/playtest/"
+          node --input-type=module -e "import {build} from 'esbuild'; await build({entryPoints:['apps/server/src/portable.ts'],bundle:true,platform:'node',format:'cjs',outfile:process.argv[1],external:['bufferutil','utf-8-validate']});" "$RUNNER_TEMP/playtest/servidor/salas.cjs"
+          printf '%s\n' 'd8738a9a04df8d3b16481f0ec7e7a8f2c6018a7b' > "$RUNNER_TEMP/playtest/COMMIT.txt"
+          printf '%s\n' 'd8738a9a04df8d3b16481f0ec7e7a8f2c6018a7b' > .playtest-transfer/commit.txt
+          tar -C "$RUNNER_TEMP/playtest" -czf "$RUNNER_TEMP/playtest.tar.gz" .
+          sha256sum "$RUNNER_TEMP/playtest.tar.gz" | cut -d ' ' -f 1 > .playtest-transfer/sha256.txt
+          split -b 240K -d "$RUNNER_TEMP/playtest.tar.gz" .playtest-transfer/part-
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f .playtest-transfer
+          git commit -m "build: package temporary playtest d8738a9"
+          git push origin "HEAD:${GITHUB_REF}"
