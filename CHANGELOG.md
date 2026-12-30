@@ -1,5 +1,9 @@
 # Changelog
 
+## Cámara más ágil en partida
+
+- Giro por mouse y stick derecho más rápido. C recentra la vista en menos tiempo.
+
 ## El Botín — entrega de cacas normales
 
 - Ambos inodoros reciben la caca automáticamente. La entrega libera al portador, suma 5 puntos y repone la mercancía. El marcador conserva 1 punto por KO válido.

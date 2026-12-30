@@ -50,9 +50,9 @@ export class ChaseRig {
         Math.cos(wanted - this.yaw),
       );
       this.yaw += THREE.MathUtils.clamp(
-        difference * (1 - Math.exp(-4 * dt)),
-        -2.8 * dt,
-        2.8 * dt,
+        difference * (1 - Math.exp(-7 * dt)),
+        -4.2 * dt,
+        4.2 * dt,
       );
       if (Math.abs(difference) < 0.01) this.center = false;
     }

@@ -12,6 +12,8 @@ export function createFollowCamera(
   chase = false,
   freeMouse = false,
 ) {
+  const mouseYaw = freeMouse ? 0.008 : 0.005;
+  const mousePitch = freeMouse ? 0.006 : 0.004;
   let yaw = initial?.yaw ?? 0.55;
   let pitch = initial?.pitch ?? 0.5;
   let distance = initial?.distance ?? 7;
@@ -65,8 +67,12 @@ export function createFollowCamera(
         : !dragging)
     )
       return;
-    yaw -= event.movementX * 0.005;
-    pitch = THREE.MathUtils.clamp(pitch + event.movementY * 0.004, 0.2, 1.05);
+    yaw -= event.movementX * mouseYaw;
+    pitch = THREE.MathUtils.clamp(
+      pitch + event.movementY * mousePitch,
+      0.2,
+      1.05,
+    );
     rig.manual(yaw);
   }
   function up() {
@@ -126,12 +132,9 @@ export function createFollowCamera(
     },
     orbitStick(x: number, y: number, dt: number) {
       if (!enabled()) return;
-      yaw -= x * 2.4 * Math.min(dt, 0.05);
-      pitch = THREE.MathUtils.clamp(
-        pitch + y * 1.8 * Math.min(dt, 0.05),
-        0.2,
-        1.05,
-      );
+      const elapsed = Math.min(dt, 0.05);
+      yaw -= x * 3.8 * elapsed;
+      pitch = THREE.MathUtils.clamp(pitch + y * 2.7 * elapsed, 0.2, 1.05);
       if (x || y) rig.manual(yaw);
     },
     capture,

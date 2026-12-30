@@ -45,7 +45,7 @@ it('preserves manual orbit, smooths jump height, frames hanging and recenters on
   expect(rig.yaw).toBe(0.4);
   expect(rig.target.y).toBeCloseTo(0.12, 2);
   rig.recenter();
-  for (let i = 0; i < 160; i++)
+  for (let i = 0; i < 65; i++)
     rig.update({ x: 0, y: 0.7, z: 0 }, 1 / 60, idle);
   expect(rig.yaw).toBeCloseTo(Math.PI, 1);
   rig.reset();

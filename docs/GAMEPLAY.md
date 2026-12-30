@@ -388,3 +388,7 @@ Navegación evita entrar en el área barrida y permite salir de ella; respawn la
 ## Primera integración de mando
 
 Stick izquierdo movimiento analógico; derecho cámara; A/✕ salto/subida, B/○ peo, X/□ recoger, LB/RB habilidades y RT/R2 usar/cargar/soltar. LT/L2 + stick derecho vertical zoom 5–8 m. Start abre menú; View mantiene marcador; cruceta izquierda alterna auxiliares. Zona muerta 0,18 y rearme en neutral tras interrupciones. No cambia balance, cooldowns ni fuerzas. Detalles y límites en GAMEPAD_VALIDATION.md.
+
+## Respuesta de cámara en partida
+
+El mouse en captura y en modo alternativo gira 0,008 rad/píxel en horizontal y 0,006 en vertical. El stick derecho gira hasta 3,8 rad/s en horizontal y 2,7 en vertical. C recentra con un máximo de 4,2 rad/s.

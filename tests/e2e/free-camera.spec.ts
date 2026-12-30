@@ -142,6 +142,11 @@ test('camera and shooting remain usable when the browser denies pointer lock', a
   await startMatch(page);
   const canvas = page.locator('#scene canvas');
   await expect(canvas).toHaveAttribute('data-camera-fallback', 'true');
+  const before = Number(await canvas.getAttribute('data-camera-yaw'));
+  await canvas.dispatchEvent('mousemove', { movementX: 50, bubbles: true });
+  await expect
+    .poll(async () => Number(await canvas.getAttribute('data-camera-yaw')))
+    .toBeCloseTo(before - 0.4, 3);
   const yaw = Number(await canvas.getAttribute('data-camera-yaw'));
   await page.mouse.move(700, 450);
   await page.mouse.move(850, 450, { steps: 5 });

@@ -305,3 +305,7 @@ Ocho muestras originales de Sound en apps/client/public/sound. Web Audio local p
 ## Audio de acción
 
 Ocho muestras de Sound para salto, carga de vómito, dash, agarre, caída al vacío, trampa, golpe y aterrizaje. El tono de carga sigue la fracción local. El impacto de dash se estima por proximidad y cambio de velocidad porque el evento no enumera víctimas. Sin cambios de física ni red. Pendiente revisión de mezcla en partida.
+
+## Respuesta de cámara
+
+Mouse, stick derecho y recentrado más rápidos en partida. Pendiente probar la sensibilidad con mouse y mando físicos.
