@@ -324,26 +324,24 @@ it.each([0, 1])('deposits once at station %i', async (index) => {
     f.step(index === 0, index === 1);
     expect(f.loot.snapshot(f.actors).items[0]!.carrierId).toBe(actor.id);
 
-    const bodyHeight =
-      DEFAULT_CHARACTER.radius + DEFAULT_CHARACTER.halfSegment;
+    const halfHeight = DEFAULT_CHARACTER.radius + DEFAULT_CHARACTER.halfSegment;
     actor.character.reset({
       ...station.position,
-      y: station.position.y + bodyHeight + 1,
+      y: station.position.y + halfHeight + 1,
     });
     f.step();
     expect(f.loot.deliveryCount(actor.id)).toBe(0);
 
     actor.character.reset({
       ...station.position,
-      y: station.position.y + bodyHeight + 0.05,
+      y: station.position.y + halfHeight + 0.05,
     });
     for (let tick = 0; tick < 20; tick++) f.step();
     const delivered = f.loot.snapshot(f.actors);
     expect(delivered.items[0]!.carrierId).toBeNull();
     expect(delivered.items[0]!.state).toBe('recovery_pending');
-    expect(delivered.events.filter((e) => e.kind === 'delivered')).toEqual([
-      expect.objectContaining({ actorId: actor.id }),
-    ]);
+    const events = delivered.events.filter((e) => e.kind === 'delivered');
+    expect(events).toEqual([expect.objectContaining({ actorId: actor.id })]);
     expect(f.loot.deliveryCount(actor.id)).toBe(1);
     expect(f.loot.deliveryCount(f.actors[1 - index]!.id)).toBe(0);
 

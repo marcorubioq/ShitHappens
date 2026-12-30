@@ -6,6 +6,8 @@ import type {
   ScoreEntry,
 } from '@sh/shared';
 
+const emptyTotals = { kos: 0, falls: 0, deliveries: 0 };
+
 /** Fixed-tick local match lifecycle. World pauses between rounds and on results. */
 export class RoundMatch {
   private ticks = 0;
@@ -32,11 +34,7 @@ export class RoundMatch {
     this.ticks++;
     if (this.ticks < Math.round(this.config.roundSeconds / this.dt)) return;
     for (const p of players) {
-      const previous = this.totals.get(p.id) ?? {
-        kos: 0,
-        falls: 0,
-        deliveries: 0,
-      };
+      const previous = this.totals.get(p.id) ?? emptyTotals;
       this.totals.set(p.id, {
         kos: previous.kos + (p.kos ?? 0),
         falls: previous.falls + p.falls,
@@ -60,7 +58,7 @@ export class RoundMatch {
   }
   snapshot(players: readonly ParticipantSnapshot[]): MatchSnapshot {
     const standings: ScoreEntry[] = players.map((p) => {
-      const total = this.totals.get(p.id) ?? { kos: 0, falls: 0, deliveries: 0 };
+      const total = this.totals.get(p.id) ?? emptyTotals;
       const kos = total.kos + (this.playing ? (p.kos ?? 0) : 0);
       const deliveries =
         total.deliveries + (this.playing ? (p.deliveries ?? 0) : 0);
@@ -87,7 +85,8 @@ export class RoundMatch {
     standings.sort(compare);
     standings.forEach((p, i) => {
       const previous = standings[i - 1];
-      p.place = previous && compare(previous, p) === 0 ? previous.place : i + 1;
+      const tied = previous && compare(previous, p) === 0;
+      p.place = tied ? previous.place : i + 1;
     });
     return {
       config: this.config,

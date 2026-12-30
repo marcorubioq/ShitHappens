@@ -13,6 +13,7 @@ export function MatchResults({
 }) {
   const [error, setError] = useState('');
   const scoresLoot = match.standings.some((p) => p.lootPoints !== undefined);
+  const tie = scoresLoot ? 'puntos y entregas' : 'KOs y caídas';
   const finished = match.phase === 'finished';
   const winners = match.standings.filter((p) => p.place === 1);
   return (
@@ -45,11 +46,8 @@ export function MatchResults({
         )}
         {finished && winners.length > 1 && (
           <p>
-            {scoresLoot
-              ? 'Empate en puntos y entregas'
-              : 'Empate en KOs y caídas'}
-            :{' '}
-            {winners.map((p) => p.name).join(', ')}. El orden del podio es visual.
+            Empate en {tie}: {winners.map((p) => p.name).join(', ')}. El orden
+            del podio es visual.
           </p>
         )}
         <div className="results-scores">
