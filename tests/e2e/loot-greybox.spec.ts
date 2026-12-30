@@ -1,3 +1,4 @@
+import { menuStep, selectArena, selectBots, startMatch } from './menu-controls';
 import { expect, test } from '@playwright/test';
 
 test('local factory greybox keeps the original selectable and exposes inspection views', async ({
@@ -6,20 +7,21 @@ test('local factory greybox keeps the original selectable and exposes inspection
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
+  await menuStep(page, 'Modo');
   await expect(
-    page.getByRole('radio', { name: 'Arena abierta', exact: true }),
+    page.getByRole('radio', { name: 'Combate libre', exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole('radio', { name: 'El Botin - greybox', exact: true })
-    .click();
+  await selectArena(page, 'loot');
+  await menuStep(page, 'Jugadores');
   await expect(
-    page.getByRole('radio', { name: '3 bots', exact: true }),
-  ).toHaveAttribute('aria-checked', 'true');
+    page.getByLabel('Bots disponibles', { exact: true }),
+  ).toHaveValue('3');
+  await menuStep(page, 'Rondas');
   await expect(
     page.getByRole('spinbutton', { name: 'Tiempo por ronda', exact: true }),
   ).toHaveValue('90');
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectBots(page, 0);
+  await startMatch(page);
   const canvas = page.locator('#scene canvas');
   await expect(canvas).toHaveAttribute('data-map', 'loot');
   await page.waitForTimeout(600);
@@ -42,8 +44,8 @@ test('local factory greybox keeps the original selectable and exposes inspection
   await page.keyboard.press('F6');
   await expect(canvas).toHaveAttribute('data-inspection', 'gameplay');
   await page.keyboard.press('Escape');
-  await page.getByRole('radio', { name: 'Arena abierta', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectArena(page, 'vertical');
+  await startMatch(page);
   await expect(page.locator('#scene canvas')).toHaveAttribute(
     'data-map',
     'vertical',

@@ -1,3 +1,4 @@
+import { selectArena, selectBots, startMatch } from './menu-controls';
 import { expect, test } from '@playwright/test';
 import { captureMouse, freeMouse } from './camera-controls';
 
@@ -5,11 +6,9 @@ test('ranged selection keeps movement facing until firing aligns to the reticle'
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectBots(page, 0);
+  await selectArena(page, 'flat');
+  await startMatch(page);
   await captureMouse(page);
   const canvas = page.locator('#scene canvas');
   await page.keyboard.down('KeyS');
@@ -46,11 +45,9 @@ test('free mouse orbit, bounded smooth zoom, camera-relative movement and safe c
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectBots(page, 0);
+  await selectArena(page, 'flat');
+  await startMatch(page);
   const canvas = page.locator('#scene canvas');
   await expect
     .poll(() => page.evaluate(() => !!document.pointerLockElement))
@@ -141,8 +138,8 @@ test('camera and shooting remain usable when the browser denies pointer lock', a
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectBots(page, 0);
+  await startMatch(page);
   const canvas = page.locator('#scene canvas');
   await expect(canvas).toHaveAttribute('data-camera-fallback', 'true');
   const yaw = Number(await canvas.getAttribute('data-camera-yaw'));
@@ -177,8 +174,8 @@ test('losing window focus releases confinement and returning requires one safe r
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectBots(page, 0);
+  await startMatch(page);
   await expect
     .poll(() => page.evaluate(() => !!document.pointerLockElement))
     .toBe(true);

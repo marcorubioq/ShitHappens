@@ -1,4 +1,4 @@
-SHIT HAPPENS - PLAYTEST P2P HASTA 10 HUMANOS - SIN UI V3
+SHIT HAPPENS - PLAYTEST P2P HASTA 10 HUMANOS - UI V3
 
 Todos deben extraer TODO el ZIP. Windows 10/11, Edge o Chrome con WebGL2.
 No necesitan instalar Node.js ni dependencias. No abrir juego/index.html directamente.
@@ -7,20 +7,22 @@ No necesitan instalar Node.js ni dependencias. No abrir juego/index.html directa
    El servidor muestra las direcciones LAN/VPN disponibles (puerto TCP 8787).
 2. TODOS abren Jugar.cmd y dejan esa ventana abierta.
    Jugar.exe tambien esta disponible como lanzador alternativo.
-3. En el lobby, TODOS escriben la MISMA direccion del servidor en
+3. TODOS pulsan JUGAR, eligen modo y CONTINUAR hasta JUGADORES Y BOTS.
+   Abren Servidor de salas y escriben la MISMA direccion del servidor en
    "Servidor de salas": ws://IP-DEL-SERVIDOR:8787/signal
    La persona que ejecuta el servidor puede usar ws://127.0.0.1:8787/signal
 4. Una persona pulsa Crear sala y comparte el codigo de seis caracteres.
 5. Los demas escriben ese codigo y pulsan Unirse. Esperen a que todos esten listos.
-6. El anfitrion elige mapa, bots y rondas, y pulsa Empezar partida.
+6. El anfitrion configura bots, continua por mapa/rondas/revision y pulsa A JUGAR.
 
-Por defecto hay 10 participantes: cada humano que entra reemplaza un bot.
+La cantidad total se configura con los bots disponibles (hasta 13 participantes).
+Cada humano que entra reemplaza un bot y mantiene ese total.
 Maximo 10 humanos incluyendo anfitrion. Entradas solo desde lobby.
 Si sale un invitado durante la ronda, un bot toma su mismo personaje.
 Si sale el anfitrion, la sala termina. No hay migracion de anfitrion.
 El Botin L2 admite P2P: una mercancia normal, F recoge, perdida por derribo.
-Aun no hay entregas ni cacas doradas. La arena original sigue disponible.
-Interfaz anterior conservada: esta entrega NO incluye UI V3.
+La entrega es automatica al entrar a pie al circulo de cualquier bano: 5 puntos.
+No hay cacas doradas. La arena original sigue disponible. Interfaz UI V3.
 
 SI ESTAN EN REDES DISTINTAS
 La direccion 127.0.0.1 solo sirve en el mismo PC. Una IP privada de LAN no es

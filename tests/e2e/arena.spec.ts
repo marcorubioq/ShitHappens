@@ -1,3 +1,4 @@
+import { menuStep, selectArena, selectBots, startMatch } from './menu-controls';
 import { captureMouse, freeMouse } from './camera-controls';
 import { expect, test } from '@playwright/test';
 
@@ -5,8 +6,8 @@ test('H and the interface button hide all overlays except usable skills and allo
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectBots(page, 0);
+  await startMatch(page);
   await page.keyboard.press('KeyH');
   await expect(page.getByTestId('state')).toHaveAttribute(
     'data-state',
@@ -62,15 +63,17 @@ test('H and the interface button hide all overlays except usable skills and allo
   await expect(
     page.getByRole('dialog', { name: 'Lobby de partida' }),
   ).toBeVisible();
-  await expect(page.locator('header')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'JUGAR', exact: true }),
+  ).toBeVisible();
 });
 
 test('an interior hole causes one fall and a safe respawn', async ({
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectBots(page, 0);
+  await startMatch(page);
   await page.keyboard.press('KeyH');
   await expect(page.getByTestId('state')).toHaveAttribute(
     'data-state',
@@ -148,11 +151,12 @@ test('larger arena without ramps starts with holes, hides tuning and supports ca
       errors.push(m.text());
   });
   await page.goto('/');
+  await menuStep(page, 'Modo');
   await expect(
-    page.getByRole('radio', { name: 'Arena abierta', exact: true }),
+    page.getByRole('radio', { name: 'Combate libre', exact: true }),
   ).toHaveAttribute('aria-checked', 'true');
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectBots(page, 0);
+  await startMatch(page);
   await page.keyboard.press('KeyH');
   await expect(page.getByTestId('state')).toHaveAttribute(
     'data-state',
@@ -207,11 +211,9 @@ test('manual camera keeps reversals and strafing straight and supports recenter'
   page,
 }) => {
   await page.goto('/');
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startMatch(page);
   await page.keyboard.press('KeyH');
   await expect(page.getByTestId('state')).toHaveAttribute(
     'data-state',

@@ -56,10 +56,13 @@ export class PeerRoom {
     if (this.status.role === 'host') {
       if (
         (settings.capacity ?? settings.bots + 2) <
-        (this.status.players?.length ?? 1)
+        Math.max(
+          1,
+          ...(this.status.players ?? []).map((p) => Number(p.id.slice(7)) + 1),
+        )
       )
         throw new RangeError(
-          'La capacidad no puede ser menor que los humanos conectados.',
+          'La capacidad debe conservar los slots de los humanos conectados.',
         );
       this.status.settings = structuredClone(settings);
       this.signal({

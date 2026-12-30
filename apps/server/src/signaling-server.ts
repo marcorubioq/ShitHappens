@@ -245,7 +245,11 @@ export function createSignalingServer(
       if (m.type === 'configure' && member.role === 'host') {
         if (
           Number.isInteger(m.capacity) &&
-          m.capacity >= room.guests.size + 1 &&
+          m.capacity >=
+            Math.max(
+              1,
+              ...[...room.guests.keys()].map((id) => Number(id.slice(7)) + 1),
+            ) &&
           m.capacity <= 13 &&
           !room.playing
         ) {

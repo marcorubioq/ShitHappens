@@ -1,3 +1,4 @@
+import { selectArena, selectBots, startMatch } from './menu-controls';
 import { expect, test } from '@playwright/test';
 
 test('F collects a normal, shows overhead carry, preserves jump/attack and releases on knockdown', async ({
@@ -7,11 +8,9 @@ test('F collects a normal, shows overhead carry, preserves jump/attack and relea
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
-  await page
-    .getByRole('radio', { name: 'El Botin - greybox', exact: true })
-    .click();
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectArena(page, 'loot');
+  await selectBots(page, 0);
+  await startMatch(page);
   await page.keyboard.press('KeyH');
   const hud = page.getByRole('status', { name: 'Mercancia' });
   await expect(hud).toHaveAttribute('data-state', 'available');

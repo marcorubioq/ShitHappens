@@ -1,3 +1,4 @@
+import { menuStep, selectArena, selectBots, startMatch } from './menu-controls';
 import { expect, test } from '@playwright/test';
 
 test('lobby validates rounds, clean HUD supports H and Tab, rounds stop and finish with animated podium and rematch', async ({
@@ -9,24 +10,27 @@ test('lobby validates rounds, clean HUD supports H and Tab, rounds stop and fini
   await page.goto('/');
   const lobby = page.getByRole('dialog', { name: 'Lobby de partida' });
   await expect(lobby).toBeVisible();
+  await menuStep(page, 'Jugadores');
   await expect(
-    page.getByRole('radio', { name: '12 bots', exact: true }),
-  ).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByLabel('Cantidad de rondas')).toHaveValue('3');
+    page.getByLabel('Bots disponibles', { exact: true }),
+  ).toHaveValue('12');
+  await menuStep(page, 'Rondas');
+  await expect(
+    page.getByLabel('Cantidad de rondas', { exact: true }),
+  ).toHaveValue('3');
   await expect(
     page.getByLabel('Tiempo por ronda', { exact: true }),
   ).toHaveValue('120');
-  await page.getByLabel('Cantidad de rondas').fill('0');
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await page.getByLabel('Cantidad de rondas', { exact: true }).fill('0');
+  await startMatch(page, false);
   await expect(page.getByRole('alert')).toContainText('1 a 9');
-  await page.getByLabel('Cantidad de rondas').fill('2');
+  await menuStep(page, 'Rondas');
+  await page.getByLabel('Cantidad de rondas', { exact: true }).fill('2');
   await page.getByLabel('Tiempo por ronda', { exact: true }).fill('30');
-  await page.getByRole('radio', { name: '2 bots', exact: true }).click();
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
+  await selectBots(page, 2);
+  await selectArena(page, 'flat');
   await page.screenshot({ path: 'test-results/local-match-lobby.png' });
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await startMatch(page);
   await expect(lobby).not.toBeVisible();
   await expect(page.locator('header')).toBeHidden();
   await expect(page.getByLabel('Estado del personaje')).toBeHidden();
@@ -86,7 +90,10 @@ test('lobby validates rounds, clean HUD supports H and Tab, rounds stop and fini
   await page.keyboard.up('Tab');
   await page.keyboard.press('Escape');
   await expect(lobby).toBeVisible();
-  await expect(page.getByLabel('Cantidad de rondas')).toHaveValue('2');
+  await menuStep(page, 'Rondas');
+  await expect(
+    page.getByLabel('Cantidad de rondas', { exact: true }),
+  ).toHaveValue('2');
   await expect(
     page.getByLabel('Tiempo por ronda', { exact: true }),
   ).toHaveValue('30');

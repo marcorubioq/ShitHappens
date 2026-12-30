@@ -1,3 +1,4 @@
+import { selectArena, selectBots, startMatch } from './menu-controls';
 import { expect, test } from '@playwright/test';
 import { captureMouse } from './camera-controls';
 
@@ -5,11 +6,9 @@ test('holding charges vomit and releasing starts its cooldown', async ({
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectBots(page, 0);
+  await selectArena(page, 'flat');
+  await startMatch(page);
   await page.keyboard.press('KeyE');
   await captureMouse(page);
   const bar = page.getByRole('progressbar', { name: 'Carga de v\u00f3mito' });

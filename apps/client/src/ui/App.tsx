@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DebugPanel } from './DebugPanel';
 import { MenuV3 } from './v3/MenuV3';
-import { TrainingMenu } from './TrainingMenu';
 import { LootHud } from './LootHud';
 import { CombatHud } from './CombatHud';
 import type { LabController } from './controller';
@@ -114,12 +113,7 @@ export function App({ controller }: { controller: LabController }) {
     }, 100);
     return () => window.clearInterval(timer);
   }, [controller]);
-  if (menu)
-    return new URLSearchParams(location.search).get('ui') === 'v3' ? (
-      <MenuV3 controller={controller} />
-    ) : (
-      <TrainingMenu controller={controller} />
-    );
+  if (menu) return <MenuV3 controller={controller} />;
   const human = session.participants[0]!;
   const state = human.character;
   if (!menu && session.match && session.match.phase !== 'playing')

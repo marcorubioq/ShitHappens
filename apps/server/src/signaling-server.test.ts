@@ -80,6 +80,10 @@ it('routes ten humans, rejects overflow and late joins, restores free slots and 
     expect((await extra.next('error')).message).toContain('comenzo');
     host.send({ type: 'phase', playing: false });
     await host.next('phase');
+    // player-9 is still present: a capacity of nine would orphan its stable slot.
+    host.send({ type: 'configure', capacity: 9 });
+    host.send({ type: 'phase', playing: false });
+    await host.next('phase');
     extra.send({ type: 'join', code: room.code });
     expect((await extra.next('joined')).id).toBe('player-4');
     host.ws.close();

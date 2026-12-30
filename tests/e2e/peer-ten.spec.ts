@@ -1,10 +1,16 @@
+import {
+  readyPlayers,
+  selectArena,
+  selectBots,
+  startMatch,
+} from './menu-controls';
 import { test, expect } from '@playwright/test';
 import type { Page, BrowserContext } from '@playwright/test';
 
 test('ten real WebRTC clients play El Botin L2, reject late joins and replace a disconnected guest with a bot', async ({
   browser,
 }) => {
-  test.setTimeout(120000);
+  test.setTimeout(180000);
   const contexts: BrowserContext[] = [];
   const pages: Page[] = [];
   const errors: string[] = [];
@@ -18,19 +24,19 @@ test('ten real WebRTC clients play El Botin L2, reject late joins and replace a 
       pages.push(page);
       page.on('pageerror', (e) => errors.push(e.message));
       await page.goto('/');
+      await readyPlayers(page);
       if (i === 0) {
+        await selectArena(page, 'loot');
+        await selectBots(page, 9);
         await page
-          .getByRole('radio', { name: 'El Botin - greybox', exact: true })
-          .click();
-        await page
-          .getByRole('button', { name: 'Crear sala', exact: true })
+          .getByRole('button', { name: 'CREAR SALA', exact: true })
           .click();
         await expect(page.getByTestId('room-code')).toHaveText(/^[A-F0-9]{6}$/);
       } else {
         await page
           .getByLabel('Código de sala', { exact: true })
           .fill(await pages[0]!.getByTestId('room-code').innerText());
-        await page.getByRole('button', { name: 'Unirse', exact: true }).click();
+        await page.getByRole('button', { name: 'UNIRSE', exact: true }).click();
         await expect(page.getByTestId('peer-status')).toContainText(
           'Sala lista',
           { timeout: 20000 },
@@ -39,12 +45,12 @@ test('ten real WebRTC clients play El Botin L2, reject late joins and replace a 
     }
     const host = pages[0]!;
     await expect(
-      host.getByLabel('Jugadores de la sala').getByRole('listitem'),
+      host.locator('[data-testid="lobby-slot"][data-human="true"]'),
     ).toHaveCount(10);
     await expect(host.getByTestId('peer-status')).toContainText('Sala lista');
     await host.screenshot({ path: 'test-results/p2p10-lobby.png' });
     const roomCode = await host.getByTestId('room-code').innerText();
-    await host.getByRole('button', { name: 'Empezar partida' }).click();
+    await startMatch(host);
     for (const page of pages) {
       await expect(
         page.getByLabel('Estado de partida', { exact: true }),
@@ -74,8 +80,9 @@ test('ten real WebRTC clients play El Botin L2, reject late joins and replace a 
     contexts.push(lateContext);
     const late = await lateContext.newPage();
     await late.goto('/');
+    await readyPlayers(late);
     await late.getByLabel('Código de sala', { exact: true }).fill(roomCode);
-    await late.getByRole('button', { name: 'Unirse', exact: true }).click();
+    await late.getByRole('button', { name: 'UNIRSE', exact: true }).click();
     await expect(late.getByLabel('Sala P2P')).toContainText('comenzo', {
       timeout: 10000,
     });

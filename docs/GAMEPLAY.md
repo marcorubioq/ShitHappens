@@ -368,3 +368,9 @@ Diagnostico corto con 12 bots en El Botin: p99 de step 26.47 -> 8.12 ms, maximo 
 ## El Botín — depositar
 
 Con una caca recogida, entra a pie en el círculo de cualquiera de los dos inodoros. La entrega es automática, suma 5 puntos y repone la caca en el patio. Un KO válido suma 1 punto. Las entregas resuelven empates de puntaje.
+
+## UI V3 - integracion autorizada (2026-12-30)
+
+Retomada desde fc4d61d sincronizado con Git; entregas normales y puntuacion conservadas. Portada y asistente de cinco pasos V3 conectados a configuracion real y salas P2P de hasta diez humanos. Configuracion solo host, bots sustituidos/restaurados por slot y entrada solo en lobby. Hasta trece participantes totales. UI V3 pasa a ser predeterminada. HUD/Tab/podio y H oculto por defecto conservados; sin cambios de fisica/combate ni mercancias.
+
+Previsualizaciones usan geometria real del juego. Audio no implementado aparece inactivo; reducir animaciones si persiste. Laboratorio Fart y diagnosticos conservados. Fuentes/paleta/arte del usuario; CSS solo .v3-menu. Referencias originales intactas. Ver docs/UI_V3_VALIDATION.md y plan actualizado. Pendiente revision humana; no ZIP, despliegue ni push nuevos.

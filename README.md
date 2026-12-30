@@ -140,3 +140,11 @@ En el lobby local elige **El Botin - greybox**. La **Arena abierta** original si
 El Botin L2 agrega una caca normal de prueba: acercate y pulsa **F** para recoger; la llevas sobre la cabeza sin perder velocidad o habilidades. Al quedar derribado, colgado o KO la sueltas y puede recuperarse. Las repisas accesibles conservan el objeto; si cae al vacio vuelve tras un aviso de recuperacion. **Todavia no hay entregas, robos ni doradas**. F2 > Mercancia normal L2 (solo servidor de desarrollo) permite ajustar valores en local.
 
 Ajuste vigente de El Botin: apoyo fisico reforzado en rampas sin eliminar resbalones por trampa; bots buscan la normal y persiguen al portador, recalculando camino cuando no avanzan. HUD auxiliar siempre oculto al iniciar/reiniciar/revancha; **H** lo muestra. Ver [validacion de rampas e IA](docs/loot/RAMP_AI_FIX_VALIDATION.md).
+
+## Menu UI V3 vigente
+
+Abrir el juego y pulsar JUGAR. Recorrer Modo -> Jugadores -> Mapa -> Rondas -> Revision y pulsar A JUGAR. Los accesos del progreso y Editar permiten volver a ajustes. Combate libre usa Arena abierta; El Botin usa La Fabrica; Entrenamiento usa la plataforma. El Botin permite recoger con F y entregar automaticamente en los circulos de ambos baños por 5 puntos.
+
+En Jugadores, cada humano conectado sustituye un bot manteniendo el total configurado, hasta 13 participantes y 10 humanos. Crear sala devuelve codigo real; otro PC introduce el mismo servidor de salas (si se usa uno portatil), codigo y Unirse. Entrada solo en lobby y ajustes solo del anfitrion. Al desconectarse invitado, vuelve bot; si sale host termina sala. Ver docs/P2P_VALIDATION.md y docs/UI_V3_VALIDATION.md para conectividad entre redes y limites de pruebas.
+
+OPCIONES permite reducir animaciones, guardado localmente, y acceder al Fart VFX Lab. Audio todavia no implementado: sus controles aparecen inactivos. HUD y podio conservan estilo anterior; H muestra auxiliares, Tab marcador, F2 diagnostico, F6 vistas de El Botin.

@@ -1,3 +1,4 @@
+import { menuStep, selectArena, selectBots, startMatch } from './menu-controls';
 import { captureMouse, freeMouse } from './camera-controls';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
@@ -9,9 +10,23 @@ async function grounded(page: Page) {
     { timeout: 12000 },
   );
 }
+async function restoreAfterReset(page: Page) {
+  const restore = page.getByRole('button', {
+    name: 'Mostrar interfaz',
+    exact: true,
+  });
+  await expect(restore).toBeVisible();
+  await restore.click();
+}
 async function reset(page: Page) {
   await freeMouse(page);
+  const restore = page.getByRole('button', {
+    name: 'Mostrar interfaz',
+    exact: true,
+  });
+  if (await restore.isVisible()) await restore.click();
   await page.getByRole('button', { name: 'Reiniciar', exact: true }).click();
+  await restoreAfterReset(page);
   await grounded(page);
 }
 
@@ -21,11 +36,9 @@ test('character moves relative to orbit camera, jumps once per press, pauses and
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startMatch(page);
   await page.keyboard.press('KeyH');
   await expect(
     page.getByRole('dialog', { name: 'Lobby de partida' }),
@@ -95,11 +108,9 @@ test('impact recovers, F2 edits local physics, validates presets and releases he
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startMatch(page);
   await page.keyboard.press('KeyH');
   await expect(
     page.getByRole('dialog', { name: 'Lobby de partida' }),
@@ -123,6 +134,7 @@ test('impact recovers, F2 edits local physics, validates presets and releases he
   await panel
     .getByRole('button', { name: 'Aplicar y reiniciar', exact: true })
     .click();
+  await restoreAfterReset(page);
   await expect(panel.getByRole('status')).toContainText(
     'Configuración aplicada',
   );
@@ -153,9 +165,11 @@ test('impact recovers, F2 edits local physics, validates presets and releases he
   await panel
     .getByRole('button', { name: 'Aplicar y reiniciar', exact: true })
     .click();
+  await restoreAfterReset(page);
   await expect(page.locator('.tick')).toContainText('ACTIVE');
   await grounded(page);
   await panel.getByRole('button', { name: 'Restaurar valores' }).click();
+  await restoreAfterReset(page);
   await expect(page.locator('.tick')).toContainText('HYBRID');
   await grounded(page);
   await page.keyboard.press('F2');
@@ -191,23 +205,17 @@ test('training menu starts 0–12 bots, defaults to twelve, returns to menu and 
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('websocket', (socket) => sockets.push(socket.url()));
   await page.goto('/');
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
+  await selectArena(page, 'flat');
   const menu = page.getByRole('dialog', { name: 'Lobby de partida' });
   await expect(menu).toBeVisible();
   await page.screenshot({ path: 'test-results/h2-menu.png' });
+  await menuStep(page, 'Jugadores');
   await expect(
-    page.getByRole('radio', { name: '12 bots', exact: true }),
-  ).toHaveAttribute('aria-checked', 'true');
+    page.getByLabel('Bots disponibles', { exact: true }),
+  ).toHaveValue('12');
   for (const bots of [0, 1, 2, 3, 12]) {
-    await menu
-      .getByRole('radio', {
-        name: `${bots} ${bots === 1 ? 'bot' : 'bots'}`,
-        exact: true,
-      })
-      .click();
-    await menu.getByRole('button', { name: 'Empezar partida' }).click();
+    await selectBots(page, bots);
+    await startMatch(page);
     await expect(menu).not.toBeVisible();
     await expect(page.getByTestId('bot-count')).toHaveText(String(bots));
     await expect(page.getByTestId('participant')).toHaveCount(bots + 1);
@@ -245,11 +253,9 @@ test('falling through the kill plane respawns the human automatically', async ({
 }) => {
   test.setTimeout(30000);
   await page.goto('/');
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startMatch(page);
   await page.keyboard.press('KeyH');
   await grounded(page);
   await page.keyboard.down('KeyW');
@@ -277,11 +283,9 @@ test('four abilities have windup, cooldowns, traps and reset correctly', async (
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startMatch(page);
   await page.keyboard.press('KeyH');
   await grounded(page);
   await page.mouse.move(780, 380);
@@ -408,11 +412,9 @@ test('liquid stream renders its curved flow, survives turns and drains after rel
       errors.push(message.text());
   });
   await page.goto('/');
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startMatch(page);
   await page.keyboard.press('KeyH');
   await grounded(page);
   await page.mouse.move(700, 420);
@@ -451,11 +453,9 @@ test('vomit renders a chunky mouth burst, ground splats and clears on reset', as
       errors.push(message.text());
   });
   await page.goto('/');
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startMatch(page);
   await page.keyboard.press('KeyH');
   await grounded(page);
   await page.mouse.move(700, 420);
@@ -497,11 +497,9 @@ test('selecting R arms aerial head poop without clicking or spending cooldown on
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startMatch(page);
   await page.keyboard.press('KeyH');
   await grounded(page);
   await page.keyboard.press('KeyR');
@@ -548,8 +546,8 @@ test('Shift renders arena fart gas, freezes the cloud while paused and clears it
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectBots(page, 0);
+  await startMatch(page);
   await page.keyboard.press('KeyH');
   await grounded(page);
   const canvas = page.locator('canvas');
@@ -578,11 +576,9 @@ test('procedural character poses follow walking, airborne motion and attacks and
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startMatch(page);
   await page.keyboard.press('KeyH');
   await grounded(page);
   const canvas = page.locator('canvas');

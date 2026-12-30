@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react';
+import { NORMAL_LOOT_POINTS } from '@sh/shared';
 import type { LabController } from '../controller';
-import { MODES, STEPS, initialConfig, modeFor, roomSettings } from './catalog';
+import {
+  MODES,
+  STEPS,
+  initialConfig,
+  modeFor,
+  roomSettings,
+  minimumCapacity,
+} from './catalog';
 import type { Arena, MenuConfig, Screen } from './catalog';
 import { Button, NumberControl } from './controls';
 import { PlayersScreen } from './PlayersScreen';
@@ -32,7 +40,12 @@ export function MenuV3({ controller }: { controller: LabController }) {
           match: network.settings.match,
         }
       : config;
-  const humans = network.role ? (network.players?.length ?? 1) : 1;
+  const roster =
+    network.role && network.players?.length
+      ? network.players.map((p) => p.id)
+      : ['player-0'];
+  const rosterKey = roster.join(',');
+  const humans = roster.length;
   const bots = Math.max(0, active.capacity - humans),
     mode = modeFor(active.arena),
     index = STEPS.indexOf(screen as (typeof STEPS)[number]);
@@ -43,11 +56,13 @@ export function MenuV3({ controller }: { controller: LabController }) {
   useEffect(() => {
     if (network.role !== 'host') return;
     try {
-      controller.configureRoom(roomSettings(config, humans));
+      controller.configureRoom(
+        roomSettings(config, humans, rosterKey.split(',')),
+      );
     } catch {
       /* Invalid form fields remain editable until start. */
     }
-  }, [controller, network.role, config, humans]);
+  }, [controller, network.role, config, humans, rosterKey]);
   function go(next: Screen) {
     setError('');
     setScreen(next);
@@ -76,7 +91,7 @@ export function MenuV3({ controller }: { controller: LabController }) {
     setBusy(true);
     setError('');
     try {
-      const settings = roomSettings(active, humans);
+      const settings = roomSettings(active, humans, roster);
       await controller.startTraining(
         settings.bots,
         settings.botConfig,
@@ -110,7 +125,7 @@ export function MenuV3({ controller }: { controller: LabController }) {
       arena,
       ...(arena === 'loot'
         ? {
-            capacity: Math.max(humans, 4),
+            capacity: Math.max(minimumCapacity(roster), 4),
             match: { ...previous.match, roundSeconds: 90 },
           }
         : {}),
@@ -188,6 +203,14 @@ export function MenuV3({ controller }: { controller: LabController }) {
                 <Button kind="ghost" onClick={() => go('credits')}>
                   CRÉDITOS
                 </Button>
+                {guest && network.phase === 'playing' && (
+                  <Button
+                    kind="secondary"
+                    onClick={() => controller.resumeRoom()}
+                  >
+                    VOLVER A LA PARTIDA
+                  </Button>
+                )}
               </div>
             </div>
             <div className="hero-art">
@@ -250,7 +273,6 @@ export function MenuV3({ controller }: { controller: LabController }) {
                         className={`card ${m.arena === active.arena ? 'selected' : ''}`}
                         aria-pressed={m.arena === active.arena}
                         disabled={m.arena !== active.arena || guest}
-                        onClick={() => {}}
                       >
                         <h2>{m.map}</h2>
                         <span>
@@ -310,8 +332,13 @@ export function MenuV3({ controller }: { controller: LabController }) {
                   s.
                 </p>
                 <p className="note">
-                  Gana quien sume más KOs. Desempate por menos caídas; igualdad
-                  completa comparte puesto.
+                  {active.arena === 'loot'
+                    ? `Entrega en cualquiera de los dos baños: ${NORMAL_LOOT_POINTS} puntos. Cada KO suma 1 punto.`
+                    : 'Cada KO suma 1 punto.'}{' '}
+                  {active.arena === 'loot'
+                    ? 'El empate de puntos se resuelve por entregas.'
+                    : 'Desempate por menos caídas.'}{' '}
+                  La igualdad completa comparte puesto.
                 </p>
               </>
             )}
@@ -357,6 +384,11 @@ export function MenuV3({ controller }: { controller: LabController }) {
                     ))}
                   </div>
                 </div>
+                {network.role === 'host' && !network.connected && (
+                  <p className="note" role="status">
+                    Esperando la conexión de todos los jugadores.
+                  </p>
+                )}
                 {guest && (
                   <p className="note">
                     Esperando a que el anfitrión inicie la partida.
@@ -434,9 +466,9 @@ export function MenuV3({ controller }: { controller: LabController }) {
             )}
           </main>
         )}
-        {error && (
+        {(error || (network.phase === 'closed' && screen !== 'players')) && (
           <p role="alert" className="notice">
-            {error}
+            {error || network.message}
           </p>
         )}
         <footer>

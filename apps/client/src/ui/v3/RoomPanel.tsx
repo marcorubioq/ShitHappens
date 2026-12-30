@@ -50,9 +50,13 @@ export function RoomPanel({
           {network.role ? (
             <>
               <strong className="inline-code" data-testid="room-code">
-                {network.code}
+                {network.code || '…'}
               </strong>
-              <p>Comparte este código. Entradas solo en el lobby.</p>
+              <p>
+                {network.code
+                  ? 'Comparte este código. Entradas solo en el lobby.'
+                  : 'Conectando con el servidor de salas…'}
+              </p>
             </>
           ) : (
             <p>Los invitados reemplazan bots automáticamente.</p>
@@ -61,7 +65,11 @@ export function RoomPanel({
         <div className="invite-actions">
           {network.role ? (
             <>
-              <Button kind="secondary" onClick={() => void copy()}>
+              <Button
+                kind="secondary"
+                disabled={!network.code}
+                onClick={() => void copy()}
+              >
                 COPIAR CÓDIGO
               </Button>
               <Button
@@ -137,6 +145,13 @@ export function RoomPanel({
       {network.role && (
         <p role="status" className="note room-status" data-testid="peer-status">
           {network.message}
+        </p>
+      )}
+      {network.role && network.settings && (
+        <p className="note">
+          {network.settings.match.rounds} rondas ·{' '}
+          {network.settings.match.roundSeconds} s por ronda ·{' '}
+          {network.role === 'host' ? 'Anfitrión' : 'Invitado'}
         </p>
       )}
       {(message || network.phase === 'closed') && (

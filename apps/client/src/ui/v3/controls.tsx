@@ -41,15 +41,16 @@ export function NumberControl({
   onChange: (value: number) => void;
   disabled?: boolean;
 }) {
+  const id = `v3-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   return (
     <div className="selector">
       <div>
-        <label className="eyebrow" htmlFor={`v3-${label}`}>
+        <label className="eyebrow" htmlFor={id}>
           {label}
         </label>
         <div>
           <input
-            id={`v3-${label}`}
+            id={id}
             className="capacity-number"
             aria-label={label}
             type="number"

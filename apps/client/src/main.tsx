@@ -483,9 +483,8 @@ async function start() {
       view.setControlsEnabled(controlsEnabled);
       if (!controlsEnabled) releaseMouse();
       if (
-        menu ||
-        !currentSnapshot.match ||
-        currentSnapshot.match.phase === 'playing'
+        !menu &&
+        (!currentSnapshot.match || currentSnapshot.match.phase === 'playing')
       )
         view.draw(
           interpolateTraining(

@@ -1,7 +1,8 @@
 import type { NetworkStatus, BotConfig } from '@sh/shared';
+import { NORMAL_LOOT_POINTS } from '@sh/shared';
 import type { LabController } from '../controller';
 import type { MenuConfig } from './catalog';
-import { roomSettings } from './catalog';
+import { roomSettings, minimumCapacity } from './catalog';
 import { NumberControl } from './controls';
 import { RoomPanel } from './RoomPanel';
 export function PlayersScreen({
@@ -20,15 +21,14 @@ export function PlayersScreen({
   const players = network.role
     ? (network.players ?? [])
     : [{ id: 'player-0', name: 'Tú', ready: true }];
-  const minCapacity = Math.max(
-    1,
-    ...players.map((p) => Number(p.id.slice(7)) + 1),
-  );
+  const minCapacity = minimumCapacity(players.map((p) => p.id));
   const humans = players.length || 1,
-    bots = Math.max(0, config.capacity - humans),
+    bots = Number.isFinite(config.capacity)
+      ? Math.max(0, config.capacity - humans)
+      : 0,
     guest = network.role === 'guest';
   const capacity = Number.isInteger(config.capacity)
-    ? Math.min(13, Math.max(humans, config.capacity))
+    ? Math.min(13, Math.max(minCapacity, config.capacity))
     : humans;
   const slots = Array.from({ length: capacity }, (_, index) => {
     const id = `player-${index}`,
@@ -68,7 +68,7 @@ export function PlayersScreen({
       <div className="controls">
         <NumberControl
           label="Bots disponibles"
-          value={bots}
+          value={config.capacity - humans}
           min={minCapacity - humans}
           max={13 - humans}
           disabled={guest || busy}
@@ -84,7 +84,13 @@ export function PlayersScreen({
       <RoomPanel
         controller={controller}
         network={network}
-        settings={() => roomSettings(config, humans)}
+        settings={() =>
+          roomSettings(
+            config,
+            humans,
+            players.map((p) => p.id),
+          )
+        }
       />
       <details className="advanced">
         <summary>Opciones de bots</summary>
@@ -120,8 +126,9 @@ export function PlayersScreen({
       </details>
       {config.arena === 'loot' && (
         <p className="note">
-          El Botín L2: F recoge una mercancía normal; se suelta al ser
-          derribado. Las entregas y las doradas todavía no están implementadas.{' '}
+          El Botín: F recoge una mercancía normal. Llévala a pie al círculo de
+          cualquiera de los baños: se entrega automáticamente por{' '}
+          {NORMAL_LOOT_POINTS} puntos. Se suelta al ser derribado.{' '}
           {capacity !== 4
             ? 'Este mapa se diseñó para 4 participantes; otras cantidades son experimentales.'
             : ''}

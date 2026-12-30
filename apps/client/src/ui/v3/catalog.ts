@@ -22,7 +22,7 @@ export const MODES = [
   {
     arena: 'loot',
     name: 'El Botín',
-    description: 'Recoge mercancía y evita que te la hagan soltar.',
+    description: 'Recoge mercancía y entrégala en los baños para sumar puntos.',
     art: 'loot',
     map: 'La Fábrica',
   },
@@ -62,14 +62,24 @@ export function initialConfig(
     match: { ...(session.options.match ?? DEFAULT_MATCH) },
   };
 }
-export function roomSettings(config: MenuConfig, humans: number): RoomSettings {
+export function minimumCapacity(ids: readonly string[]): number {
+  return Math.max(1, ...ids.map((id) => Number(id.slice(7)) + 1));
+}
+export function roomSettings(
+  config: MenuConfig,
+  humans: number,
+  ids: readonly string[] = [],
+): RoomSettings {
   if (
     !Number.isInteger(config.capacity) ||
-    config.capacity < humans ||
+    !Number.isInteger(humans) ||
+    humans < 1 ||
+    humans > 10 ||
+    config.capacity < Math.max(humans, minimumCapacity(ids)) ||
     config.capacity > 13
   )
     throw new Error(
-      'La capacidad debe estar entre los humanos presentes y 13 participantes.',
+      'La capacidad debe conservar los slots de los humanos presentes y no superar 13 participantes.',
     );
   validateBots(config.botConfig);
   validateMatch(config.match);

@@ -426,7 +426,7 @@
     grid-template-columns: repeat(4, 1fr);
   }
 }
-.v3-menu .reduced * {
+.v3-menu.reduced * {
   animation: none !important;
   transition: none !important;
 }
