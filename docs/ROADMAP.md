@@ -297,3 +297,11 @@ Solicitud de 180 s con agentes observadores ejecutada: dos humanos automatizados
 ## Mando — implementación inicial autorizada
 
 Usuario prioriza mando antes de móvil. Entrada analógica, cámara, zoom acotado, habilidades, recoger, HUD/Tab y navegación de menú integrados con PlayerInput existente. Sin cambios de simulación/protocolo. Validación con mando virtual; hardware físico y tactilidad móvil pendientes. Ver GAMEPAD_VALIDATION.md. No implica aceptación de hito ni autoriza empaquetado.
+
+## Audio inicial del cliente
+
+Ocho muestras originales de Sound en apps/client/public/sound. Web Audio local para menú V3, sala, rondas, movimiento, habilidades, ambiente, hélice y entregas. Mezcla persistente en Opciones. Sin cambios de simulación. El dash usa aire y el vómito usa agua. Pendientes efectos corporales específicos y revisión humana de mezcla. Prueba breve en tests/e2e/audio.spec.ts.
+
+## Audio de acción
+
+Ocho muestras de Sound para salto, carga de vómito, dash, agarre, caída al vacío, trampa, golpe y aterrizaje. El tono de carga sigue la fracción local. El impacto de dash se estima por proximidad y cambio de velocidad porque el evento no enumera víctimas. Sin cambios de física ni red. Pendiente revisión de mezcla en partida.

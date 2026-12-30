@@ -368,3 +368,11 @@ Auditoria solicitada con tres agentes y reproduccion central en 92f7fec: 7/7 pru
 - Gamepad API estándar con movimiento analógico y cámara, A/✕ salto, B/○ peo, X/□ recoger, LB/RB habilidades y RT/R2 usar/cargar. Zoom limitado, marcador, HUD y menús operables.
 - Zona muerta, flancos y rearme tras foco/conexión; desconectar RT no deja ataque mantenido. Etiquetas cambian al dispositivo activo. Teclado/mouse conservados.
 - Sin reglas nuevas de física/combate ni cambios de red: usa PlayerInput existente. Pruebas virtuales locales y de invitado P2P; mando físico y móvil pendientes. Ver docs/GAMEPAD_VALIDATION.md.
+
+## Audio inicial del cliente
+
+Ocho muestras originales de Sound en apps/client/public/sound. Web Audio local para menú V3, sala, rondas, movimiento, habilidades, ambiente, hélice y entregas. Mezcla persistente en Opciones. Sin cambios de simulación. El dash usa aire y el vómito usa agua. Pendientes efectos corporales específicos y revisión humana de mezcla. Prueba breve en tests/e2e/audio.spec.ts.
+
+## Audio de acción
+
+Ocho muestras de Sound para salto, carga de vómito, dash, agarre, caída al vacío, trampa, golpe y aterrizaje. El tono de carga sigue la fracción local. El impacto de dash se estima por proximidad y cambio de velocidad porque el evento no enumera víctimas. Sin cambios de física ni red. Pendiente revisión de mezcla en partida.

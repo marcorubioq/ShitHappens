@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 import './style.css';
+import { gameSound } from './game-sound';
 import { createRoot } from 'react-dom/client';
 import { LocalGameSession, FixedStepper } from '@sh/simulation';
 import { DEFAULT_MATCH, validateRoomSettings } from '@sh/shared';
@@ -429,6 +430,7 @@ async function start() {
   }
   window.addEventListener('blur', windowBlur);
   window.addEventListener('focus', windowFocus);
+  const sound = gameSound(controller.network);
   root.render(<App controller={controller} />);
   function visibilityChanged() {
     if (!remoteMode) syncPresentation();
@@ -520,6 +522,7 @@ async function start() {
           debug && colliders ? simulation.debugRender() : undefined,
           controller.isPaused() ? 0 : Math.min(elapsed, 0.05),
         );
+      sound.update(currentSnapshot, menu, controller.isPaused(), now);
       metrics.frames++;
       sampleFrames++;
       sampleTime += elapsed;
@@ -552,6 +555,7 @@ async function start() {
     revision++;
     cancelAnimationFrame(frame);
     input.dispose();
+    sound.dispose();
     gamepad.dispose();
     window.removeEventListener('pagehide', dispose);
     window.removeEventListener('pageshow', restore);

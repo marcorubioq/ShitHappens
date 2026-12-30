@@ -1,3 +1,4 @@
+import { levels, channels, volume } from '../../mixer';
 import { useEffect, useState } from 'react';
 import { NORMAL_LOOT_POINTS } from '@sh/shared';
 import type { LabController } from '../controller';
@@ -21,6 +22,7 @@ function reducedPreference() {
   }
 }
 export function MenuV3({ controller }: { controller: LabController }) {
+  const [mix, setMix] = useState({ ...levels });
   const [network, setNetwork] = useState(() => controller.network());
   const [pad, setPad] = useState(() => controller.gamepad());
   const [config, setConfig] = useState<MenuConfig>(() =>
@@ -451,33 +453,25 @@ export function MenuV3({ controller }: { controller: LabController }) {
                   OPCIONES<span className="accent">.</span>
                 </h1>
                 <div className="settings">
-                  <label>
-                    Volumen general{' '}
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={0}
-                      disabled
-                      aria-label="Volumen general"
-                    />
-                    <output>No disponible</output>
-                  </label>
-                  <label>
-                    Música{' '}
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={0}
-                      disabled
-                      aria-label="Música"
-                    />
-                    <output>No disponible</output>
-                  </label>
-                  <p className="note">
-                    El motor de audio todavía no está implementado.
-                  </p>
+                  {(Object.keys(channels) as (keyof typeof channels)[]).map(
+                    (key) => (
+                      <label key={key}>
+                        {channels[key]}
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={mix[key]}
+                          aria-label={channels[key]}
+                          onChange={(e) => {
+                            volume(key, e.target.valueAsNumber);
+                            setMix({ ...levels });
+                          }}
+                        />
+                        <output>{mix[key]}%</output>
+                      </label>
+                    ),
+                  )}
                   <label>
                     Reducir animaciones{' '}
                     <input
