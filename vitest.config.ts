@@ -7,6 +7,7 @@ export default defineConfig({
       'packages/**/*.test.ts',
       'apps/client/src/rendering/**/*.test.ts',
       'apps/client/src/camera/**/*.test.ts',
+      'apps/client/src/input/**/*.test.ts',
       'apps/client/src/networking/**/*.test.ts',
       'apps/client/src/ui/**/*.test.ts',
       'apps/server/src/**/*.test.ts',

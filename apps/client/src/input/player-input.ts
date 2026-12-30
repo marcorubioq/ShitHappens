@@ -9,6 +9,7 @@ export function isEditing(target: EventTarget | null): boolean {
 }
 export function createPlayerInput(
   actions: {
+    gameplayEnabled?(): boolean;
     toggleDebug(): void;
     reset(): void;
     impact(): void;
@@ -24,6 +25,7 @@ export function createPlayerInput(
   let movementYaw = 0;
   let selected: Exclude<Ability, 'dash'> | null = null;
   let fireHeld = false;
+  let pad = { right: 0, forward: 0, fire: false, active: false };
   let cursor: { x: number; y: number } | null = null;
   let pressed = { vomitPressed: false, trapPressed: false, dashPressed: false };
   function clear() {
@@ -31,6 +33,7 @@ export function createPlayerInput(
     jump = false;
     interact = false;
     fireHeld = false;
+    pad = { right: 0, forward: 0, fire: false, active: false };
     cursor = null;
     movementChord = '';
     pressed = { vomitPressed: false, trapPressed: false, dashPressed: false };
@@ -45,6 +48,7 @@ export function createPlayerInput(
     fireHeld = false;
   }
   function down(event: KeyboardEvent) {
+    if (actions.gameplayEnabled && !actions.gameplayEnabled()) return;
     if (event.code === 'F2') {
       event.preventDefault();
       if (!event.repeat) actions.toggleDebug();
@@ -91,6 +95,7 @@ export function createPlayerInput(
     if (isEditing(event.target)) clear();
   }
   function pointerDown(event: PointerEvent) {
+    if (actions.gameplayEnabled && !actions.gameplayEnabled()) return;
     if (!(event.target instanceof HTMLCanvasElement)) return;
     if (
       event.target.dataset.inspection &&
@@ -140,6 +145,15 @@ export function createPlayerInput(
   target.addEventListener('pointermove', pointerMove);
   target.addEventListener('contextmenu', context);
   return {
+    setGamepad(value: typeof pad) {
+      pad = value;
+    },
+    gamepadJump() {
+      jump = true;
+    },
+    gamepadInteract() {
+      interact = true;
+    },
     clear,
     useAbility,
     selectSkill,
@@ -151,11 +165,13 @@ export function createPlayerInput(
       stableMovement = false,
     ): PlayerInput {
       const right =
+        pad.right ||
         Number(held.has('KeyD') || held.has('ArrowRight')) -
-        Number(held.has('KeyA') || held.has('ArrowLeft'));
+          Number(held.has('KeyA') || held.has('ArrowLeft'));
       const forward =
+        pad.forward ||
         Number(held.has('KeyW') || held.has('ArrowUp')) -
-        Number(held.has('KeyS') || held.has('ArrowDown'));
+          Number(held.has('KeyS') || held.has('ArrowDown'));
       const length = Math.max(1, Math.hypot(right, forward));
       const chord = `${right}:${forward}`;
       if (chord !== movementChord) {
@@ -174,11 +190,15 @@ export function createPlayerInput(
         abilities: {
           ...NO_ABILITIES,
           ...pressed,
-          peeHeld: fireHeld && selected === 'pee',
-          vomitHeld: fireHeld && selected === 'vomit',
+          peeHeld: (fireHeld || pad.fire) && selected === 'pee',
+          vomitHeld: (fireHeld || pad.fire) && selected === 'vomit',
           headPoopArmed: selected === 'trap',
         },
-        ...(aim ? { aim } : {}),
+        ...(pad.active
+          ? { aim: { x: -Math.sin(yaw), z: -Math.cos(yaw) } }
+          : aim
+            ? { aim }
+            : {}),
       };
       jump = false;
       interact = false;

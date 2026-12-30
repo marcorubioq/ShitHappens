@@ -20,6 +20,8 @@ export function CombatHud({
   const state = combat.actors[controller.training().participants[0]!.id];
   const stunned = (state?.stunRemaining ?? 0) > 0;
   const selected = controller.selectedSkill();
+  const pad = controller.gamepad().active;
+  const fire = pad ? 'RT/R2' : 'clic izquierdo';
   const body = controller.snapshot();
   const airborne = !body.grounded;
   const blocked =
@@ -34,7 +36,7 @@ export function CombatHud({
           ? 'Reapareciendo · volverás al escenario'
           : body.grip
             ? body.grip.ready
-              ? 'Colgado · Espacio para subir'
+              ? `Colgado · ${pad ? 'A/✕' : 'Espacio'} para subir`
               : 'Colgado · aguanta para poder subir'
             : body.state === 'downed'
               ? 'Derribado · recuperando el equilibrio'
@@ -43,7 +45,7 @@ export function CombatHud({
                 : stunned
                   ? `Aturdido · ${state!.stunRemaining.toFixed(1)} s`
                   : state?.vomitCharging
-                    ? 'Cargando vomito - suelta clic para disparar'
+                    ? `Cargando vomito - suelta ${fire} para disparar`
                     : state?.windup
                       ? `${state.windup.ability === 'vomit' ? 'Preparando vómito' : 'Preparando trampa'} · ${state.windup.remaining.toFixed(1)} s`
                       : state?.channeling
@@ -51,7 +53,7 @@ export function CombatHud({
                         : selected === 'trap' && airborne
                           ? state?.airPoopUsed
                             ? body.rebounding
-                              ? 'Rebote · WASD para redirigir'
+                              ? `Rebote · ${pad ? 'stick izquierdo' : 'WASD'} para redirigir`
                               : 'Mojón aéreo usado · aterriza para rearmar'
                             : descending
                               ? 'Mojón armado · cae alineado sobre una cabeza'
@@ -59,8 +61,10 @@ export function CombatHud({
                           : state && state.immunityRemaining > 0
                             ? `Protección breve · ${state.immunityRemaining.toFixed(1)} s`
                             : selected
-                              ? `${abilities.find(([id]) => id === selected)![1]} seleccionado · clic izquierdo${selected === 'pee' ? ' mantenido' : ''}`
-                              : 'Selecciona Q / E / R y usa clic izquierdo'}
+                              ? `${abilities.find(([id]) => id === selected)![1]} seleccionado · ${fire}${selected === 'pee' ? ' mantenido' : ''}`
+                              : pad
+                                ? 'LB/RB: habilidad · RT/R2: usar · B/○: peo'
+                                : 'Selecciona Q / E / R y usa clic izquierdo'}
       </div>
       {selected === 'vomit' && !blocked && (
         <div
@@ -74,7 +78,7 @@ export function CombatHud({
           <span>
             {state?.vomitCharging
               ? `CARGANDO ${Math.round((state.vomitCharge ?? 0) * 100)}% - SUELTA PARA VOMITAR`
-              : 'MANTÉN CLIC IZQUIERDO PARA CARGAR'}
+              : `MANTÉN ${fire.toUpperCase()} PARA CARGAR`}
           </span>
           <div>
             <i
@@ -107,7 +111,9 @@ export function CombatHud({
                   : () => controller.selectSkill(id)
               }
             >
-              <small>{key}</small>
+              <small>
+                {pad ? (id === 'dash' ? 'B/○' : 'LB/RB · RT/R2') : key}
+              </small>
               <b>{name}</b>
               <span>
                 {blocked

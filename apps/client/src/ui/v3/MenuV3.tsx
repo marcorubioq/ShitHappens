@@ -22,6 +22,7 @@ function reducedPreference() {
 }
 export function MenuV3({ controller }: { controller: LabController }) {
   const [network, setNetwork] = useState(() => controller.network());
+  const [pad, setPad] = useState(() => controller.gamepad());
   const [config, setConfig] = useState<MenuConfig>(() =>
     initialConfig(controller.training(), controller.network().settings),
   );
@@ -50,7 +51,10 @@ export function MenuV3({ controller }: { controller: LabController }) {
     mode = modeFor(active.arena),
     index = STEPS.indexOf(screen as (typeof STEPS)[number]);
   useEffect(() => {
-    const timer = setInterval(() => setNetwork(controller.network()), 100);
+    const timer = setInterval(() => {
+      setNetwork(controller.network());
+      setPad(controller.gamepad());
+    }, 100);
     return () => clearInterval(timer);
   }, [controller]);
   useEffect(() => {
@@ -120,16 +124,20 @@ export function MenuV3({ controller }: { controller: LabController }) {
   }, [screen, index, editing]);
   function choose(arena: Arena) {
     if (guest) return;
-    setConfig((previous) => ({
-      ...previous,
-      arena,
-      ...(arena === 'loot'
-        ? {
-            capacity: Math.max(minimumCapacity(roster), 4),
-            match: { ...previous.match, roundSeconds: 90 },
-          }
-        : {}),
-    }));
+    setConfig((previous) =>
+      previous.arena === arena
+        ? previous
+        : {
+            ...previous,
+            arena,
+            ...(arena === 'loot'
+              ? {
+                  capacity: Math.max(minimumCapacity(roster), 4),
+                  match: { ...previous.match, roundSeconds: 90 },
+                }
+              : {}),
+          },
+    );
   }
   function motion(value: boolean) {
     setReduced(value);
@@ -155,6 +163,13 @@ export function MenuV3({ controller }: { controller: LabController }) {
       aria-label="Lobby de partida"
     >
       <div className="shell">
+        <p className="gamepad-hint" role="status" aria-label="Estado del mando">
+          {pad.connected
+            ? pad.supported
+              ? 'Mando conectado · Cruceta: navegar · A/✕: confirmar · B/○: atrás'
+              : 'Mando sin mapeo estándar · Usa teclado y mouse'
+            : 'Mando: conecta por USB/Bluetooth y pulsa un botón'}
+        </p>
         {screen !== 'home' && (
           <header>
             <div className="brand">
@@ -239,6 +254,40 @@ export function MenuV3({ controller }: { controller: LabController }) {
                       aria-checked={m.arena === active.arena}
                       className={`card ${m.arena === active.arena ? 'selected' : ''}`}
                       disabled={guest || busy}
+                      tabIndex={m.arena === active.arena ? 0 : -1}
+                      onKeyDown={(event) => {
+                        const keys = [
+                          'ArrowRight',
+                          'ArrowDown',
+                          'ArrowLeft',
+                          'ArrowUp',
+                          'Home',
+                          'End',
+                        ];
+                        if (!keys.includes(event.key) || guest || busy) return;
+                        event.preventDefault();
+                        const current = MODES.findIndex(
+                          (mode) => mode.arena === m.arena,
+                        );
+                        const next =
+                          event.key === 'Home'
+                            ? 0
+                            : event.key === 'End'
+                              ? MODES.length - 1
+                              : (current +
+                                  (event.key === 'ArrowLeft' ||
+                                  event.key === 'ArrowUp'
+                                    ? -1
+                                    : 1) +
+                                  MODES.length) %
+                                MODES.length;
+                        choose(MODES[next]!.arena);
+                        const radios =
+                          event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                            '[role=radio]',
+                          );
+                        radios?.[next]?.focus();
+                      }}
                       onClick={() => choose(m.arena)}
                     >
                       <img src={`/ui-v3/${m.art}.svg`} alt="" />

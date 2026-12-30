@@ -169,3 +169,48 @@ it('rejects invalid bot counts and tuning', async () => {
     LocalGameSession.create({ botConfig: { ...DEFAULT_BOTS, aggression: 2 } }),
   ).rejects.toThrow(RangeError);
 });
+
+it.each(['vertical', 'loot'] as const)(
+  'respawn in %s stays inland and waits when every pad has a poop trap',
+  async (arena) => {
+    const session = await LocalGameSession.create({ arena, bots: 0 });
+    try {
+      // Inspect the candidate policy without waiting for a random KO or moving bots.
+      const policy = session as unknown as {
+        safeSpawn(id: string): { x: number; y: number; z: number } | undefined;
+        spawnPoints(): { x: number; y: number; z: number }[];
+        surface(x: number, z: number): number | null;
+        walkable(x: number, z: number, y: number, margin: number): boolean;
+        combat: { snapshot(): import('@sh/shared').CombatSnapshot };
+      };
+      for (let i = 0; i < 2; i++) session.step();
+      const safe = policy.safeSpawn('player-0');
+      expect(safe).toBeDefined();
+      expect(
+        policy.walkable(
+          safe!.x,
+          safe!.z,
+          policy.surface(safe!.x, safe!.z)!,
+          1.75,
+        ),
+      ).toBe(true);
+      const snapshot = policy.combat.snapshot();
+      const pads = policy.spawnPoints();
+      policy.combat.snapshot = () => ({
+        ...snapshot,
+        traps: pads.map((position, index) => ({
+          id: index,
+          ownerId: 'player-0',
+          position: { ...position, y: position.y - 1.4 },
+          remaining: 10,
+          age: 0,
+        })),
+      });
+      expect(policy.safeSpawn('player-0')).toBeUndefined();
+      policy.combat.snapshot = () => snapshot;
+      expect(policy.safeSpawn('player-0')).toBeDefined();
+    } finally {
+      session.dispose();
+    }
+  },
+);

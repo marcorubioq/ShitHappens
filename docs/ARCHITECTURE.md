@@ -277,3 +277,17 @@ Diagnostico corto con 12 bots en El Botin: p99 de step 26.47 -> 8.12 ms, maximo 
 Retomada desde fc4d61d sincronizado con Git; entregas normales y puntuacion conservadas. Portada y asistente de cinco pasos V3 conectados a configuracion real y salas P2P de hasta diez humanos. Configuracion solo host, bots sustituidos/restaurados por slot y entrada solo en lobby. Hasta trece participantes totales. UI V3 pasa a ser predeterminada. HUD/Tab/podio y H oculto por defecto conservados; sin cambios de fisica/combate ni mercancias.
 
 Previsualizaciones usan geometria real del juego. Audio no implementado aparece inactivo; reducir animaciones si persiste. Laboratorio Fart y diagnosticos conservados. Fuentes/paleta/arte del usuario; CSS solo .v3-menu. Referencias originales intactas. Ver docs/UI_V3_VALIDATION.md y plan actualizado. Pendiente revision humana; no ZIP, despliegue ni push nuevos.
+
+## Ciclo de sala y entrada tras auditoría V3
+
+Los errores de SDP/ICE cierran únicamente el enlace afectado; callbacks tardíos verifican la identidad del enlace. El temporizador de inactividad del peer se reinicia al quedar ambos canales abiertos. La señalización solo caduca salas vacías de invitados e inactivas en lobby, usando última actividad; una partida con bots no caduca por edad de creación.
+
+Los reinicios por presets toman opciones del snapshot vigente para conservar los controladores humanos/bots actuales. La entrada de gameplay se desactiva mientras el menú está abierto, permitiendo Space y navegación por flechas de los radios V3. No cambia la simulación ni el balance.
+
+## Hélice de El Botín
+
+FactoryRotor mantiene un cuerpo cinemático Rapier con tres colliders compartiendo el mismo ángulo que el render. Avanza en fixed timestep y aplica impulsos tangenciales acotados, con bloqueo temporal por actor. Reset limpia bloqueos y orientación. El snapshot arena.barAngle existente transmite el giro bajo autoridad del host; no añade protocolo ni partículas de red. FACTORY_ROTOR en shared define dimensiones y tuning en unidades explícitas. FactoryArenaPhysics conserva el suelo estático e integra este obstáculo independiente.
+
+## Entrada de mando
+
+Adaptador Gamepad API cliente consulta una vez por frame, normaliza sticks y flancos, y alimenta el PlayerInput existente. Menús usan foco DOM; cámara comparte follow rig. Simulación y protocolo no conocen el dispositivo. Desconexión/foco/visibilidad limpian acciones y requieren neutral antes de rearmar. Mapeo estándar, un mando por pestaña; entrada local e invitado P2P. Ver GAMEPAD_VALIDATION.md.

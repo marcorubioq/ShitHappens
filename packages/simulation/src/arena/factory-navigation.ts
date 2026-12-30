@@ -6,6 +6,7 @@ import {
   factoryTop,
   factoryHeight,
   factoryWalkable,
+  factoryRotorHazard,
 } from '@sh/shared';
 import type { Vector3 } from '@sh/shared';
 import { arenaSteer, arenaRoute } from './arena-navigation';
@@ -47,6 +48,13 @@ nodes.forEach((a, i) => {
       for (let n = 0; n <= 8; n++) {
         const t = n / 8;
         if (
+          (!factoryRotorHazard(a.x, a.z, 0.5) &&
+            Math.abs(a.y) < 0.5 &&
+            factoryRotorHazard(
+              a.x + (b.x - a.x) * t,
+              a.z + (b.z - a.z) * t,
+              0.5,
+            )) ||
           !factoryWalkable(
             a.x + (b.x - a.x) * t,
             a.z + (b.z - a.z) * t,
@@ -71,6 +79,14 @@ export function factoryCanTraverse(from: Vector3, to: Vector3): boolean {
       z = from.z + (to.z - from.z) * t;
     const expected = from.y - 0.7 + (to.y - from.y) * t;
     if (!factoryWalkable(x, z, expected, 0.35)) return false;
+    // Allow escape from the swept zone, but avoid entering it on ordinary routes.
+    if (
+      expected > -0.5 &&
+      expected < 0.5 &&
+      !factoryRotorHazard(from.x, from.z, 0.5) &&
+      factoryRotorHazard(x, z, 0.5)
+    )
+      return false;
   }
   return true;
 }
@@ -81,7 +97,11 @@ export const FACTORY_NAVIGATION = {
   height: (x: number, z: number) => factoryHeight(x, z),
   hazard: (x: number, z: number, padding: number) => {
     const y = factoryHeight(x, z);
-    return y === null || !factoryWalkable(x, z, y, padding);
+    return (
+      y === null ||
+      !factoryWalkable(x, z, y, padding) ||
+      (Math.abs(y) < 0.5 && factoryRotorHazard(x, z, padding))
+    );
   },
 };
 export function factorySteer(from: Vector3, to: Vector3): Vector3 | null {

@@ -374,3 +374,17 @@ Con una caca recogida, entra a pie en el círculo de cualquiera de los dos inodo
 Retomada desde fc4d61d sincronizado con Git; entregas normales y puntuacion conservadas. Portada y asistente de cinco pasos V3 conectados a configuracion real y salas P2P de hasta diez humanos. Configuracion solo host, bots sustituidos/restaurados por slot y entrada solo en lobby. Hasta trece participantes totales. UI V3 pasa a ser predeterminada. HUD/Tab/podio y H oculto por defecto conservados; sin cambios de fisica/combate ni mercancias.
 
 Previsualizaciones usan geometria real del juego. Audio no implementado aparece inactivo; reducir animaciones si persiste. Laboratorio Fart y diagnosticos conservados. Fuentes/paleta/arte del usuario; CSS solo .v3-menu. Referencias originales intactas. Ver docs/UI_V3_VALIDATION.md y plan actualizado. Pendiente revision humana; no ZIP, despliegue ni push nuevos.
+
+## Respawn con margen de seguridad
+
+La selección de respawn exige suelo con margen de 1,75 m frente a bordes y agujeros (antes 0,8 m en arenas), conservando distancia a otros personajes y peligros. La exclusión de cacas-trampa usa distancia horizontal: la altura inicial del respawn ya no permite reaparecer encima de una trampa. Incluye trampas aún sin armar. Si todos los puntos están ocupados, espera y reintenta; no fuerza un punto inseguro. No cambia la duración del respawn ni las habilidades.
+
+## Hélice activa de El Botín
+
+Tres aspas en la ubicación de la referencia (x = -13 alturas de personaje, z = 0), radio 2,2 m y centro a 0,45 m. FACTORY_ROTOR reúne dimensiones, giro 1,4 rad/s, velocidad objetivo tangencial 8 m/s, elevación 2,2 m/s y cooldown por actor 0,9 s. Impulsos acotados a 700 N·s horizontal y 200 N·s vertical. Se puede saltar; respawning y agarre no reciben el impulso adicional. Humanos y bots comparten lógica.
+
+Navegación evita entrar en el área barrida y permite salir de ella; respawn la descarta como peligro. El resto del greybox conserva geometría. Ajuste inicial pendiente de sensación humana.
+
+## Primera integración de mando
+
+Stick izquierdo movimiento analógico; derecho cámara; A/✕ salto/subida, B/○ peo, X/□ recoger, LB/RB habilidades y RT/R2 usar/cargar/soltar. LT/L2 + stick derecho vertical zoom 5–8 m. Start abre menú; View mantiene marcador; cruceta izquierda alterna auxiliares. Zona muerta 0,18 y rearme en neutral tras interrupciones. No cambia balance, cooldowns ni fuerzas. Detalles y límites en GAMEPAD_VALIDATION.md.

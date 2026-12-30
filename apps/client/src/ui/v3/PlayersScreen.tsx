@@ -73,7 +73,15 @@ export function PlayersScreen({
           max={13 - humans}
           disabled={guest || busy}
           onChange={(value) =>
-            onChange({ ...config, capacity: value + humans })
+            onChange({
+              ...config,
+              capacity: Number.isFinite(value)
+                ? Math.max(
+                    minCapacity,
+                    Math.min(13, Math.trunc(value) + humans),
+                  )
+                : NaN,
+            })
           }
         />
         <div className="selector">

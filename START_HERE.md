@@ -96,3 +96,15 @@ Diagnostico corto con 12 bots en El Botin: p99 de step 26.47 -> 8.12 ms, maximo 
 Retomada desde fc4d61d sincronizado con Git; entregas normales y puntuacion conservadas. Portada y asistente de cinco pasos V3 conectados a configuracion real y salas P2P de hasta diez humanos. Configuracion solo host, bots sustituidos/restaurados por slot y entrada solo en lobby. Hasta trece participantes totales. UI V3 pasa a ser predeterminada. HUD/Tab/podio y H oculto por defecto conservados; sin cambios de fisica/combate ni mercancias.
 
 Previsualizaciones usan geometria real del juego. Audio no implementado aparece inactivo; reducir animaciones si persiste. Laboratorio Fart y diagnosticos conservados. Fuentes/paleta/arte del usuario; CSS solo .v3-menu. Referencias originales intactas. Ver docs/UI_V3_VALIDATION.md y plan actualizado. Pendiente revision humana; no ZIP, despliegue ni push nuevos.
+
+## Correcciones tras auditoría UI V3
+
+Los siete defectos confirmados están corregidos; validación y límites en docs/SWARM_FIX_VALIDATION.md. Menús V3 y salas hasta diez humanos conservados. Pendiente revisión humana; no hay un ZIP nuevo ni push remoto.
+
+## Hélice activa en El Botín
+
+El marcador estático fue reemplazado por tres aspas cinemáticas con giro, empuje y derribo sincronizados. Bots evitan el área barrida y respawns la excluyen. Ver GAMEPLAY para tuning. Implementado, pendiente revisión humana; no implica aceptación del hito.
+
+## Mando — primera versión
+
+Mando estándar integrado para movimiento, cámara, zoom, salto, recoger y habilidades en local/P2P. Navegación por cruceta y avisos de botones; HUD auxiliar oculta. Ver docs/GAMEPAD_VALIDATION.md para controles y prueba. Revisar con mando físico; móvil queda para una tarea posterior.

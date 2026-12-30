@@ -1,10 +1,22 @@
 import RAPIER from '@dimforge/rapier3d-compat';
-import { FACTORY_SURFACES, FACTORY_SOLIDS, factoryVertices } from '@sh/shared';
+import {
+  FACTORY_SURFACES,
+  FACTORY_SOLIDS,
+  factoryVertices,
+  factoryRotorHazard,
+} from '@sh/shared';
+import type { Vector3 } from '@sh/shared';
+import type { HazardActor } from './arena-hazards';
+import { FactoryRotor } from './factory-rotor';
 
-/** Static greybox only. No hidden base, kinematic hazards or gameplay objectives. */
+/** Authored static greybox plus the authoritative rotating obstacle. */
 export class FactoryArenaPhysics {
-  readonly angle = 0;
+  private readonly rotor: FactoryRotor;
+  get angle() {
+    return this.rotor.angle;
+  }
   constructor(world: RAPIER.World) {
+    this.rotor = new FactoryRotor(world);
     for (const part of [...FACTORY_SURFACES, ...FACTORY_SOLIDS]) {
       const collider = RAPIER.ColliderDesc.convexHull(factoryVertices(part));
       if (!collider) throw new Error(`Invalid factory primitive: ${part.id}`);
@@ -16,13 +28,15 @@ export class FactoryArenaPhysics {
   traction(): number {
     return 1;
   }
-  dangerous(): boolean {
-    return false;
+  dangerous(position: Vector3, padding = 1): boolean {
+    return (
+      position.y < 2 && factoryRotorHazard(position.x, position.z, padding)
+    );
   }
-  step(): void {
-    /* Static during L1. */
+  step(dt: number, actors: readonly HazardActor[]): void {
+    this.rotor.step(dt, actors);
   }
   reset(): void {
-    /* Static during L1. */
+    this.rotor.reset();
   }
 }

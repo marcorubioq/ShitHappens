@@ -1,0 +1,98 @@
+import RAPIER from '@dimforge/rapier3d-compat';
+import { FACTORY_ROTOR as R } from '@sh/shared';
+import type { HazardActor } from './arena-hazards';
+
+/** One shared kinematic body; bounded impulses never move actor transforms. */
+export class FactoryRotor {
+  private readonly body: RAPIER.RigidBody;
+  private readonly locks = new Map<string, number>();
+  angle = 0;
+  constructor(world: RAPIER.World) {
+    this.body = world.createRigidBody(
+      RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(
+        R.x,
+        R.y,
+        R.z,
+      ),
+    );
+    for (let i = 0; i < R.blades; i++) {
+      const a = (i * Math.PI * 2) / R.blades;
+      world.createCollider(
+        RAPIER.ColliderDesc.cuboid(R.length / 2, R.halfHeight, R.halfWidth)
+          .setTranslation(
+            (Math.cos(a) * R.length) / 2,
+            0,
+            (-Math.sin(a) * R.length) / 2,
+          )
+          .setRotation({ x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) })
+          .setFriction(0.2)
+          .setCollisionGroups(0x00020001),
+        this.body,
+      );
+    }
+  }
+  step(dt: number, actors: readonly HazardActor[]) {
+    this.angle = (this.angle + R.speed * dt) % (Math.PI * 2);
+    this.body.setNextKinematicRotation({
+      x: 0,
+      y: Math.sin(this.angle / 2),
+      z: 0,
+      w: Math.cos(this.angle / 2),
+    });
+    for (const [id, remaining] of this.locks) {
+      if (remaining <= dt) this.locks.delete(id);
+      else this.locks.set(id, remaining - dt);
+    }
+    for (const actor of actors) {
+      if (actor.respawning || this.locks.has(actor.id)) continue;
+      const s = actor.character.snapshot(),
+        p = s.body.position;
+      if (
+        s.state === 'fallen' ||
+        s.grip ||
+        Math.abs(p.y - R.y) >
+          R.halfHeight +
+            actor.character.config.radius +
+            actor.character.config.halfSegment
+      )
+        continue;
+      const dx = p.x - R.x,
+        dz = p.z - R.z;
+      for (let i = 0; i < R.blades; i++) {
+        const a = this.angle + (i * Math.PI * 2) / R.blades;
+        const along = dx * Math.cos(a) - dz * Math.sin(a);
+        const across = dx * Math.sin(a) + dz * Math.cos(a);
+        const radius = actor.character.config.radius;
+        if (
+          along < -radius ||
+          along > R.length + radius ||
+          Math.abs(across) > R.halfWidth + radius
+        )
+          continue;
+        const tx = -Math.sin(a),
+          tz = -Math.cos(a),
+          v = s.body.velocity;
+        const mass = actor.character.config.mass + 4;
+        const push = Math.max(
+          0,
+          Math.min(700, (R.hitSpeed - v.x * tx - v.z * tz) * mass),
+        );
+        const lift = Math.max(0, Math.min(200, (R.liftSpeed - v.y) * mass));
+        actor.character.applyImpact(
+          { x: tx * push, y: lift, z: tz * push },
+          { x: tz * 14, y: 0, z: -tx * 14 },
+          true,
+        );
+        this.locks.set(actor.id, R.cooldown);
+        break;
+      }
+    }
+  }
+  reset() {
+    this.angle = 0;
+    this.locks.clear();
+    const identity = { x: 0, y: 0, z: 0, w: 1 };
+    this.body.setRotation(identity, true);
+    this.body.setNextKinematicRotation(identity);
+  }
+}

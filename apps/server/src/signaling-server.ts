@@ -13,7 +13,7 @@ interface Room {
   ready: Set<string>;
   capacity: number;
   playing: boolean;
-  created: number;
+  lastActivity: number;
 }
 interface Member {
   code: string;
@@ -123,6 +123,7 @@ export function createSignalingServer(
         other.close(1000, 'Host left');
       }
     } else {
+      room.lastActivity = Date.now();
       room.guests.delete(member.id);
       room.ready.delete(member.id);
       send(room.host, { type: 'peer-left', peerId: member.id });
@@ -185,7 +186,7 @@ export function createSignalingServer(
             ready: new Set(),
             capacity,
             playing: false,
-            created: Date.now(),
+            lastActivity: Date.now(),
           });
           members.set(ws, { code, role: 'host', id: 'player-0' });
           send(ws, {
@@ -242,6 +243,7 @@ export function createSignalingServer(
       }
       const room = rooms.get(member.code);
       if (!room) return;
+      room.lastActivity = Date.now();
       if (m.type === 'configure' && member.role === 'host') {
         if (
           Number.isInteger(m.capacity) &&
@@ -312,7 +314,11 @@ export function createSignalingServer(
       ws.ping();
     }
     for (const room of rooms.values())
-      if (room.guests.size === 0 && Date.now() - room.created > 600_000)
+      if (
+        !room.playing &&
+        room.guests.size === 0 &&
+        Date.now() - room.lastActivity > 600_000
+      )
         room.host.close(1000, 'Room expired');
     for (const [address, rate] of upgrades)
       if (Date.now() - rate.time > 60_000) upgrades.delete(address);

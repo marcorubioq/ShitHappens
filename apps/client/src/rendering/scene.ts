@@ -168,6 +168,12 @@ export function createScene(
     get inspecting() {
       return inspection.active;
     },
+    orbitStick(x: number, y: number, dt: number) {
+      follow.orbitStick(x, y, dt);
+    },
+    zoomStick(value: number, dt: number) {
+      follow.zoomStick(value, dt);
+    },
     captureMouse() {
       controlsEnabled = true;
       follow.capture();

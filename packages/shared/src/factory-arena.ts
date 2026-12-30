@@ -14,6 +14,26 @@ export const FACTORY_CONFIG = Object.freeze({
   navigationStepH: 1,
 });
 const H = FACTORY_CONFIG.height;
+/** Metres, radians/second, m/s and seconds. Shared by render and authority. */
+export const FACTORY_ROTOR = Object.freeze({
+  x: -13 * H,
+  z: 0,
+  y: 0.45,
+  length: 2.2,
+  halfWidth: 0.14,
+  halfHeight: 0.12,
+  blades: 3,
+  speed: 1.4,
+  hitSpeed: 8,
+  liftSpeed: 2.2,
+  cooldown: 0.9,
+});
+export function factoryRotorHazard(x: number, z: number, padding = 0): boolean {
+  return (
+    Math.hypot(x - FACTORY_ROTOR.x, z - FACTORY_ROTOR.z) <
+    FACTORY_ROTOR.length + padding
+  );
+}
 export const FACTORY_EXTENT = (FACTORY_CONFIG.widthH * H) / 2;
 export interface FactoryPrism {
   id: string;

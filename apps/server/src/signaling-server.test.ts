@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import type { AddressInfo } from 'node:net';
 import { createSignalingServer } from './signaling-server';
@@ -90,6 +90,73 @@ it('routes ten humans, rejects overflow and late joins, restores free slots and 
     expect((await extra.next('left')).message).toContain('anfitrión');
   } finally {
     for (const ws of sockets) ws.terminate();
+    await service.close();
+  }
+});
+
+it('never expires active bot-filled matches and grants a fresh idle interval when returning to lobby', async () => {
+  const schedule = globalThis.setInterval;
+  let pulse: (() => void) | undefined;
+  const interval = vi
+    .spyOn(globalThis, 'setInterval')
+    .mockImplementation((...args: Parameters<typeof setInterval>) => {
+      if (args[1] === 20000) pulse = args[0] as () => void;
+      return schedule(...args);
+    });
+  const service = createSignalingServer({
+    origins: ['http://allowed.test'],
+    iceServers: [],
+  });
+  interval.mockRestore();
+  await new Promise<void>((resolve) =>
+    service.server.listen(0, '127.0.0.1', resolve),
+  );
+  const url = `ws://127.0.0.1:${(service.server.address() as AddressInfo).port}/signal`;
+  const ws = new WebSocket(url, { origin: 'http://allowed.test' }),
+    queue: Record<string, unknown>[] = [];
+  ws.on('message', (raw) => queue.push(JSON.parse(raw.toString())));
+  const next = async (type: string) => {
+    for (let i = 0; i < 100; i++) {
+      const index = queue.findIndex((m) => m.type === type);
+      if (index >= 0) return queue.splice(index, 1)[0]!;
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    throw Error('Missing ' + type);
+  };
+  const send = (m: object) => ws.send(JSON.stringify({ version: 2, ...m }));
+  const originalNow = Date.now(),
+    clock = vi.spyOn(Date, 'now').mockReturnValue(originalNow);
+  try {
+    await new Promise<void>((resolve) => ws.once('open', resolve));
+    send({ type: 'create', capacity: 4 });
+    await next('joined');
+    send({ type: 'phase', playing: true });
+    await next('phase');
+    const heartbeat = pulse as (() => void) | undefined;
+    if (!heartbeat) throw Error('Heartbeat not registered');
+    clock.mockReturnValue(originalNow + 601000);
+    let ping = new Promise<void>((resolve) => ws.once('ping', () => resolve()));
+    heartbeat();
+    await ping;
+    await new Promise((r) => setTimeout(r, 10));
+    expect(ws.readyState).toBe(WebSocket.OPEN);
+    send({ type: 'phase', playing: false });
+    await next('phase');
+    ping = new Promise<void>((resolve) => ws.once('ping', () => resolve()));
+    heartbeat();
+    await ping;
+    await new Promise((r) => setTimeout(r, 10));
+    expect(ws.readyState).toBe(WebSocket.OPEN);
+    const closed = new Promise<string>((resolve) =>
+      ws.once('close', (_code, reason) => resolve(reason.toString())),
+    );
+    clock.mockReturnValue(originalNow + 1202000);
+    heartbeat();
+    expect(await closed).toBe('Room expired');
+  } finally {
+    clock.mockRestore();
+    interval.mockRestore();
+    ws.terminate();
     await service.close();
   }
 });

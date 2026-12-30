@@ -333,3 +333,38 @@ Diagnostico corto con 12 bots en El Botin: p99 de step 26.47 -> 8.12 ms, maximo 
 Retomada desde fc4d61d sincronizado con Git; entregas normales y puntuacion conservadas. Portada y asistente de cinco pasos V3 conectados a configuracion real y salas P2P de hasta diez humanos. Configuracion solo host, bots sustituidos/restaurados por slot y entrada solo en lobby. Hasta trece participantes totales. UI V3 pasa a ser predeterminada. HUD/Tab/podio y H oculto por defecto conservados; sin cambios de fisica/combate ni mercancias.
 
 Previsualizaciones usan geometria real del juego. Audio no implementado aparece inactivo; reducir animaciones si persiste. Laboratorio Fart y diagnosticos conservados. Fuentes/paleta/arte del usuario; CSS solo .v3-menu. Referencias originales intactas. Ver docs/UI_V3_VALIDATION.md y plan actualizado. Pendiente revision humana; no ZIP, despliegue ni push nuevos.
+
+## Swarm test UI V3 (2026-12-30)
+
+Auditoria solicitada con tres agentes y reproduccion central en 92f7fec: 7/7 pruebas habituales de navegador correctas y siete defectos de borde confirmados (negociacion/heartbeat/expiracion P2P, roster tras preset, reeleccion de modo, teclado y resumen invalido). Ver docs/SWARM_UI_V3_REVIEW.md. Solo auditoria, sin correcciones de producto, ZIP, push ni aceptacion de hito.
+
+## Swarm UI V3 — correcciones
+
+- Corregidos los siete defectos reproducidos de red, roster y menús; sin cambios de físicas, combate ni mercancías.
+- Regresiones: 187 tests unitarios y 15 pruebas Chromium aprobados, incluidos diez clientes WebRTC. Ver docs/SWARM_FIX_VALIDATION.md. Pendiente revisión humana; sin ZIP ni push nuevos.
+
+## Respawns seguros
+
+- Margen de suelo aumentado de 0,8 a 1,75 m en arenas y comprobado también en plataforma plana. Los puntos cercanos a bordes/agujeros se descartan.
+- Cacas-trampa bloquean por distancia horizontal, incluso sin armar; si no hay punto seguro el personaje espera. Antes la diferencia de altura podía permitir reaparecer encima.
+- Hélice original verificada por regresión de empuje/derribo. El Botín conserva marcador estático: no gira ni golpea, pendiente de implementación autorizada.
+- 189 tests unitarios aprobados, incluidos dos casos de respawn sin puntos libres. Sin partida humana nueva.
+
+## El Botín — hélice activa
+
+- Tres aspas visibles con collider cinemático y giro sincronizado por snapshot existente, también en P2P.
+- Empuje tangencial/derribo acotados, cooldown individual, salto por encima y reset de orientación. Navegación evita entrada al área barrida y respawn la excluye.
+- 191 tests unitarios aprobados; regresiones de mercancía actualizan el recuento fijo por el nuevo cuerpo único de la hélice. Sin nuevos cuerpos por tick. Lint, typecheck y build aprobados; advertencia de bundle conservada.
+- Pendiente revisión humana de fuerza y circulación; sin ZIP, push ni partida larga nueva.
+
+## Prueba grabada de El Botín con observadores
+
+- Una ronda de 180 s simulados, 2 humanos automatizados y 11 bots. Video WebM/MP4 local, métricas rAF, step, ping/pong y tráfico; tres agentes fiscalizadores.
+- Cero errores/desconexiones, 14 entregas y desempate correctos. Detectada política de rutas que permite entrar al radio de hélice; snapshots de alto volumen. Sin modificar producto en esta tarea.
+- Medición usa SwiftShader y dos clientes grabando: no representa GPU RTX ni ping Internet. Resultados y límites en docs/loot/PLAYTEST_ROTOR_OBSERVED.md.
+
+## Entrada de mando
+
+- Gamepad API estándar con movimiento analógico y cámara, A/✕ salto, B/○ peo, X/□ recoger, LB/RB habilidades y RT/R2 usar/cargar. Zoom limitado, marcador, HUD y menús operables.
+- Zona muerta, flancos y rearme tras foco/conexión; desconectar RT no deja ataque mantenido. Etiquetas cambian al dispositivo activo. Teclado/mouse conservados.
+- Sin reglas nuevas de física/combate ni cambios de red: usa PlayerInput existente. Pruebas virtuales locales y de invitado P2P; mando físico y móvil pendientes. Ver docs/GAMEPAD_VALIDATION.md.

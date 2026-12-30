@@ -116,6 +116,24 @@ export function createFollowCamera(
   window.addEventListener('keydown', key);
   if (freeMouse) document.addEventListener('pointerlockerror', lockError);
   return {
+    zoomStick(value: number, dt: number) {
+      if (enabled())
+        wantedDistance = THREE.MathUtils.clamp(
+          wantedDistance + value * 3 * Math.min(dt, 0.05),
+          5,
+          8,
+        );
+    },
+    orbitStick(x: number, y: number, dt: number) {
+      if (!enabled()) return;
+      yaw -= x * 2.4 * Math.min(dt, 0.05);
+      pitch = THREE.MathUtils.clamp(
+        pitch + y * 1.8 * Math.min(dt, 0.05),
+        0.2,
+        1.05,
+      );
+      if (x || y) rig.manual(yaw);
+    },
     capture,
     get yaw() {
       return yaw;

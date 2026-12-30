@@ -269,3 +269,31 @@ Los inodoros norte y sur aceptan automáticamente la mercancía normal. La simul
 Retomada desde fc4d61d sincronizado con Git; entregas normales y puntuacion conservadas. Portada y asistente de cinco pasos V3 conectados a configuracion real y salas P2P de hasta diez humanos. Configuracion solo host, bots sustituidos/restaurados por slot y entrada solo en lobby. Hasta trece participantes totales. UI V3 pasa a ser predeterminada. HUD/Tab/podio y H oculto por defecto conservados; sin cambios de fisica/combate ni mercancias.
 
 Previsualizaciones usan geometria real del juego. Audio no implementado aparece inactivo; reducir animaciones si persiste. Laboratorio Fart y diagnosticos conservados. Fuentes/paleta/arte del usuario; CSS solo .v3-menu. Referencias originales intactas. Ver docs/UI_V3_VALIDATION.md y plan actualizado. Pendiente revision humana; no ZIP, despliegue ni push nuevos.
+
+## Swarm test UI V3 (2026-12-30)
+
+Auditoria solicitada con tres agentes y reproduccion central en 92f7fec: 7/7 pruebas habituales de navegador correctas y siete defectos de borde confirmados (negociacion/heartbeat/expiracion P2P, roster tras preset, reeleccion de modo, teclado y resumen invalido). Ver docs/SWARM_UI_V3_REVIEW.md. Solo auditoria, sin correcciones de producto, ZIP, push ni aceptacion de hito.
+
+### Correcciones autorizadas tras swarm
+
+S1–S7 implementados y cubiertos por regresiones: aislamiento por peer, heartbeat, caducidad, roster al aplicar presets y estados de menú. 187 tests unitarios y 15 pruebas Chromium aprobados. Ver SWARM_FIX_VALIDATION.md. No se marca el hito aceptado; no se ejecutó otra partida larga ni se empaquetó/publicó.
+
+### Respawn seguro — ajuste autorizado
+
+Respawn con margen 1,75 m de suelo y exclusión horizontal de cacas-trampa, sin forzar aparición si todos los puntos están bloqueados. Dos regresiones nuevas verifican original/El Botín. La hélice de El Botín sigue siendo marcador estático; la original conserva giro y golpes. No se inicia otra mecánica ni se marca hito aceptado.
+
+Verificación final del ajuste: lint, typecheck y build aprobados; cinco pruebas Chromium de arena/respawn/greybox aprobadas y once regresiones unitarias focalizadas aprobadas después del último cambio. Build conserva advertencia de tamaño de bundle. No equivale a playtest humano.
+
+### Hélice El Botín — implementación autorizada
+
+Activada en su ubicación existente: tres aspas, collider cinemático, impulso/derribo limitado, cooldown y salto por encima. Navegación y respawn reconocen el peligro. 191 tests unitarios aprobados; lint/typecheck/build aprobados. Revisar sensación humana antes de aceptar; no se implementan otros obstáculos ni mecánicas.
+
+Verificación de navegador: 2/2 aprobadas (greybox con vistas de inspección y diez clientes WebRTC en El Botín con inicio, rechazo de entrada tardía y reemplazo por bot). Regresión adicional de collider comprueba orientación cinemática contra el ángulo. Automatización local, no prueba humana ni Internet/NAT.
+
+### Playtest grabado de hélice, rendimiento y P2P
+
+Solicitud de 180 s con agentes observadores ejecutada: dos humanos automatizados + once bots, video guardado, cero errores/cierres RTC, 14 entregas y puntuación/desempate correctos. FPS 13,36 host / 14,83 guest en SwiftShader (CPU, no RTX); RTT local irregular bajo esa carga. Confirmada ruta bot que permite entrar al radio de la hélice y payload alto (5,68 Mbit/s por invitado). Ver loot/PLAYTEST_ROTOR_OBSERVED.md. Sin correcciones adicionales ni aceptación automática del hito.
+
+## Mando — implementación inicial autorizada
+
+Usuario prioriza mando antes de móvil. Entrada analógica, cámara, zoom acotado, habilidades, recoger, HUD/Tab y navegación de menú integrados con PlayerInput existente. Sin cambios de simulación/protocolo. Validación con mando virtual; hardware físico y tactilidad móvil pendientes. Ver GAMEPAD_VALIDATION.md. No implica aceptación de hito ni autoriza empaquetado.

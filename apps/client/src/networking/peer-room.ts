@@ -190,26 +190,37 @@ export class PeerRoom {
           else if (m.type === 'peer-left' && role === 'host') {
             this.closeLink(m.peerId);
             this.hooks.roster?.();
-          } else if (m.type === 'description') {
+          } else if (m.type === 'description' || m.type === 'ice') {
             const link = this.links.get(m.from);
             if (!link) return;
-            await link.rtc.setRemoteDescription(m.description);
-            for (const c of link.candidates.splice(0))
-              await link.rtc.addIceCandidate(c);
-            if (role === 'guest') {
-              await link.rtc.setLocalDescription(await link.rtc.createAnswer());
-              this.signal({
-                type: 'description',
-                to: 'player-0',
-                description: link.rtc.localDescription,
-              });
+            try {
+              if (m.type === 'description') {
+                await link.rtc.setRemoteDescription(m.description);
+                if (this.links.get(m.from) !== link) return;
+                for (const candidate of link.candidates.splice(0))
+                  await link.rtc.addIceCandidate(candidate);
+                if (role === 'guest') {
+                  await link.rtc.setLocalDescription(
+                    await link.rtc.createAnswer(),
+                  );
+                  if (this.links.get(m.from) !== link) return;
+                  this.signal({
+                    type: 'description',
+                    to: 'player-0',
+                    description: link.rtc.localDescription,
+                  });
+                }
+              } else if (link.rtc.remoteDescription)
+                await link.rtc.addIceCandidate(m.candidate);
+              else link.candidates.push(m.candidate);
+            } catch {
+              // A failed peer must not tear down the other players or a replacement link.
+              if (this.links.get(m.from) === link)
+                this.drop(
+                  m.from,
+                  'No se pudo negociar la conexión con el jugador.',
+                );
             }
-          } else if (m.type === 'ice') {
-            const link = this.links.get(m.from);
-            if (!link) return;
-            if (link.rtc.remoteDescription)
-              await link.rtc.addIceCandidate(m.candidate);
-            else link.candidates.push(m.candidate);
           }
         })().catch(() => {
           if (this.ws === ws) this.fail('No se pudo negociar la conexión.');
@@ -302,11 +313,13 @@ export class PeerRoom {
     }
     channel.onopen = () => {
       if (
+        this.links.get(id) !== link ||
         link.ready ||
         link.control?.readyState !== 'open' ||
         link.state?.readyState !== 'open'
       )
         return;
+      link.seen = performance.now();
       link.ready = true;
       if (link.timeout) clearTimeout(link.timeout);
       link.timeout = null;

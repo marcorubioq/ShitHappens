@@ -30,6 +30,19 @@ export function App({ controller }: { controller: LabController }) {
   const [mouseCaptured, setMouseCaptured] = useState(false);
   const [mouseFallback, setMouseFallback] = useState(false);
   const [inspection, setInspection] = useState('gameplay');
+  const [pad, setPad] = useState(() => controller.gamepad());
+  useEffect(() => {
+    const gamepadUi = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{ scoreboard?: boolean; toggleHud?: boolean }>
+      ).detail;
+      if (controller.menuOpen()) return;
+      if (detail.scoreboard !== undefined) setScoreboard(detail.scoreboard);
+      if (detail.toggleHud) setHidden((value) => !value);
+    };
+    window.addEventListener('sh:gamepad-ui', gamepadUi);
+    return () => window.removeEventListener('sh:gamepad-ui', gamepadUi);
+  }, [controller]);
   useEffect(() => {
     function key(event: KeyboardEvent) {
       if (
@@ -104,6 +117,7 @@ export function App({ controller }: { controller: LabController }) {
           .cameraFallback === 'true',
       );
       setNetwork(controller.network());
+      setPad(controller.gamepad());
       setMetrics({ ...controller.metrics() });
       setPaused(controller.isPaused());
       setDebug(controller.debugOpen());
@@ -171,15 +185,17 @@ export function App({ controller }: { controller: LabController }) {
       {!menu && (
         <>
           <div className="mouse-camera-hint">
-            {session.options.arena === 'loot' && inspection !== 'gameplay'
-              ? `Inspeccion: ${inspection} - F6 siguiente vista`
-              : mouseFallback
-                ? 'Mouse libre dentro de la ventana · Rueda: zoom · Esc: menú'
-                : mouseCaptured
-                  ? 'Mouse: mirar · Rueda: zoom · Esc: menú'
-                  : 'Clic en el escenario para controlar la cámara'}
+            {pad.active
+              ? 'Mando · sticks: mover / mirar · A/✕: saltar · X/□: recoger · Start: menú'
+              : session.options.arena === 'loot' && inspection !== 'gameplay'
+                ? `Inspeccion: ${inspection} - F6 siguiente vista`
+                : mouseFallback
+                  ? 'Mouse libre dentro de la ventana · Rueda: zoom · Esc: menú'
+                  : mouseCaptured
+                    ? 'Mouse: mirar · Rueda: zoom · Esc: menú'
+                    : 'Clic en el escenario para controlar la cámara'}
           </div>
-          {(mouseCaptured || mouseFallback) && (
+          {(mouseCaptured || mouseFallback || pad.active) && (
             <div className="camera-reticle" aria-hidden="true" />
           )}
           {session.start &&
@@ -195,7 +211,7 @@ export function App({ controller }: { controller: LabController }) {
                   : '¡YA!'}
               </div>
             )}
-          <LootHud session={session} />
+          <LootHud session={session} gamepad={pad.active} />
           {session.match && (
             <MatchHud
               match={session.match}

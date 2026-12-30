@@ -430,16 +430,26 @@ export class LocalGameSession {
                 candidate.position.x,
                 candidate.position.z,
                 this.surface(candidate.position.x, candidate.position.z)!,
-                0.8,
+                1.75,
               ) &&
               !this.arena.dangerous(candidate.position)
-            : this.hasGround(candidate.position.x, candidate.position.z)) &&
+            : [
+                [0, 0],
+                [1.75, 0],
+                [-1.75, 0],
+                [0, 1.75],
+                [0, -1.75],
+              ].every(([dx = 0, dz = 0]) =>
+                this.hasGround(
+                  candidate.position.x + dx,
+                  candidate.position.z + dz,
+                ),
+              )) &&
           traps.every(
             (trap) =>
               Math.hypot(
                 candidate.position.x - trap.position.x,
                 candidate.position.z - trap.position.z,
-                candidate.position.y - trap.position.y,
               ) >
               this.combat.config.trapRadius + this.config.radius + 0.5,
           ),

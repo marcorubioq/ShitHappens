@@ -10,6 +10,7 @@ import type {
   NetworkStatus,
   RoomSettings,
 } from '@sh/shared';
+import type { GamepadStatus } from '../input/gamepad-controls';
 
 export interface LabMetrics {
   fps: number;
@@ -19,6 +20,7 @@ export interface LabMetrics {
   cappedFrames: number;
 }
 export interface LabController {
+  gamepad(): GamepadStatus;
   hudRevision(): number;
   network(): NetworkStatus;
   createRoom(settings?: RoomSettings): Promise<void>;

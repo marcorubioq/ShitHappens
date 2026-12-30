@@ -647,3 +647,13 @@
     max-width: 100%;
   }
 }
+
+.v3-menu .gamepad-hint {
+  color: var(--muted, #b7b7ad);
+  font-size: 12px;
+  margin: 0 0 16px;
+}
+.v3-menu :focus-visible {
+  outline: 3px solid #d2ff00;
+  outline-offset: 3px;
+}

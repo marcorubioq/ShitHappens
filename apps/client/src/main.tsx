@@ -14,6 +14,7 @@ import { createPlayerInput } from './input/player-input';
 import { App } from './ui/App';
 import type { LabController, LabMetrics } from './ui/controller';
 import { PeerGame } from './networking/peer-game';
+import { createGamepadControls } from './input/gamepad-controls';
 
 async function start() {
   const container = document.querySelector<HTMLElement>('#scene');
@@ -343,21 +344,21 @@ async function start() {
     },
     async applyConfig(config) {
       if (guest()) throw new Error('Solo el anfitrión cambia la física.');
-      await replaceSession({ ...simulation.options }, config);
+      await replaceSession({ ...simulation.snapshot().options }, config);
       broadcast(true);
     },
     async applyLootConfig(config) {
       if (host() || guest() || simulation.options.arena !== 'loot')
         throw new Error('Mercancia disponible solo en El Botin local.');
       await replaceSession(
-        { ...simulation.options, lootConfig: config },
+        { ...simulation.snapshot().options, lootConfig: config },
         simulation.config,
       );
     },
     async applyCombatConfig(config) {
       if (guest()) throw new Error('Solo el anfitrión cambia el combate.');
       await replaceSession(
-        { ...simulation.options },
+        { ...simulation.snapshot().options },
         simulation.config,
         config,
       );
@@ -370,14 +371,32 @@ async function start() {
       if (!controller.isPaused()) input.selectSkill(skill);
     },
     selectedSkill: () => input.selectedSkill(),
+    gamepad: () => gamepad.status(),
   };
   const input = createPlayerInput({
+    gameplayEnabled: () => !menu,
     toggleDebug: controller.toggleDebug,
     reset: controller.reset,
     impact: controller.impact,
     menu: controller.openMenu,
   });
   const root = createRoot(ui);
+  const gamepad = createGamepadControls({
+    input,
+    gameplay: () =>
+      !controller.isPaused() &&
+      !view.inspecting &&
+      (currentSnapshot.start?.remainingSeconds ?? 0) <= 0 &&
+      currentSnapshot.match?.phase !== 'finished' &&
+      currentSnapshot.match?.phase !== 'round-over',
+    menuOpen: () =>
+      menu ||
+      (!!currentSnapshot.match && currentSnapshot.match.phase !== 'playing'),
+    menu: controller.openMenu,
+    look: (x, y, dt) => view.orbitStick(x, y, dt),
+    zoom: (value, dt) => view.zoomStick(value, dt),
+    recenter: controller.recenterCamera,
+  });
   function pointerLockChanged() {
     const locked = !!document.pointerLockElement;
     input.clear();
@@ -425,6 +444,7 @@ async function start() {
     const elapsed = Math.max(0, (now - previousTime) / 1000);
     previousTime = now;
     if (!document.hidden) {
+      gamepad.update(elapsed);
       if (!controller.isPaused() && !remoteMode) {
         if (elapsed > simulation.config.fixedDelta * 8) metrics.cappedFrames++;
         stepper.advance(elapsed, () => {
@@ -532,6 +552,7 @@ async function start() {
     revision++;
     cancelAnimationFrame(frame);
     input.dispose();
+    gamepad.dispose();
     window.removeEventListener('pagehide', dispose);
     window.removeEventListener('pageshow', restore);
     document.removeEventListener('visibilitychange', visibilityChanged);

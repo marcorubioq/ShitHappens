@@ -85,7 +85,7 @@ it('picks once, resolves simultaneous F by stable actor ID and disables physical
     for (let n = 0; n < 20; n++) f.step(true, true);
     expect(f.loot.snapshot(f.actors).items[0]!.carrierId).toBe('a');
     expect(f.a.snapshot().config.mass).toBe(mass);
-    expect(f.world.bodies.len()).toBe(11);
+    expect(f.world.bodies.len()).toBe(12); // Includes the single pooled rotor body.
   } finally {
     f.dispose();
   }
@@ -139,7 +139,7 @@ it('drops cargo when hanging or respawning, and resets one clean entity per roun
       expect(s.items).toHaveLength(1);
       expect(s.items[0]!.id).not.toBe(old);
       expect(s.items[0]!.state).toBe('available');
-      expect(f.world.bodies.len()).toBe(11);
+      expect(f.world.bodies.len()).toBe(12); // Two articulated actors, cargo and rotor.
     } finally {
       f.dispose();
     }
@@ -258,7 +258,7 @@ it('recovers permanently embedded cargo with a bounded pool and clamps excessive
     f.world.removeCollider(wall, true);
     for (let n = 0; n < 40; n++) f.step();
     expect(f.loot.snapshot(f.actors).items[0]!.state).toBe('available');
-    expect(f.world.bodies.len()).toBe(11);
+    expect(f.world.bodies.len()).toBe(12); // Includes the single pooled rotor body.
   } finally {
     f.dispose();
   }

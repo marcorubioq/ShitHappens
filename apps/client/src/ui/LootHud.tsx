@@ -1,7 +1,13 @@
 import { NORMAL_LOOT_POINTS } from '@sh/shared';
 import type { TrainingSnapshot } from '@sh/shared';
 
-export function LootHud({ session }: { session: TrainingSnapshot }) {
+export function LootHud({
+  session,
+  gamepad = false,
+}: {
+  session: TrainingSnapshot;
+  gamepad?: boolean;
+}) {
   if (!session.loot) return null;
   const actor = session.participants[0]!,
     item = session.loot.items[0];
@@ -28,8 +34,8 @@ export function LootHud({ session }: { session: TrainingSnapshot }) {
             : carrier
               ? `${carrier.name} lleva la caca`
               : session.loot.targets[actor.id]
-                ? 'F - Recoger caca'
-                : 'Busca la caca normal en el patio central - F para recoger'}
+                ? `${gamepad ? 'X/□' : 'F'} - Recoger caca`
+                : `Busca la caca normal en el patio central - ${gamepad ? 'X/□' : 'F'} para recoger`}
     </div>
   );
 }

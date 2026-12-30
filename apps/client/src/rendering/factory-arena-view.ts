@@ -5,6 +5,7 @@ import {
   FACTORY_STATIONS,
   FACTORY_LOOT_MARKERS,
   FACTORY_CONFIG,
+  FACTORY_ROTOR,
   factoryVertices,
   factoryContains,
 } from '@sh/shared';
@@ -140,14 +141,40 @@ export function createFactoryArenaView(scene: THREE.Scene) {
     );
     mesh.rotation.x = -Math.PI / 2;
   }
-  // Future moving hazards remain static, clearly identifiable silhouettes.
+  const rotor = new THREE.Group();
+  rotor.name = 'factory-rotor';
+  rotor.position.set(FACTORY_ROTOR.x, FACTORY_ROTOR.y, FACTORY_ROTOR.z);
+  group.add(rotor);
+  for (let i = 0; i < FACTORY_ROTOR.blades; i++) {
+    const blade = add(
+      new THREE.BoxGeometry(
+        FACTORY_ROTOR.length,
+        FACTORY_ROTOR.halfHeight * 2,
+        FACTORY_ROTOR.halfWidth * 2,
+      ),
+      '#f5c637',
+      0,
+      0,
+      0,
+      `rotor-blade-${i}`,
+    );
+    const a = (i * Math.PI * 2) / FACTORY_ROTOR.blades;
+    blade.rotation.y = a;
+    blade.position.set(
+      (Math.cos(a) * FACTORY_ROTOR.length) / 2,
+      0,
+      (-Math.sin(a) * FACTORY_ROTOR.length) / 2,
+    );
+    blade.castShadow = true;
+    rotor.add(blade);
+  }
   add(
     new THREE.CylinderGeometry(0.32, 0.42, 0.75, 12),
     '#777f83',
     -13 * H,
     0.375,
     0,
-    'future-arm-base',
+    'rotor-base',
   );
   const pipe = add(
     new THREE.CylinderGeometry(0.65, 0.65, 1.3, 12, 1, true),
@@ -198,7 +225,9 @@ export function createFactoryArenaView(scene: THREE.Scene) {
   group.updateMatrixWorld(true);
   return {
     obstacles,
-    update() {},
+    update(angle: number) {
+      rotor.rotation.y = angle;
+    },
     dispose() {
       scene.remove(group);
       geometries.forEach((g) => g.dispose());
