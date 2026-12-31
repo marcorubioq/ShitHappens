@@ -357,3 +357,6 @@ Controles en pantalla, recarga visible en cada botón y menús para celular hori
 ## Empuje del peo
 
 El empuje radial sube de 240 a 500 N·s a petición del usuario. Medido en simulación; pendiente probar el balance en partidas reales.
+## Puntos y trampas de caca
+
+Mojón en la cabeza con 1 punto, trampa que atrapa 2 s y punto de la caída para el dueño de la trampa. Probado con pruebas automáticas; balance pendiente de revisión humana.

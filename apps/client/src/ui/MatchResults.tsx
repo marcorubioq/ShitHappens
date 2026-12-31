@@ -13,7 +13,7 @@ export function MatchResults({
 }) {
   const [error, setError] = useState('');
   const scoresLoot = match.standings.some((p) => p.lootPoints !== undefined);
-  const tie = scoresLoot ? 'puntos y entregas' : 'KOs y caídas';
+  const tie = scoresLoot ? 'puntos y entregas' : 'puntos y caídas';
   const finished = match.phase === 'finished';
   const winners = match.standings.filter((p) => p.place === 1);
   return (
@@ -38,10 +38,8 @@ export function MatchResults({
         {finished && <Podium leaders={match.standings.slice(0, 3)} />}
         {!finished && (
           <p>
-            Ronda {match.round} de {match.config.rounds}.{' '}
-            {scoresLoot
-              ? 'Los puntos se acumulan hasta el final.'
-              : 'Los KOs se acumulan hasta el final.'}
+            Ronda {match.round} de {match.config.rounds}. Los puntos se acumulan
+            hasta el final.
           </p>
         )}
         {finished && winners.length > 1 && (

@@ -138,6 +138,7 @@ export class CharacterSimulation {
     input?: PlayerInput,
     modifiers: {
       stunned?: boolean;
+      rooted?: boolean;
       aiming?: boolean;
       movementScale?: number;
       traction?: number;
@@ -235,6 +236,19 @@ export class CharacterSimulation {
     this.body.resetTorques(false);
     this.force = { x: 0, y: 0, z: 0 };
     let aiming = false;
+    // Sticky feet brake by force; an impact still slides the body before they grip again.
+    if (modifiers.rooted && this.grounded && this.state !== 'downed') {
+      const acceleration = clampVector(
+        { x: -velocity.x * 40, y: 0, z: -velocity.z * 40 },
+        this.impactTime > 0 ? 6 : 60,
+      );
+      this.force = {
+        x: acceleration.x * this.config.mass,
+        y: 0,
+        z: acceleration.z * this.config.mass,
+      };
+      this.body.addForce(this.force, true);
+    }
     if (control) {
       const x = input?.moveX ?? 0;
       const z = input?.moveZ ?? 0;

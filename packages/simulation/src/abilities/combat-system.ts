@@ -27,6 +27,8 @@ export interface CombatActor {
   character: CharacterSimulation;
   respawning: boolean;
 }
+/** Head poops score at once; trap owners keep the credit for a later fall. */
+export type HitKind = 'normal' | 'trap' | 'head-poop';
 interface State extends CombatStateSnapshot {
   lastSeq: number;
   wasDowned: boolean;
@@ -38,6 +40,7 @@ function state(): State {
     channelRemaining: 0,
     windup: null,
     stunRemaining: 0,
+    trappedRemaining: 0,
     immunityRemaining: 0,
     airDashUsed: false,
     airPoopUsed: false,
@@ -59,6 +62,7 @@ export class CombatSystem {
     private readonly onHit: (
       victim: string,
       attacker: string,
+      kind: HitKind,
     ) => void = () => {},
   ) {
     this.config = Object.freeze({ ...DEFAULT_COMBAT, ...config });
@@ -75,10 +79,16 @@ export class CombatSystem {
   control(
     id: string,
     input?: PlayerInput,
-  ): { stunned: boolean; movementScale: number; aiming: boolean } {
+  ): {
+    stunned: boolean;
+    rooted: boolean;
+    movementScale: number;
+    aiming: boolean;
+  } {
     const s = this.get(id);
     return {
       stunned: s.stunRemaining > 0,
+      rooted: (s.trappedRemaining ?? 0) > 0,
       aiming:
         s.channeling ||
         s.windup?.ability === 'vomit' ||
@@ -130,6 +140,15 @@ export class CombatSystem {
         s.cooldowns[ability] = Math.max(0, s.cooldowns[ability] - dt);
       s.stunRemaining = Math.max(0, s.stunRemaining - dt);
       s.immunityRemaining = Math.max(0, s.immunityRemaining - dt);
+      if (s.trappedRemaining) {
+        s.trappedRemaining = Math.max(0, s.trappedRemaining - dt);
+        // Leaves time to walk away from another trap beside the first one.
+        if (s.trappedRemaining === 0)
+          s.immunityRemaining = Math.max(
+            s.immunityRemaining,
+            this.config.stunImmunity,
+          );
+      }
       if (body.state === 'downed' || body.state === 'recovering')
         s.wasDowned = true;
       else if (s.wasDowned && body.grounded) {
@@ -301,7 +320,7 @@ export class CombatSystem {
       }
     }
     if (nearest) {
-      this.onHit(nearest.id, actor.id);
+      this.onHit(nearest.id, actor.id, 'normal');
       nearest.character.addCombatForce({
         x: direction.x * this.config.peeAcceleration * 60,
         y: 0,
@@ -342,7 +361,7 @@ export class CombatSystem {
         continue;
       const s = this.get(target.id);
       if (s.immunityRemaining > 0) continue;
-      s.stunRemaining = this.config.vomitStun;
+      s.stunRemaining = Math.max(s.stunRemaining, this.config.vomitStun);
       s.immunityRemaining = this.config.vomitStun + this.config.stunImmunity;
       this.stopChannel(s);
       s.windup = null;
@@ -355,7 +374,7 @@ export class CombatSystem {
         { x: 0, y: 0, z: 0 },
         false,
       );
-      this.onHit(target.id, actor.id);
+      this.onHit(target.id, actor.id, 'normal');
     }
   }
   private headPoop(
@@ -412,13 +431,16 @@ export class CombatSystem {
       true,
     );
     const state = this.get(target.id);
-    state.stunRemaining = this.config.headPoopStun;
+    state.stunRemaining = Math.max(
+      state.stunRemaining,
+      this.config.headPoopStun,
+    );
     state.immunityRemaining =
       this.config.headPoopStun + this.config.stunImmunity;
     state.windup = null;
     this.stopChannel(state);
     actor.character.rebound(this.config.headPoopBounceHeight);
-    this.onHit(target.id, actor.id);
+    this.onHit(target.id, actor.id, 'head-poop');
     return true;
   }
   private plant(actor: CombatActor): void {
@@ -459,10 +481,14 @@ export class CombatSystem {
       if (trap.remaining <= 0) return false;
       if (trap.age < this.config.trapArmSeconds) return true;
       for (const actor of actors) {
+        const body = actor.character.snapshot();
+        const victimState = this.get(actor.id);
         if (
           actor.respawning ||
-          this.get(actor.id).immunityRemaining > 0 ||
-          ['downed', 'recovering'].includes(actor.character.snapshot().state) ||
+          victimState.immunityRemaining > 0 ||
+          (victimState.trappedRemaining ?? 0) > 0 ||
+          ['downed', 'recovering'].includes(body.state) ||
+          (!body.grounded && !body.grip) ||
           (actor.id === trap.ownerId && trap.age < this.config.trapOwnerGrace)
         )
           continue;
@@ -479,32 +505,35 @@ export class CombatSystem {
           )
         )
           continue;
-        // Slide along existing momentum; a stationary victim slips forward.
-        const velocity = actor.character.snapshot().body.velocity;
-        const speed = Math.hypot(velocity.x, velocity.z);
-        const slide =
-          speed > 0.2
-            ? { x: velocity.x / speed, z: velocity.z / speed }
-            : this.direction(actor);
-        actor.character.applyImpact(
-          {
-            x: slide.x * this.config.trapImpulse,
-            y: 0,
-            z: slide.z * this.config.trapImpulse,
-          },
-          { x: 16, y: 0, z: -16 },
-          true,
-        );
-        const victimState = this.get(actor.id);
+        if (body.grip) {
+          // Hands on the lip slip off: there are no feet to hold.
+          const direction = this.direction(actor);
+          actor.character.applyImpact(
+            {
+              x: direction.x * this.config.trapImpulse,
+              y: 0,
+              z: direction.z * this.config.trapImpulse,
+            },
+            { x: 16, y: 0, z: -16 },
+            true,
+          );
+          victimState.immunityRemaining = this.config.stunImmunity;
+        } else {
+          // Stays open to other hits, so rivals can push or poop on the victim.
+          victimState.trappedRemaining = this.config.trapHoldSeconds;
+          victimState.stunRemaining = Math.max(
+            victimState.stunRemaining,
+            this.config.trapHoldSeconds,
+          );
+        }
         this.stopChannel(victimState);
         victimState.windup = null;
-        victimState.immunityRemaining = this.config.stunImmunity;
         this.event('trap-trigger', actor.id, trap.position, {
           x: 0,
           y: 1,
           z: 0,
         });
-        this.onHit(actor.id, trap.ownerId);
+        this.onHit(actor.id, trap.ownerId, 'trap');
         return false;
       }
       return true;
@@ -549,7 +578,7 @@ export class CombatSystem {
         { x: 0, y: 0, z: 0 },
         false,
       );
-      this.onHit(target.id, actor.id);
+      this.onHit(target.id, actor.id, 'normal');
     }
   }
   private event(
@@ -596,6 +625,7 @@ export class CombatSystem {
         channelRemaining: s.channelRemaining,
         windup: s.windup ? { ...s.windup } : null,
         stunRemaining: s.stunRemaining,
+        trappedRemaining: s.trappedRemaining ?? 0,
         immunityRemaining: s.immunityRemaining,
         airDashUsed: s.airDashUsed,
         airPoopUsed: s.airPoopUsed ?? false,

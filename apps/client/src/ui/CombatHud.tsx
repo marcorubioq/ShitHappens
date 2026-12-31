@@ -45,7 +45,9 @@ export function CombatHud({
               : body.state === 'recovering'
                 ? 'Levantándose · recuperando el control'
                 : stunned
-                  ? `Aturdido · ${state!.stunRemaining.toFixed(1)} s`
+                  ? state!.trappedRemaining
+                    ? `Atrapado en la caca · ${state!.trappedRemaining.toFixed(1)} s`
+                    : `Aturdido · ${state!.stunRemaining.toFixed(1)} s`
                   : state?.vomitCharging
                     ? `Cargando vomito - suelta ${fire} para disparar`
                     : state?.windup

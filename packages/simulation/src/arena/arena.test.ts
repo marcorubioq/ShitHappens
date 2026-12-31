@@ -341,6 +341,25 @@ it('grips interior hole lips toward solid ground and keeps spawns away from hole
   for (const p of ARENA_SPAWNS)
     expect(arenaWalkable(p.x, p.z, arenaHeight(p.x, p.z)!, 0.8)).toBe(true);
 });
+it('keeps a fall for the trap owner over later hits, until the window after getting loose ends', () => {
+  const kos = new KoTracker();
+  kos.hit('b', 'c', 0, 0);
+  kos.trapped('b', 'a', 0, 3);
+  kos.hit('b', 'c', 0, 2);
+  kos.fall('b', 0, 8.9);
+  expect([kos.score('a'), kos.score('c')]).toEqual([1, 0]);
+  kos.clearLife('b');
+  kos.trapped('b', 'a', 1, 12);
+  kos.hit('b', 'c', 1, 18.5);
+  kos.fall('b', 1, 19);
+  expect([kos.score('a'), kos.score('c')]).toEqual([1, 1]);
+  // Your own trap earns nothing and does not erase the rival who pushed you.
+  kos.clearLife('b');
+  kos.hit('b', 'c', 2, 20);
+  kos.trapped('b', 'b', 2, 22);
+  kos.fall('b', 2, 23);
+  expect([kos.score('b'), kos.score('c')]).toEqual([0, 2]);
+});
 it('awards one KO to the last hostile hit only within the current life and six-second window', () => {
   const kos = new KoTracker();
   kos.hit('b', 'a', 0, 0);

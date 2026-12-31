@@ -14,6 +14,12 @@
 
 - Al caer cerca de un borde, el personaje se agarra desde más lejos, también en las esquinas. En El Botín también se cuelga de rampas, barandas y muros.
 - Estando colgado se puede subir a los 0,5 s, antes 3 s. Si se pulsa saltar antes, sube al cumplirse ese tiempo.
+## Puntos y trampas de caca
+
+- Un mojón en la cabeza de un rival da 1 punto al instante. Si además cae, el KO suma otro.
+- La trampa de caca atrapa 2 segundos de pie en vez de derribar. A quien está colgado de un borde lo sigue soltando.
+- Si alguien pisa una trampa y después cae, el punto es de quien la puso, aunque otro lo empuje.
+- El marcador dice "Puntos" donde antes decía "KOs". Protocolo P2P versión 4: todos los jugadores deben usar la misma versión del juego.
 
 ## Controles táctiles
 
