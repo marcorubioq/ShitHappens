@@ -17,6 +17,7 @@ export interface PlayerInput {
   moveZ: number;
   jumpPressed: boolean;
   interactPressed?: boolean;
+  grabPressed?: boolean;
   aim?: { x: number; z: number };
   abilities?: AbilityInput;
 }
@@ -152,6 +153,8 @@ export function validateInput(input: PlayerInput): void {
     typeof input.interactPressed !== 'boolean'
   )
     throw new RangeError('Invalid interaction');
+  if (input.grabPressed !== undefined && typeof input.grabPressed !== 'boolean')
+    throw new RangeError('Invalid grab');
   if (
     input.abilities?.vomitHeld !== undefined &&
     typeof input.abilities.vomitHeld !== 'boolean'

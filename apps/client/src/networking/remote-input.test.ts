@@ -37,7 +37,7 @@ it('preserves held controls, consumes actions once, rejects replays and stops st
   );
 });
 
-it('delivers pickup reliably exactly once', () => {
+it('delivers pickup and grab reliably exactly once', () => {
   const buffer = new RemoteInputBuffer();
   const input = {
     seq: 9,
@@ -45,11 +45,18 @@ it('delivers pickup reliably exactly once', () => {
     moveZ: 0,
     jumpPressed: false,
     interactPressed: true,
+    grabPressed: true,
   };
   buffer.receive(input, 0, true);
-  expect(buffer.consume(10).interactPressed).toBe(true);
+  expect(buffer.consume(10)).toMatchObject({
+    interactPressed: true,
+    grabPressed: true,
+  });
   buffer.receive(input, 20, true);
-  expect(buffer.consume(30).interactPressed).toBe(false);
+  expect(buffer.consume(30)).toMatchObject({
+    interactPressed: false,
+    grabPressed: false,
+  });
 });
 
 it('keeps a press through a slow host frame, but not held controls or old presses', () => {

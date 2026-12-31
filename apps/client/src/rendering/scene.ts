@@ -387,6 +387,10 @@ export function createScene(
           snapshot.loot?.items.some((i) => i.carrierId === participant.id)
             ? lootCarryPosition(participant.character, snapshot.loot.config)
             : undefined,
+          snapshot.participants.find(
+            (p) =>
+              p.id === snapshot.combat.actors[participant.id]?.grab?.targetId,
+          )?.character.body.position,
         );
         if (participant.id === human.id) {
           const q = participant.character.body.rotation;

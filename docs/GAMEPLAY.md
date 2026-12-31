@@ -17,7 +17,7 @@ Estados: normal, aire, inestable, derribado/ragdoll, recuperación, eliminado. R
 | --------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Mear      | alcance 4 m, empuje objetivo 12 m/s² a masa de referencia, canal máximo 2 s, cooldown 2 s tras finalizar | barrido/raycast bloqueado por paredes, fuerza continua por tick, reducción movilidad; stun interrumpe; partículas separadas             |
 | Vomitar   | cono 2,5 m, preparación 0,25 s, stun 0,8 s, cooldown 4 s                                                 | golpe frontal, bloqueado por obstáculos, cancela canalización; breve inmunidad a nuevo stun tras recuperarse (ajustar)                  |
-| Cagar     | preparación 0,4 s, duración 15 s, cooldown 6 s, máximo 2 trampas por jugador                             | colocar sobre suelo válido; trigger de un solo uso, derribo; evitar activación instantánea propia, limpiar al expirar                   |
+| Cagar     | preparación 0,4 s, duración 15 s, cooldown 6 s, máximo 2 trampas por jugador                             | colocar sobre suelo válido; trigger de un solo uso, atrapa 2 s de pie; evitar activación instantánea propia, limpiar al expirar         |
 | Peo       | recorrido objetivo 4 m, cooldown 3 s, radio inicial 2 m                                                  | impulso direccional, knockback radial en salida; 1 dash aéreo hasta aterrizar; no atravesar colliders; sin invulnerabilidad por defecto |
 
 No usar buffs ni medidores corporales en H0–H7. Ajustar cooldowns en pruebas. El alcance de fuerzas/dash es un objetivo, no una teleportación. Definir si charcos de orina se agregan tras validar chorro, para no duplicar mecánica de trampa.
@@ -117,7 +117,7 @@ Los cuatro movimientos quedan implementados según la tabla inicial, con los val
 
 Chorro: 4 m, 720 N a referencia 60 kg, máximo 2 s, cooldown 2 s al terminar y movilidad 45 %. Vómito: 2,5 m, semiángulo 0,75 rad, preparación 0,25 s, stun 0,8 s, inmunidad posterior 0,9 s, cooldown 4 s desde preparación e impulso 120 N·s. Trampa: preparación 0,4 s, vida 15 s, cooldown 6 s desde preparación, dos por dueño, radio 0,55 m, armado 0,4 s y gracia propia 1 s. Se coloca detrás, a radio del personaje + radio de trampa + 0,25 m, para no activar por permanecer quieto. Fuera de la gracia el dueño también puede pisarla.
 
-Peo: impulso equivalente a añadir 8 m/s al conjunto, cooldown 3 s, radio 2 m y empuje radial 240 N·s. Una carga aérea hasta aterrizar, sin invulnerabilidad. Distancia máxima medida desde reposo en suelo libre: 4,042 m; puede variar al mantener movimiento, saltar o recibir impactos.
+Peo: impulso equivalente a añadir 8 m/s al conjunto, cooldown 3 s, radio 2 m y empuje radial 500 N·s (240 hasta el 2026-12-31; desplaza unos 3,6 m a un rival quieto en suelo plano, antes 1,3 m). Una carga aérea hasta aterrizar, sin invulnerabilidad. Distancia máxima medida desde reposo en suelo libre: 4,042 m; puede variar al mantener movimiento, saltar o recibir impactos.
 
 Controles H3: clic izquierdo/E mantenido chorro; derecho/V vómito; Q trampa; Shift peo. El cursor apunta sobre el plano del personaje. Cámara con botón central arrastrado o Alt + izquierdo; rueda para zoom. Se conserva WASD, Espacio, R, Escape y F2. Las habilidades no se activan escribiendo en UI y se liberan al perder foco/cancelar puntero.
 
@@ -143,7 +143,7 @@ Entrada ?lab=fart: WASD/flechas, Espacio y Shift; jugador y tres dummies físico
 
 Escenario por defecto de tres alturas (0, 2,5 y 5 m), con rampas, barra giratoria, trampolín y hielo. Puede volver a elegirse la plataforma plana desde el menú. El juego normal mantiene ocultos los parámetros de impulso. Caer a un piso inferior no elimina; cruzar Y=−8 genera un único KO y respawn seguro tras tres segundos. El último impacto hostil de la misma vida acredita el KO si ocurrió en los últimos seis segundos.
 
-Al descender cerca de una cara exterior se puede quedar colgado. Hay que aguantar tres segundos; después Espacio impulsa hacia arriba y hacia dentro. No hay cuenta atrás; solo «Espacio para subir» cuando está habilitado. Meao, vómito y trampa de caca pueden soltar el agarre. No se puede usar habilidades mientras se está colgado. No se añade caca arrojadiza. Peligros, agarre, subida y rutas requieren playtest humano; ver H4_VALIDATION.md para unidades, pruebas y límites.
+Al descender cerca de una cara exterior se puede quedar colgado. Hay que aguantar medio segundo (LEDGE_CLIMB_WAIT); después Espacio impulsa hacia arriba y hacia dentro. Pulsarlo antes también vale: sube al cumplirse la espera. No hay cuenta atrás; solo «Espacio para subir» cuando está habilitado. Meao, vómito y trampa de caca pueden soltar el agarre. No se puede usar habilidades mientras se está colgado. No se añade caca arrojadiza. Peligros, agarre, subida y rutas requieren playtest humano; ver H4_VALIDATION.md para unidades, pruebas y límites.
 
 ### Cámara detrás y agilidad
 
@@ -159,7 +159,7 @@ Revisión inmediata del usuario: Q/E/R pasan a seleccionar y el izquierdo ejecut
 
 ### Arena ampliada con huecos
 
-A petición del usuario, la base pasa a 32 × 32 m y se eliminan todas las rampas/descansos. Se conservan las plataformas elevadas, accesibles mediante salto y agarre. Cuatro huecos interiores de 4 × 6 o 6 × 4 m llevan al vacío; sus bordes también permiten colgarse y recuperarse tras tres segundos. Hay caminos alrededor. Bots y spawns consideran el suelo real y los márgenes de los huecos. Se reubican hielo y trampolín; no cambian habilidades, cámara, velocidad ni condiciones de KO.
+A petición del usuario, la base pasa a 32 × 32 m y se eliminan todas las rampas/descansos. Se conservan las plataformas elevadas, accesibles mediante salto y agarre. Cuatro huecos interiores de 4 × 6 o 6 × 4 m llevan al vacío; sus bordes también permiten colgarse y recuperarse tras medio segundo. Hay caminos alrededor. Bots y spawns consideran el suelo real y los márgenes de los huecos. Se reubican hielo y trampolín; no cambian habilidades, cámara, velocidad ni condiciones de KO.
 
 ### Ocultar interfaz conservando habilidades
 
@@ -175,7 +175,7 @@ El equilibrio escala fuerza y límite por gravedad/9,81 y damping por su raíz. 
 
 Respuesta de movimiento 9 s⁻¹ (antes 7), freno al invertir dirección ×1,25 sobre la aceleración limitada, solo en suelo sin gracia de impacto. Velocidad 6,5 m/s, aceleración base 24 m/s², gravedad -16 y control aéreo 0,1 conservados. Al soltar se mantiene frenado 8 s⁻¹, sin borrar velocidad. Hielo y movilidad reducida conservan sus multiplicadores.
 
-Margen de salto tras borde 0,10 s y memoria de pulsación previa al aterrizaje 0,12 s. Cada salto consume ambos; no se permite segundo salto aéreo. Caídas desde el spawn no generan margen sin apoyo previo. Stun, estados sin control, impactos y reset limpian la memoria; subir desde agarre sigue requiriendo una pulsación tras los tres segundos. Los cuatro parámetros nuevos se validan y exponen en F2 con unidades. Presets v1 anteriores reciben los valores por defecto.
+Margen de salto tras borde 0,10 s y memoria de pulsación previa al aterrizaje 0,12 s. Cada salto consume ambos; no se permite segundo salto aéreo. Caídas desde el spawn no generan margen sin apoyo previo. Stun, estados sin control, impactos y reset limpian la memoria; subir desde agarre sigue requiriendo una pulsación, válida desde que se está colgado. Los cuatro parámetros nuevos se validan y exponen en F2 con unidades. Presets v1 anteriores reciben los valores por defecto.
 
 ## Revisión H4: alcance del meao
 
@@ -237,6 +237,8 @@ La IA puede aproximarse para un salto de cabeza desde su órbita cuando el coold
 
 Animación visual por estados: respiración mínima en reposo; pasos alternados y balanceo ligados a velocidad; compresión inmediata de despegue sin retrasar salto físico, extensión ascendente, brazos abiertos al caer, compresión de aterrizaje y recuperación; poses de orine, preparación/expulsión de vómito, cuclillas de caca, rebote y stun. El peo conserva su resorte de squash/stretch. Caído/derribado usa transforms del ragdoll, sin ciclo de caminata ni pose de ataque por encima. Agarre conserva manos ancladas.
 
+Carrera: con velocidad frontal entre 3 y 5 m/s entra de forma gradual la pose de sprint (inclinación total de 0,75 rad, brazos hacia atrás, zancada bajo la cadera). No se aplica de lado, hacia atrás, en el aire, atacando, aturdido ni con las manos ocupadas. Solo presentación.
+
 El perfil de gas de arena usa opacidad 0,36, vida 1,35 s y tamaño final 0,72, con desvanecimiento a menos de 3 m de cámara. El laboratorio independiente conserva su perfil y distorsión opcional; los líquidos no cambian.
 
 ### Meao con mayor empuje
@@ -277,7 +279,7 @@ Durante la partida se ven por defecto habilidades, tiempo y ronda. H muestra/ocu
 
 Respawn predeterminado de 2 s, antes 3. Conserva selección de aparición segura fuera de enemigos/peligros/trampas. Mientras cae y reaparece el humano, la cámara abre encuadre hacia suelo de arena en vez de seguir el vacío; vuelve al personaje suavemente y conserva yaw manual. No se añaden inmunidades ni modificaciones de fuerzas del combate.
 
-Agarre: el punto cinemático comienza en el anclaje superior real del torso inclinado y se acerca al borde a velocidad máxima de 3 m/s, evitando corrección posicional instantánea por crear un joint desalineado. Se rechaza captura a velocidades totales superiores a 12 m/s. Espera de 3 s para subir y vulnerabilidad a ataques conservadas; sin cuenta atrás. El torso sigue dinámico, sin teletransporte o asignación de velocidad para agarrar.
+Agarre: el punto cinemático comienza en el anclaje superior real del torso inclinado y se acerca al borde a velocidad máxima de 3 m/s, evitando corrección posicional instantánea por crear un joint desalineado. Se rechaza captura a velocidades totales superiores a 16 m/s. Espera de 0,5 s para subir y vulnerabilidad a ataques conservadas; sin cuenta atrás. El torso sigue dinámico, sin teletransporte o asignación de velocidad para agarrar.
 
 ## Sala P2P inicial
 
@@ -340,7 +342,7 @@ Al iniciar o reiniciar una ronda de El Botin desde el lobby, countdownSeconds=3 
 
 ## Rampas transitables y bots atentos al objetivo
 
-En apoyo inclinado real, el controlador normal refuerza equilibrio (slopeBalance=2, rango1-3, F2) para no derribarse solo al subir. No cambia velocidades, gravedad ni salto. La ayuda se desactiva durante impactos o estados sin control; pisar trampa de caca mantiene derribo/resbalon. No protege contra empujones, vacio ni errores al salir del borde.
+En apoyo inclinado real, el controlador normal refuerza equilibrio (slopeBalance=2, rango1-3, F2) para no derribarse solo al subir. No cambia velocidades, gravedad ni salto. La ayuda se desactiva durante impactos o estados sin control; pisar trampa de caca atrapa 2 s de pie, tambien en rampa. No protege contra empujones, vacio ni errores al salir del borde.
 
 En El Botin, bots buscan caca libre, persiguen portador y procuran mantener espacio al transportar; conservan habilidades y reaccion normales. Si chocan y no avanzan0.3m en0.9s, evitan temporalmente esa conexion3s y buscan alternativa por grafo. Se valida recorrido por suelo/coberturas y conexion visible al nodo cercano. Sin entregas ni robo.
 
@@ -387,7 +389,7 @@ Navegación evita entrar en el área barrida y permite salir de ella; respawn la
 
 ## Primera integración de mando
 
-Stick izquierdo movimiento analógico; derecho cámara; A/✕ salto/subida, B/○ peo, X/□ recoger, LB/RB habilidades y RT/R2 usar/cargar/soltar. LT/L2 + stick derecho vertical zoom 5–8 m. Start abre menú; View mantiene marcador; cruceta izquierda alterna auxiliares. Zona muerta 0,18 y rearme en neutral tras interrupciones. No cambia balance, cooldowns ni fuerzas. Detalles y límites en GAMEPAD_VALIDATION.md.
+Stick izquierdo movimiento analógico; derecho cámara; A/✕ salto/subida, B/○ peo, X/□ agarrar o recoger, LB/RB habilidades y RT/R2 usar/cargar/soltar. LT/L2 + stick derecho vertical zoom 5–8 m. Start abre menú; View mantiene marcador; cruceta izquierda alterna auxiliares. Zona muerta 0,18 y rearme en neutral tras interrupciones. No cambia balance, cooldowns ni fuerzas. Detalles y límites en GAMEPAD_VALIDATION.md.
 
 ## Respuesta de cámara en partida
 
@@ -416,3 +418,21 @@ Cada emisor de liquido muestrea una trayectoria central como maximo diez veces p
 ## Controles táctiles
 
 Palanca flotante a la izquierda (zona muerta 0,14 y velocidad analógica). A la derecha, peo como botón principal, con mear, vomitar y cagar en arco encima, y saltar al lado. En El Botín, la caca se recoge sola al tenerla al alcance (1,35 m); con mouse, teclado y mando sigue siendo una tecla. Arrastrar gira la cámara con la sensibilidad del mouse, también desde un botón apretado. La cámara gira sola con la parte lateral de la palanca (hasta 2,2 rad/s). Con la palanca hacia atrás, el personaje da media vuelta una vez y la cámara queda a su espalda. Con la palanca suelta vuelve detrás del personaje. Espera 0,5 s después de arrastrar. Mear dura mientras se mantiene; vomitar carga al mantener y sale al soltar; cagar arma y usa. No cambia balance, cooldowns ni fuerzas. Sensibilidad, tamaños y FPS pendientes de revisión humana en un celular real.
+
+## Alcance del agarre
+
+Valores en LEDGE_REACH (shared/arena), medidos desde el centro del torso. Sobre una caída de 1,6 m o más, o empujando hacia el borde, se alcanza hasta 1,2 m a los lados y 1,4 m por debajo del borde. En un hueco interior, cada lado cubre como máximo el 30 % del ancho (0,9 m en uno de 3 m), así que caer por el centro sigue siendo mortal. En los demás casos siguen los límites anteriores: 0,48 m y 1 m. Un cuerpo hasta 0,5 m más allá de una esquina también se agarra.
+
+En El Botín también sirven los costados de las rampas, las barandas y los muros. Con suelo cerca, un muro de más de 1,1 m solo se agarra en el aire y empujando hacia él; quien lleva la caca no se cuelga así, porque colgarse la suelta. No se agarra un muro si al otro lado está el vacío. Si hay una baranda sobre el borde, la subida gana la altura necesaria para pasarla.
+
+## Puntos y trampas de caca
+
+Pisar una trampa ya no derriba: deja los pies pegados 2 s (trapHoldSeconds, 0,5–4 s, F2). La víctima queda de pie, sin moverse, saltar ni usar habilidades. Se frena con una fuerza acotada (60 m/s²), así que un golpe rival todavía la desplaza, y puede recibir vómito o un mojón. Al soltarse tiene la protección breve existente (0,9 s). Quien está colgado de un borde sigue soltándose al tocar una trampa. En El Botín, quien queda atrapado conserva la caca que carga.
+
+Si alguien pisa una trampa y luego cae al vacío, el punto es de quien la puso, aunque otro lo golpee después. Vale hasta 6 s desde que se suelta. La trampa propia no da puntos.
+
+Un mojón acertado en la cabeza de un rival da 1 punto al instante, en todos los modos. Si además cae, el KO suma otro punto. El marcador cuenta juntos KOs y cabezas.
+
+## Agarrar y lanzar
+
+Alcance 1,6 m entre centros, delante del personaje (semiángulo 1,2 rad), sin paredes de por medio. Sujeta 2 s con movilidad 0,65 y sin otras habilidades; quien agarra mira hacia la mira o la cámara. Lanza con 560 N·s horizontales y 260 verticales, y derriba. Recarga 4 s; fallar no gasta. No toma a derribados, colgados, ya agarrados ni protegidos. Se suelta sin lanzar si quien agarra queda derribado, aturdido, colgado o agarrado, o si algo los separa más de 2,2 m. La sujeción es una fuerza acotada: no escribe velocidad ni posición. La recogida de la caca tiene prioridad en la misma tecla. Los bots no lo usan. Ajustable en F2; fuerza y recarga pendientes de revisión humana.

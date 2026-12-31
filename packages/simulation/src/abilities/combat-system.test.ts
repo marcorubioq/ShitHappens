@@ -182,11 +182,14 @@ it('plants on ground, respects owner grace and limit, triggers once and expires'
     f.b.reset({ x: trap.position.x, y: 0.7, z: trap.position.z });
     f.step();
     expect(f.combat.snapshot().traps.length).toBeLessThan(2);
-    expect(f.b.snapshot().state).toBe('downed');
+    expect(f.combat.control('b')).toMatchObject({
+      stunned: true,
+      rooted: true,
+    });
     const hits = f.combat
       .snapshot()
       .events.filter((event) => event.kind === 'trap-trigger').length;
-    // One trap knocks down; the overlapping one cannot immediately chain the same victim.
+    // One trap holds; the overlapping one cannot immediately chain the same victim.
     expect(hits).toBe(1);
     f.step();
     expect(
@@ -433,7 +436,7 @@ it('holds vomit without firing, caps charge, slows movement and releases a stron
   }
 });
 
-it('a poop directly under a stationary victim produces a horizontal slip instead of a vertical pop', async () => {
+it('a poop holds a stationary victim standing for two seconds, then lets go with brief protection', async () => {
   const f = await fixture({ trapWindup: 0.01, trapArmSeconds: 0.05 });
   try {
     f.step({ trapPressed: true });
@@ -441,9 +444,37 @@ it('a poop directly under a stationary victim produces a horizontal slip instead
     const trap = f.combat.snapshot().traps[0]!;
     f.b.reset({ x: trap.position.x, y: 0.7, z: trap.position.z });
     f.step();
-    expect(f.b.snapshot().state).toBe('downed');
-    expect(f.b.snapshot().body.velocity.z).toBeGreaterThan(1);
-    expect(f.b.snapshot().body.velocity.y).toBeLessThan(0.5);
+    for (let tick = 0; tick < 118; tick++) {
+      f.step();
+      expect(f.b.snapshot().state).not.toBe('downed');
+      expect(f.combat.control('b').rooted).toBe(true);
+    }
+    for (let tick = 0; tick < 4; tick++) f.step();
+    expect(f.combat.control('b')).toMatchObject({
+      stunned: false,
+      rooted: false,
+    });
+    expect(f.combat.actorState('b').immunityRemaining).toBeGreaterThan(0.7);
+  } finally {
+    f.dispose();
+  }
+});
+
+it('pushes a nearby enemy over three metres with a dash without knocking them down', async () => {
+  const f = await fixture();
+  try {
+    // Behind the attacker, so only the radial push moves the target.
+    f.b.reset({ x: 0, y: 0.7, z: -1.5 });
+    for (let tick = 0; tick < 30; tick++) f.step();
+    const start = f.b.snapshot().body.position.z;
+    f.step({ dashPressed: true });
+    for (let tick = 0; tick < 120; tick++) {
+      f.step();
+      expect(f.b.snapshot().state).not.toBe('downed');
+    }
+    const pushed = start - f.b.snapshot().body.position.z;
+    expect(pushed).toBeGreaterThan(3);
+    expect(pushed).toBeLessThan(4.5);
   } finally {
     f.dispose();
   }

@@ -164,6 +164,10 @@ export class LootSystem {
       return null;
     return this.item.id;
   }
+  /** Carrying the loot, or about to pick it up with the same key. */
+  occupies(actor: LootActor): boolean {
+    return this.item.carrierId === actor.id || this.target(actor) !== null;
+  }
   private drop(actor: LootActor): void {
     const snapshot = actor.character.snapshot();
     const position = lootCarryPosition(snapshot, this.config);
@@ -198,6 +202,9 @@ export class LootSystem {
     };
     this.readBody();
     this.event('dropped', actor.id);
+  }
+  carrying(actorId: string): boolean {
+    return this.item.carrierId === actorId;
   }
   deliveryCount(actorId: string): number {
     return this.deliveries.get(actorId) ?? 0;

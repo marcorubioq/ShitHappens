@@ -1,5 +1,9 @@
 import { it, expect, vi } from 'vitest';
-import type { TrainingSnapshot, NetworkStatus } from '@sh/shared';
+import {
+  DEFAULT_CHARACTER,
+  type TrainingSnapshot,
+  type NetworkStatus,
+} from '@sh/shared';
 import { gameSound } from './game-sound';
 const { play, stop, rate } = vi.hoisted(() => {
   const stop = vi.fn(),
@@ -102,7 +106,45 @@ it('distingue agarrarse, recibir un golpe y caer al vacío', () => {
     'ledge_grab',
     'knockdown',
     'void_fall',
+    'fall_scream',
   ]);
+});
+it('grita apenas la caída no tiene vuelta, una vez, y se calla si se salva', () => {
+  const send = setup();
+  const at = (x: number, y: number, speed: number, state = 'airborne') => {
+    const s = frame(undefined, undefined, state);
+    Object.assign(s.options, { arena: 'vertical', killPlane: -8 });
+    const p = s.participants[0]!;
+    p.character.config = DEFAULT_CHARACTER;
+    p.character.grounded = state === 'grounded';
+    p.character.body.position = { x, y, z: 12 };
+    p.character.body.velocity = { x: 0, y: speed, z: 0 };
+    return s;
+  };
+  const heard = () =>
+    play.mock.calls
+      .map(([n]) => n)
+      .filter((n) => n === 'void_fall' || n === 'fall_scream');
+  send(at(15, 0.7, 0, 'grounded'));
+  // Sobre el piso, o con el borde todavía al alcance, no suena nada.
+  send(at(15, 2, -3));
+  send(at(16.3, 0.4, -2.5));
+  expect(heard()).toEqual([]);
+  send(at(18, 0.4, -2.5));
+  send(at(18, -1, -5));
+  const fallen = at(18, -8.1, -16);
+  fallen.participants[0]!.respawning = true;
+  send(fallen);
+  expect(heard()).toEqual(['void_fall', 'fall_scream']);
+  send(at(15, 0.7, 0, 'grounded'));
+  play.mockClear();
+  send(at(18, 0.4, -2.5));
+  send(at(16.38, 0, 0, 'hanging'));
+  expect(heard()).toEqual(['void_fall', 'fall_scream']);
+  for (const name of ['void_fall', 'fall_scream']) {
+    const i = play.mock.calls.findIndex(([n]) => n === name);
+    expect(play.mock.results[i]!.value.stop).toHaveBeenCalledOnce();
+  }
 });
 it('cada evento nuevo suena una vez con su propio sonido', () => {
   const send = setup();

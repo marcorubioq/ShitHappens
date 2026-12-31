@@ -353,3 +353,15 @@ F2 mide los FPS de la ventana y la cadencia de recepción de estados en el invit
 ## Controles táctiles
 
 Controles en pantalla, recarga visible en cada botón y menús para celular horizontal. Probados con multitáctil emulado; pendientes la prueba en un Android real, los FPS y la descarga inicial de sonidos (unos 19 MB) en la versión web.
+
+## Empuje del peo
+
+El empuje radial sube de 240 a 500 N·s a petición del usuario. Medido en simulación; pendiente probar el balance en partidas reales.
+
+## Puntos y trampas de caca
+
+Mojón en la cabeza con 1 punto, trampa que atrapa 2 s y punto de la caída para el dueño de la trampa. Probado con pruebas automáticas; balance pendiente de revisión humana.
+
+## Agarrar y lanzar enemigos
+
+Mecánica pedida por el usuario para el botón de recoger: 2 s de agarre y lanzamiento hacia donde se mira, en teclado, mando, celular y P2P. Pendientes el ajuste con prueba humana y decidir si los bots la usan.

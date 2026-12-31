@@ -386,8 +386,8 @@ export function MenuV3({ controller }: { controller: LabController }) {
                 </p>
                 <p className="note">
                   {active.arena === 'loot'
-                    ? `Entrega en cualquiera de los dos baños: ${NORMAL_LOOT_POINTS} puntos. Cada KO suma 1 punto.`
-                    : 'Cada KO suma 1 punto.'}{' '}
+                    ? `Entrega en cualquiera de los dos baños: ${NORMAL_LOOT_POINTS} puntos. Cada KO y cada caca en la cabeza suman 1 punto.`
+                    : 'Cada KO y cada caca en la cabeza suman 1 punto.'}{' '}
                   {active.arena === 'loot'
                     ? 'El empate de puntos se resuelve por entregas.'
                     : 'Desempate por menos caídas.'}{' '}

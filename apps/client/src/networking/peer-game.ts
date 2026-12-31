@@ -168,6 +168,7 @@ export class PeerGame {
         ...command,
         jumpPressed: false,
         interactPressed: false,
+        grabPressed: false,
         abilities: {
           ...abilities,
           vomitPressed: false,
@@ -179,6 +180,7 @@ export class PeerGame {
     if (
       command.jumpPressed ||
       command.interactPressed ||
+      command.grabPressed ||
       abilities.vomitPressed ||
       abilities.trapPressed ||
       abilities.dashPressed

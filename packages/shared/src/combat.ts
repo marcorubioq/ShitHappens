@@ -47,10 +47,18 @@ export interface CombatConfig {
   trapArmSeconds: number;
   trapOwnerGrace: number;
   trapImpulse: number;
+  trapHoldSeconds: number;
   dashSpeed: number;
   dashCooldown: number;
   dashRadius: number;
   dashKnockback: number;
+  grabRange: number;
+  grabHalfAngle: number;
+  grabSeconds: number;
+  grabCooldown: number;
+  grabMobility: number;
+  grabThrow: number;
+  grabLift: number;
 }
 export const DEFAULT_COMBAT: Readonly<CombatConfig> = Object.freeze({
   peeRange: 6,
@@ -81,10 +89,18 @@ export const DEFAULT_COMBAT: Readonly<CombatConfig> = Object.freeze({
   trapArmSeconds: 0.4,
   trapOwnerGrace: 1,
   trapImpulse: 160,
+  trapHoldSeconds: 2,
   dashSpeed: 8,
   dashCooldown: 3,
   dashRadius: 2,
-  dashKnockback: 240,
+  dashKnockback: 500,
+  grabRange: 1.6,
+  grabHalfAngle: 1.2,
+  grabSeconds: 2,
+  grabCooldown: 4,
+  grabMobility: 0.65,
+  grabThrow: 560,
+  grabLift: 260,
 });
 export const COMBAT_FIELDS: Record<
   keyof CombatConfig,
@@ -117,11 +133,19 @@ export const COMBAT_FIELDS: Record<
   trapRadius: ['Radio trampa', 'm', 0.2, 1, 0.05],
   trapArmSeconds: ['Armado trampa', 's', 0.05, 1, 0.05],
   trapOwnerGrace: ['Gracia de dueño', 's', 0.5, 2, 0.05],
-  trapImpulse: ['Impulso trampa', 'N·s', 50, 400, 5],
+  trapImpulse: ['Impulso trampa a colgados', 'N·s', 50, 400, 5],
+  trapHoldSeconds: ['Atrapado en trampa', 's', 0.5, 4, 0.1],
   dashSpeed: ['Impulso peo', 'm/s añadidos', 4, 15, 0.5],
   dashCooldown: ['Cooldown peo', 's', 0.05, 10, 0.05],
   dashRadius: ['Radio peo', 'm', 0.5, 4, 0.1],
-  dashKnockback: ['Empuje radial peo', 'N·s', 0, 500, 5],
+  dashKnockback: ['Empuje radial peo', 'N·s', 0, 900, 5],
+  grabRange: ['Alcance agarre', 'm', 0.8, 3, 0.1],
+  grabHalfAngle: ['Semiángulo agarre', 'rad', 0.3, 3, 0.1],
+  grabSeconds: ['Tiempo sujetando', 's', 0.5, 5, 0.1],
+  grabCooldown: ['Cooldown agarre', 's', 0.05, 12, 0.05],
+  grabMobility: ['Movilidad al sujetar', '0–1', 0.1, 1, 0.05],
+  grabThrow: ['Lanzamiento', 'N·s', 0, 1200, 10],
+  grabLift: ['Lanzamiento vertical', 'N·s', 0, 600, 10],
 };
 export function validateCombat(config: CombatConfig): void {
   for (const key of Object.keys(COMBAT_FIELDS) as (keyof CombatConfig)[]) {
@@ -140,9 +164,16 @@ export interface CombatStateSnapshot {
   channelRemaining: number;
   windup: { ability: 'vomit' | 'trap'; remaining: number } | null;
   stunRemaining: number;
+  /** Feet stuck in a trap; always within stunRemaining. */
+  trappedRemaining?: number;
   immunityRemaining: number;
   airDashUsed: boolean;
   airPoopUsed?: boolean;
+  /** Present only while holding somebody. */
+  grab?: { targetId: string; remaining: number };
+  /** Present only while somebody holds this actor. */
+  grabbedBy?: string;
+  grabCooldown?: number;
 }
 export interface TrapSnapshot {
   id: number;
@@ -158,7 +189,7 @@ export interface StreamSnapshot {
 }
 export interface CombatEvent {
   id: number;
-  kind: 'vomit' | 'dash' | 'trap-trigger' | 'head-poop';
+  kind: 'vomit' | 'dash' | 'trap-trigger' | 'head-poop' | 'grab' | 'throw';
   targetId?: string;
   range?: number;
   actorId: string;

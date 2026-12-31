@@ -39,6 +39,7 @@ export function createCombatView(
     roughness: 0.95,
   });
   const traps = new Map<number, THREE.Mesh>();
+  const stuck = new Map<string, THREE.Mesh>();
   const flashes = new Map<
     number,
     THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>
@@ -131,6 +132,16 @@ export function createCombatView(
         const s = snapshot.actors[participant.id];
         marker.visible = !!s && s.stunRemaining > 0 && !participant.respawning;
         const p = participant.character.body.position;
+        let puddle = stuck.get(participant.id);
+        if (!puddle) {
+          puddle = new THREE.Mesh(trapGeometry, brown);
+          puddle.scale.set(1.7, 1.1, 1.7);
+          stuck.set(participant.id, puddle);
+          scene.add(puddle);
+        }
+        const { radius, halfSegment } = participant.character.config;
+        puddle.visible = !!s?.trappedRemaining && !participant.respawning;
+        puddle.position.set(p.x, p.y - radius - halfSegment + 0.14, p.z);
         let warning = windups.get(participant.id);
         if (!warning) {
           warning = new THREE.Mesh(
@@ -167,6 +178,7 @@ export function createCombatView(
     dispose() {
       for (const object of [
         ...traps.values(),
+        ...stuck.values(),
         ...flashes.values(),
         ...markers.values(),
         ...windups.values(),

@@ -1,5 +1,6 @@
 import { DEFAULT_CHARACTER } from './character';
 import type { Vector3 } from './index';
+import { LEDGE_REACH, ledgeAlong } from './arena';
 import type { LedgeGrip } from './arena';
 
 /** Dimensions in character heights; each authored primitive has an independent ID. */
@@ -410,23 +411,18 @@ const PRISM_CELL_SIZE = 4;
 const PRISM_GRID_MARGIN = 0.0001;
 const emptyPrisms: readonly FactoryPrism[] = [];
 
-function indexPrisms(prisms: readonly FactoryPrism[]) {
+function indexPrisms(
+  prisms: readonly FactoryPrism[],
+  margin = PRISM_GRID_MARGIN,
+) {
   const rows = new Map<number, Map<number, FactoryPrism[]>>();
   for (const prism of prisms) {
     const x = prism.polygon.map((vertex) => vertex[0]);
     const z = prism.polygon.map((vertex) => vertex[1]);
-    const left = Math.floor(
-      (Math.min(...x) - PRISM_GRID_MARGIN) / PRISM_CELL_SIZE,
-    );
-    const right = Math.floor(
-      (Math.max(...x) + PRISM_GRID_MARGIN) / PRISM_CELL_SIZE,
-    );
-    const near = Math.floor(
-      (Math.min(...z) - PRISM_GRID_MARGIN) / PRISM_CELL_SIZE,
-    );
-    const far = Math.floor(
-      (Math.max(...z) + PRISM_GRID_MARGIN) / PRISM_CELL_SIZE,
-    );
+    const left = Math.floor((Math.min(...x) - margin) / PRISM_CELL_SIZE);
+    const right = Math.floor((Math.max(...x) + margin) / PRISM_CELL_SIZE);
+    const near = Math.floor((Math.min(...z) - margin) / PRISM_CELL_SIZE);
+    const far = Math.floor((Math.max(...z) + margin) / PRISM_CELL_SIZE);
     for (let row = near; row <= far; row++) {
       let cells = rows.get(row);
       if (!cells) rows.set(row, (cells = new Map()));
@@ -445,6 +441,8 @@ function indexPrisms(prisms: readonly FactoryPrism[]) {
 
 const surfacesAt = indexPrisms(FACTORY_SURFACES);
 const solidsAt = indexPrisms(FACTORY_SOLIDS);
+/** Everything with an edge within arm's reach. */
+const ledgesNear = indexPrisms([...FACTORY_SURFACES, ...FACTORY_SOLIDS], 1.3);
 
 export function factoryHeight(
   x: number,
@@ -482,43 +480,117 @@ export function factoryWalkable(
   }
   return true;
 }
+/** Highest solid standing just inside a lip, in metres above it, capped at 2. */
+function lipObstacle(
+  x: number,
+  z: number,
+  nx: number,
+  nz: number,
+  y: number,
+): number {
+  let height = 0;
+  for (const inside of [0.05, 0.3, 0.6, 0.9]) {
+    const px = x + nx * inside,
+      pz = z + nz * inside;
+    for (const p of solidsAt(px, pz)) {
+      const top = factoryTop(p, px, pz);
+      if (top - p.thickness < y + 1 && factoryContains(p, px, pz))
+        height = Math.max(height, top - y);
+    }
+  }
+  return Math.min(height, 2);
+}
+/** A wall top is graspable only when climbing it ends on nearby ground, never in the void. */
+function wallLanding(
+  x: number,
+  z: number,
+  nx: number,
+  nz: number,
+  y: number,
+): boolean {
+  // Tops buried under a slab are supports, not walls.
+  if ((factoryHeight(x + nx * 0.15, z + nz * 0.15) ?? -Infinity) > y - 0.05)
+    return false;
+  return [1, 1.8].every((inside) => {
+    const ground = factoryHeight(x + nx * inside, z + nz * inside, y);
+    return ground !== null && y - ground < LEDGE_REACH.deepDrop;
+  });
+}
+/**
+ * `push` is the movement the player asks for. The full reach applies when falling
+ * into a deep drop, or when pushing toward the lip. Walls always need that push,
+ * except over a deep drop.
+ */
 export function factoryLedge(
   position: Vector3,
   velocity: Vector3,
+  push?: { x: number; z: number },
 ): LedgeGrip | null {
   if (velocity.y > -0.1) return null;
-  for (const p of FACTORY_SURFACES) {
-    if (p.role === 'ramp') continue;
-    const y = factoryTop(p, position.x, position.z);
-    if (position.y < y - 1 || position.y > y + 0.25) continue;
+  const R = LEDGE_REACH;
+  let best: LedgeGrip | null = null,
+    nearest = Infinity;
+  for (const p of ledgesNear(position.x, position.z)) {
+    const wall = p.role === 'cover' || p.role === 'rail';
     const cx = p.polygon.reduce((n, v) => n + v[0], 0) / p.polygon.length;
     const cz = p.polygon.reduce((n, v) => n + v[1], 0) / p.polygon.length;
     for (let i = 0; i < p.polygon.length; i++) {
       const [ax, az] = p.polygon[i]!,
         [bx, bz] = p.polygon[(i + 1) % p.polygon.length]!;
       const length = Math.hypot(bx - ax, bz - az);
-      const t =
-        ((position.x - ax) * (bx - ax) + (position.z - az) * (bz - az)) /
-        (length * length);
-      if (t * length < 0.45 || (1 - t) * length < 0.45) continue;
-      const ex = ax + (bx - ax) * t,
-        ez = az + (bz - az) * t;
-      let nx = -(bz - az) / length,
-        nz = (bx - ax) / length;
+      const ux = (bx - ax) / length,
+        uz = (bz - az) / length;
+      const along = ledgeAlong(
+        (position.x - ax) * ux + (position.z - az) * uz,
+        length,
+      );
+      if (along === null) continue;
+      const ex = ax + ux * along,
+        ez = az + uz * along;
+      const y = factoryTop(p, ex, ez);
+      if (position.y < y - R.below || position.y > y + R.above) continue;
+      let nx = -uz,
+        nz = ux;
       if (nx * (cx - ex) + nz * (cz - ez) < 0) {
         nx = -nx;
         nz = -nz;
       }
       const distance = (ex - position.x) * nx + (ez - position.z) * nz;
-      if (distance < 0.12 || distance > 0.48) continue;
-      const outside = factoryHeight(ex - nx * 0.55, ez - nz * 0.55, y + 0.1);
-      if (outside !== null && outside >= y - 0.35) continue;
-      if (!factoryWalkable(ex + nx * 0.65, ez + nz * 0.65, y, 0.2)) continue;
-      return {
+      if (distance < R.minOut || distance > R.out) continue;
+      const reach = Math.hypot(
+        ex - position.x,
+        y - position.y,
+        ez - position.z,
+      );
+      if (reach >= nearest) continue;
+      // Around a corner, the ground under the body can differ from the ground at the lip.
+      const below = Math.max(
+        factoryHeight(ex - nx * 0.55, ez - nz * 0.55, y + 0.1) ?? -Infinity,
+        factoryHeight(position.x, position.z, y + 0.1) ?? -Infinity,
+      );
+      if (below >= y - (wall ? R.wall : 0.35)) continue;
+      const wanted =
+        below < y - R.deepDrop || (!!push && push.x * nx + push.z * nz > 0.3);
+      if (
+        !wanted &&
+        (wall || distance > R.nearOut || position.y < y - R.nearBelow)
+      )
+        continue;
+      let clear = 0;
+      if (wall) {
+        if (!wallLanding(ex, ez, nx, nz, y)) continue;
+      } else {
+        const ground = factoryHeight(ex + nx * 0.65, ez + nz * 0.65, y + 0.3);
+        if (ground === null || Math.abs(ground - y) > 0.3) continue;
+        clear = lipObstacle(ex, ez, nx, nz, y);
+      }
+      nearest = reach;
+      best = {
         anchor: { x: ex - nx * 0.38, y, z: ez - nz * 0.38 },
         inward: { x: nx, y: 0, z: nz },
+        ...(clear > 0 ? { clear } : {}),
       };
     }
   }
-  return null;
+  return best;
 }
