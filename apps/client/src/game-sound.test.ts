@@ -8,6 +8,7 @@ const { play, stop, rate } = vi.hoisted(() => {
     stop: name === 'vomit_charge' ? stop : vi.fn(),
     source: {
       context: { currentTime: 1 },
+      addEventListener: vi.fn(),
       playbackRate: { setTargetAtTime: rate },
     },
     gain: {
@@ -56,7 +57,7 @@ it('switches music once per menu transition', () => {
   send(frame(), true);
   expect(
     play.mock.calls.map(([n]) => n).filter((n) => n.startsWith('music-')),
-  ).toEqual(['music-menu', 'music-arena', 'music-menu']);
+  ).toEqual(['music-menu-1', 'music-arena', 'music-menu-1']);
 });
 function setup() {
   vi.clearAllMocks();
@@ -180,4 +181,35 @@ it('distingue fin de ronda, victoria y derrota', () => {
     send(over);
     expect(play.mock.calls.map(([n]) => n)).toContain(clip);
   }
+});
+it('alterna las canciones del modo al terminar cada una y en cada ronda', () => {
+  const send = setup();
+  const songs = () =>
+    play.mock.calls.map(([n]) => n).filter((n) => n.startsWith('music-'));
+  const loot = () => {
+    const s = frame();
+    (s.options as { arena?: string }).arena = 'loot';
+    return s;
+  };
+  const finish = () => {
+    const voice = play.mock.results.at(-1)!.value;
+    voice.source.addEventListener.mock.calls[0][1]();
+  };
+  send(loot());
+  const first = play.mock.calls.findIndex(([n]) => n === 'music-arena');
+  play.mock.results[first]!.value.source.addEventListener.mock.calls[0]![1]();
+  send(loot());
+  finish();
+  send(loot());
+  finish();
+  send(loot());
+  expect(songs()).toEqual([
+    'music-arena',
+    'music-loot-1',
+    'music-loot-2',
+    'music-arena',
+  ]);
+  send(loot(), true);
+  send(loot());
+  expect(songs().slice(4)).toEqual(['music-menu-1', 'music-loot-1']);
 });

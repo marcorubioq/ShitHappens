@@ -7,7 +7,7 @@ import {
   type TrainingSnapshot,
   type NetworkStatus,
 } from '@sh/shared';
-import { createMixer } from './mixer';
+import { createMixer, type Clip } from './mixer';
 const ready = [
   ['pee', 'ready_pee'],
   ['vomit', 'ready_vomit'],
@@ -16,6 +16,24 @@ const ready = [
 ] as const;
 const fresh = (e: { id: number }, old?: TrainingSnapshot) =>
   !old?.combat.events.some((v) => v.id === e.id);
+/** Canciones por modo con su volumen; si hay varias, se van turnando. */
+const playlists: Record<
+  'menu' | 'flat' | 'vertical' | 'loot',
+  readonly (readonly [Clip, number])[]
+> = {
+  menu: [['music-menu-1', 0.6]],
+  flat: [['music-arena', 0.48]],
+  vertical: [
+    ['music-vertical-1', 0.9],
+    ['music-vertical-2', 0.85],
+    ['music-vertical-3', 1],
+  ],
+  loot: [
+    ['music-arena', 0.48],
+    ['music-loot-1', 0.75],
+    ['music-loot-2', 0.81],
+  ],
+};
 export function gameSound(network: () => NetworkStatus) {
   const { play, dispose } = createMixer();
   let prev: TrainingSnapshot | undefined;
@@ -26,7 +44,8 @@ export function gameSound(network: () => NetworkStatus) {
   type Voice = ReturnType<typeof play>;
   let ambient: Voice, stream: Voice, charge: Voice, soak: Voice;
   let music: Voice;
-  let track: 'music-menu' | 'music-arena' | undefined;
+  let track: keyof typeof playlists | undefined;
+  const turn = { menu: 0, flat: 0, vertical: 0, loot: 0 };
   const lastImpact = new Map<string, number>();
   function update(
     s: TrainingSnapshot,
@@ -36,23 +55,29 @@ export function gameSound(network: () => NetworkStatus) {
   ) {
     const nextTrack =
       menu || (s.match && s.match.phase !== 'playing')
-        ? 'music-menu'
+        ? 'menu'
         : paused
           ? undefined
-          : 'music-arena';
+          : (s.options.arena ?? 'flat');
     if (track !== nextTrack) {
       music?.stop();
       music = undefined;
+      // Cada partida o ronda empieza con la canción que sigue.
+      if (track && nextTrack) turn[track]++;
       track = nextTrack;
     }
-    if (track && !music)
-      music = play(
-        track,
-        track === 'music-menu' ? 0.65 : 0.48,
-        1,
-        'music',
-        true,
-      );
+    if (track && !music) {
+      const key = track,
+        list = playlists[key],
+        [song, level] = list[turn[key] % list.length]!;
+      const voice = play(song, level, 1, 'music', list.length === 1);
+      music = voice;
+      voice?.source.addEventListener('ended', () => {
+        if (music !== voice) return;
+        music = undefined;
+        turn[key]++;
+      });
+    }
     if (now >= nextRoom) {
       nextRoom = now + 250;
       const r = network(),

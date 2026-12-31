@@ -7,7 +7,7 @@ it('cada sonido declarado tiene su archivo', () => {
     files.filter(
       ([, file]) =>
         !existsSync(
-          new URL(`../public/sound/${file}.wav`, import.meta.url).pathname,
+          new URL(`../public/sound/${file}`, import.meta.url).pathname,
         ),
     ),
   ).toEqual([]);

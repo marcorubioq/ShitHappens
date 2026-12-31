@@ -1,4 +1,12 @@
-const names = ['spring', 'music-menu', 'music-arena'] as const;
+const names = ['spring', 'music-arena'] as const;
+const songs = [
+  'music-menu-1',
+  'music-vertical-1',
+  'music-vertical-2',
+  'music-vertical-3',
+  'music-loot-1',
+  'music-loot-2',
+] as const;
 /** Sonidos por evento; el número indica cuántas tomas alternar. */
 const takes = {
   bar_sweep: 2,
@@ -54,13 +62,15 @@ const takes = {
   wind_loop: 1,
   wobble: 4,
 } as const;
-export type Clip = (typeof names)[number] | keyof typeof takes;
+export type Clip =
+  (typeof names)[number] | (typeof songs)[number] | keyof typeof takes;
 export const files: [Clip, string][] = [
-  ...names.map((n): [Clip, string] => [n, n]),
+  ...names.map((n): [Clip, string] => [n, `${n}.wav`]),
+  ...songs.map((n): [Clip, string] => [n, `${n}.mp3`]),
   ...(Object.keys(takes) as (keyof typeof takes)[]).flatMap((n) =>
     Array.from({ length: takes[n] }, (_, i): [Clip, string] => [
       n,
-      takes[n] === 1 ? n : `${n}_0${i + 1}`,
+      takes[n] === 1 ? `${n}.wav` : `${n}_0${i + 1}.wav`,
     ]),
   ),
 ];
@@ -112,7 +122,7 @@ export function createMixer() {
       mixer[key] = node;
     }
     for (const [n, file] of files)
-      void fetch('/sound/' + file + '.wav', { signal })
+      void fetch('/sound/' + file, { signal })
         .then((r) => r.arrayBuffer())
         .then((b) => ctx.decodeAudioData(b))
         .then((b) => samples.set(n, [...(samples.get(n) ?? []), b]))

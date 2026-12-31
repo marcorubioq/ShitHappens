@@ -12,6 +12,7 @@ const types: Record<string, string> = {
   '.wasm': 'application/wasm',
   '.png': 'image/png',
   '.wav': 'audio/wav',
+  '.mp3': 'audio/mpeg',
 };
 const compressible = new Set(['.html', '.js', '.css', '.json', '.svg']);
 
