@@ -143,9 +143,6 @@ export function createFollowCamera(
     orbitDrag(dx: number, dy: number) {
       if (enabled()) orbit(dx, dy);
     },
-    turn(radians: number) {
-      if (enabled()) rig.manual((yaw += radians));
-    },
     capture,
     get yaw() {
       return yaw;

@@ -102,7 +102,9 @@ test('two thumbs move, turn and attack at the same time', async ({ page }) => {
 });
 const xy = (p: { x: number; y: number }): [number, number] => [p.x, p.y];
 
-test('the camera turns with the player without spinning', async ({ page }) => {
+test('the left thumb moves the player and never turns the camera', async ({
+  page,
+}) => {
   await page.goto('/');
   await selectArena(page, 'flat');
   await selectBots(page, 0);
@@ -110,29 +112,34 @@ test('the camera turns with the player without spinning', async ({ page }) => {
   const cdp = await page.context().newCDPSession(page);
   const thumb = { x: 120, y: 250, id: 1 };
   const start = await yaw(page);
-  // Pulling back turns the player round once, with the camera behind.
+  const x = async () =>
+    Number(await page.getByTestId('position-x').textContent());
+  const x0 = await x();
   await fingers(cdp, 'touchStart', [thumb]);
-  await fingers(cdp, 'touchMove', [{ ...thumb, y: 310 }]);
-  await expect
-    .poll(async () => Math.abs((await yaw(page)) - start))
-    .toBeGreaterThan(2.9);
-  await page.waitForTimeout(700);
-  expect(Math.abs((await yaw(page)) - start)).toBeLessThan(3.4);
-  await fingers(cdp, 'touchEnd', []);
-  // Steering to the right turns the view with the player.
-  const settled = await yaw(page);
-  await fingers(cdp, 'touchStart', [thumb]);
-  // A thumb trembling on a button must not hold the camera back.
-  const right = { x: thumb.x + 60, y: thumb.y, id: 1 };
-  const dash = { ...(await centre(page, 'touch-dash')), id: 2 };
-  await fingers(cdp, 'touchMove', [right]);
-  await fingers(cdp, 'touchStart', [right, dash]);
-  for (let i = 0; i < 12; i++) {
-    await fingers(cdp, 'touchMove', [right, { ...dash, x: dash.x + (i % 2) }]);
-    await page.waitForTimeout(50);
+  for (const [dx, dy] of [
+    [60, 0],
+    [0, 60],
+    [-60, 0],
+  ] as const) {
+    await fingers(cdp, 'touchMove', [
+      { ...thumb, x: thumb.x + dx, y: thumb.y + dy },
+    ]);
+    if (dx > 0)
+      await expect
+        .poll(async () => Math.abs((await x()) - x0))
+        .toBeGreaterThan(0.5);
+    await page.waitForTimeout(400);
+    expect(await yaw(page)).toBeCloseTo(start, 5);
   }
-  await expect.poll(() => yaw(page)).toBeLessThan(settled - 0.8);
   await fingers(cdp, 'touchEnd', []);
+  // Standing still doesn't bring it back behind the player either.
+  await page.waitForTimeout(1000);
+  expect(await yaw(page)).toBeCloseTo(start, 5);
+  const free = { x: 480, y: 220, id: 2 };
+  await fingers(cdp, 'touchStart', [free]);
+  await fingers(cdp, 'touchMove', [{ ...free, x: 560 }]);
+  await fingers(cdp, 'touchEnd', []);
+  await expect.poll(() => yaw(page)).toBeLessThan(start - 0.3);
 });
 
 test('walking over the loot picks it up without a button', async ({ page }) => {
@@ -175,7 +182,7 @@ test('walking over the loot picks it up without a button', async ({ page }) => {
     // Same turn as the game, from the world to the stick.
     const right = dx * Math.cos(now.yaw) - dz * Math.sin(now.yaw);
     const ahead = -dx * Math.sin(now.yaw) - dz * Math.cos(now.yaw);
-    const angle = Math.max(-1.9, Math.min(1.9, Math.atan2(right, ahead)));
+    const angle = Math.atan2(right, ahead);
     await fingers(cdp, 'touchMove', [
       {
         ...thumb,
