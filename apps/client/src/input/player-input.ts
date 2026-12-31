@@ -32,8 +32,6 @@ export function createPlayerInput(
     forward: 0,
     fire: false,
     active: false,
-    /** Direction the stick is read in, relative to the camera. */
-    offset: 0,
   };
   let cursor: { x: number; y: number } | null = null;
   let pressed = { vomitPressed: false, trapPressed: false, dashPressed: false };
@@ -44,7 +42,7 @@ export function createPlayerInput(
     grab = false;
     fireHeld = false;
     pad = { right: 0, forward: 0, fire: false, active: false };
-    touch = { ...pad, offset: 0 };
+    touch = { ...pad };
     cursor = null;
     movementChord = '';
     pressed = { vomitPressed: false, trapPressed: false, dashPressed: false };
@@ -200,7 +198,7 @@ export function createPlayerInput(
         movementYaw = yaw;
         movementChord = chord;
       }
-      const inputYaw = (stableMovement ? movementYaw : yaw) + touch.offset;
+      const inputYaw = stableMovement ? movementYaw : yaw;
       const result: PlayerInput = {
         seq: seq++,
         moveX:

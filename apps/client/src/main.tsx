@@ -194,15 +194,6 @@ async function start() {
     lootInReach: () =>
       !!currentSnapshot.loot?.targets[currentSnapshot.participants[0]!.id],
     look: (dx, dy) => view.orbitDrag(dx, dy),
-    turn: (radians) => view.turn(radians),
-    behind() {
-      const { facing, state } = currentSnapshot.participants[0]!.character;
-      return state === 'grounded' ||
-        state === 'unstable' ||
-        state === 'airborne'
-        ? facing + Math.PI - view.yaw
-        : null;
-    },
   });
   const controller: LabController = {
     touch,
@@ -492,7 +483,7 @@ async function start() {
     previousTime = now;
     if (!document.hidden) {
       gamepad.update(elapsed);
-      touch.update(elapsed);
+      touch.update();
       if (!controller.isPaused() && !remoteMode) {
         if (elapsed > simulation.config.fixedDelta * 8) metrics.cappedFrames++;
         stepper.advance(elapsed, () => {
