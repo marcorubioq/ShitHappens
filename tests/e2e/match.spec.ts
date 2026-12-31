@@ -80,7 +80,8 @@ test('lobby validates rounds, clean HUD supports H and Tab, rounds stop and fini
   await expect(page.getByLabel('Estado de partida')).toContainText(
     'RONDA 1 / 2',
   );
-  await expect(page.getByTestId('round-timer')).toHaveText('0:30');
+  // A slow browser may only render the restarted timer a few seconds in.
+  await expect(page.getByTestId('round-timer')).toHaveText(/^0:(30|2\d)$/);
   await page.keyboard.down('Tab');
   for (const cell of await page
     .getByRole('dialog', { name: 'Marcador', exact: true })

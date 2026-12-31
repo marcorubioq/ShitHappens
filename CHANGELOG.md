@@ -1,5 +1,17 @@
 # Changelog
 
+## Juego publicado en Render
+
+- El servidor de salas también sirve el juego compilado, así que un solo link abre el juego y conecta las salas.
+
+## P2P — menos retraso con mala conexión
+
+- Si la conexión no da abasto, el anfitrión se salta estados en lugar de acumular hasta 512 KB de estados viejos. Los controles del invitado responden antes; la cantidad de estados por segundo no mejora.
+
+## P2P — pulsaciones del invitado
+
+- Un salto, un ataque o una recogida del invitado ya no se pierde si el anfitrión se congela más de 250 ms: se aplica al reanudar, hasta 1 s después. El movimiento y los controles mantenidos siguen cortándose a los 250 ms.
+
 ## P2P — recorte de snapshots
 
 - La configuración, los nombres, los colores y los slots viajan solo al empezar o cuando cambian, por el canal fiable. Los demás estados se redondean a 3 decimales y omiten datos de depuración: el invitado ve "—" en esos campos del panel auxiliar.

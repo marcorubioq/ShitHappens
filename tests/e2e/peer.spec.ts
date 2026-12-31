@@ -64,18 +64,28 @@ test('two WebRTC peers share authority, controls, rounds, rematch and host disco
       'grounded',
     );
     const before = Number(await guest.getByTestId('position-z').innerText());
+    const settled = () =>
+      expect(guest.getByTestId('state')).toHaveAttribute(
+        'data-state',
+        'grounded',
+      );
+    // Stop as soon as the guest has moved; a timed walk can reach the edge.
     await guest.keyboard.down('KeyW');
-    await guest.waitForTimeout(700);
-    await guest.keyboard.up('KeyW');
     await expect
-      .poll(async () =>
-        Math.abs(
-          Number(await guest.getByTestId('position-z').innerText()) - before,
-        ),
+      .poll(
+        async () =>
+          Math.abs(
+            Number(await guest.getByTestId('position-z').innerText()) - before,
+          ),
+        { intervals: [50] },
       )
       .toBeGreaterThan(0.5);
+    await guest.keyboard.up('KeyW');
+    await settled();
     await guest.keyboard.press('Space');
     await expect(guest.getByTestId('jumps')).toHaveText('1');
+    // Abilities are ignored while the character is off balance.
+    await settled();
     await guest.keyboard.press('KeyE');
     await captureMouse(guest);
     await guest.mouse.click(800, 400);
@@ -88,6 +98,16 @@ test('two WebRTC peers share authority, controls, rounds, rematch and host disco
         ),
       )
       .toBeGreaterThan(2);
+    // A dash is ignored during the first 0.25 s of the vomit.
+    await expect
+      .poll(async () =>
+        Number(
+          await guest
+            .getByTestId('ability-vomit')
+            .getAttribute('data-cooldown'),
+        ),
+      )
+      .toBeLessThan(3.7);
     await guest.keyboard.press('Shift');
     await expect
       .poll(async () =>

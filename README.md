@@ -129,6 +129,8 @@ El lobby configura bots, cantidad de rondas y segundos por ronda. Valores inicia
 
 ## Señalización para jugar entre redes
 
+El servicio de Render también sirve el juego: abre `https://<servicio>.onrender.com/` y crea o únete a una sala, sin instalar nada ni escribir la dirección del servidor. Los pasos de abajo sirven para montar el servicio o para jugar con el ZIP.
+
 1. En [Render](https://dashboard.render.com/), abre **New → Blueprint**, autoriza el acceso al repositorio y elige la rama `feat/ui-v3-ten-player-lobby`. Aplica el `render.yaml` incluido, que crea el Web Service gratuito de señalización. Render proporciona `PORT` y TLS. El juego sigue corriendo en el PC del anfitrión.
 2. Abre `https://<servicio>.onrender.com/health` y espera el JSON de Shit Happens. El plan gratuito se suspende después de 15 minutos sin tráfico entrante y puede tardar cerca de un minuto en arrancar.
 3. Todos extraen el mismo ZIP de Windows y abren `Jugar.cmd`. En **Jugadores y bots → Servidor de salas**, todos ingresan `wss://<servicio>.onrender.com/signal`. El anfitrión crea la sala y comparte el código para que entren los invitados.
