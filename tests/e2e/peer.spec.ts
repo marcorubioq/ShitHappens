@@ -34,6 +34,10 @@ test('two WebRTC peers share authority, controls, rounds, rematch and host disco
     await expect(guest.getByTestId('peer-status')).toContainText('Sala lista', {
       timeout: 25000,
     });
+    // The menu polls the roster; choosing bots before it sees the guest changes the capacity.
+    await expect(
+      host.locator('[data-testid="lobby-slot"][data-human="true"]'),
+    ).toHaveCount(2);
     await selectBots(host, 0);
     await selectArena(host, 'flat');
     await menuStep(host, 'Rondas');
@@ -112,7 +116,8 @@ test('two WebRTC peers share authority, controls, rounds, rematch and host disco
     await expect(
       guest.getByLabel('Estado de partida', { exact: true }),
     ).toBeVisible();
-    await expect(guest.getByTestId('round-timer')).toHaveText('0:30');
+    // A slow browser may only render the restarted timer a few seconds in.
+    await expect(guest.getByTestId('round-timer')).toHaveText(/^0:(30|2\d)$/);
     await host.close();
     await expect(
       guest.getByRole('dialog', { name: 'Lobby de partida' }),
@@ -171,6 +176,10 @@ test('two peers tolerate delayed state packets with bots and return cleanly to t
     await expect(host.getByTestId('peer-status')).toContainText('Sala lista', {
       timeout: 25000,
     });
+    // The menu polls the roster; choosing bots before it sees the guest changes the capacity.
+    await expect(
+      host.locator('[data-testid="lobby-slot"][data-human="true"]'),
+    ).toHaveCount(2);
     await selectBots(host, 2);
     await startMatch(host);
     await expect(

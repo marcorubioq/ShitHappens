@@ -471,7 +471,7 @@ export class PeerRoom {
       this.hooks.message(m, id);
     };
     channel.onclose = () => {
-      if (this.links.get(id) === link) this.drop(id, 'El jugador salio.');
+      if (this.links.get(id) === link) this.drop(id, 'El jugador salió.');
     };
     channel.onerror = () => {
       if (this.links.get(id) === link) this.drop(id, 'Error en la conexión.');
