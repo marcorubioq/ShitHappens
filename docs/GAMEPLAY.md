@@ -117,7 +117,7 @@ Los cuatro movimientos quedan implementados según la tabla inicial, con los val
 
 Chorro: 4 m, 720 N a referencia 60 kg, máximo 2 s, cooldown 2 s al terminar y movilidad 45 %. Vómito: 2,5 m, semiángulo 0,75 rad, preparación 0,25 s, stun 0,8 s, inmunidad posterior 0,9 s, cooldown 4 s desde preparación e impulso 120 N·s. Trampa: preparación 0,4 s, vida 15 s, cooldown 6 s desde preparación, dos por dueño, radio 0,55 m, armado 0,4 s y gracia propia 1 s. Se coloca detrás, a radio del personaje + radio de trampa + 0,25 m, para no activar por permanecer quieto. Fuera de la gracia el dueño también puede pisarla.
 
-Peo: impulso equivalente a añadir 8 m/s al conjunto, cooldown 3 s, radio 2 m y empuje radial 240 N·s. Una carga aérea hasta aterrizar, sin invulnerabilidad. Distancia máxima medida desde reposo en suelo libre: 4,042 m; puede variar al mantener movimiento, saltar o recibir impactos.
+Peo: impulso equivalente a añadir 8 m/s al conjunto, cooldown 3 s, radio 2 m y empuje radial 500 N·s (240 hasta el 2026-12-31; desplaza unos 3,6 m a un rival quieto en suelo plano, antes 1,3 m). Una carga aérea hasta aterrizar, sin invulnerabilidad. Distancia máxima medida desde reposo en suelo libre: 4,042 m; puede variar al mantener movimiento, saltar o recibir impactos.
 
 Controles H3: clic izquierdo/E mantenido chorro; derecho/V vómito; Q trampa; Shift peo. El cursor apunta sobre el plano del personaje. Cámara con botón central arrastrado o Alt + izquierdo; rueda para zoom. Se conserva WASD, Espacio, R, Escape y F2. Las habilidades no se activan escribiendo en UI y se liberan al perder foco/cancelar puntero.
 

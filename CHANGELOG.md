@@ -1,5 +1,9 @@
 # Changelog
 
+## Peo con más empuje
+
+- El peo empuja a los enemigos cercanos con 500 N·s en lugar de 240: en suelo plano salen a unos 3,6 m en lugar de 1,3 m. El radio (2 m), la recarga y el impulso propio no cambian. El control de F2 llega ahora a 900.
+
 ## Controles táctiles
 
 - En un celular aparecen una palanca, los botones de las habilidades y el de saltar. En El Botín la caca se recoge sola al pasar sobre ella. Arrastrar el lado derecho, o un botón apretado, gira la cámara. Cada botón muestra su recarga, y la carga del vómito o la orina que queda.

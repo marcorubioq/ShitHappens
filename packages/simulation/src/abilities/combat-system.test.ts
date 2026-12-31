@@ -448,3 +448,23 @@ it('a poop directly under a stationary victim produces a horizontal slip instead
     f.dispose();
   }
 });
+
+it('pushes a nearby enemy over three metres with a dash without knocking them down', async () => {
+  const f = await fixture();
+  try {
+    // Behind the attacker, so only the radial push moves the target.
+    f.b.reset({ x: 0, y: 0.7, z: -1.5 });
+    for (let tick = 0; tick < 30; tick++) f.step();
+    const start = f.b.snapshot().body.position.z;
+    f.step({ dashPressed: true });
+    for (let tick = 0; tick < 120; tick++) {
+      f.step();
+      expect(f.b.snapshot().state).not.toBe('downed');
+    }
+    const pushed = start - f.b.snapshot().body.position.z;
+    expect(pushed).toBeGreaterThan(3);
+    expect(pushed).toBeLessThan(4.5);
+  } finally {
+    f.dispose();
+  }
+});

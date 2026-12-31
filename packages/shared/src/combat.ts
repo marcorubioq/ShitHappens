@@ -84,7 +84,7 @@ export const DEFAULT_COMBAT: Readonly<CombatConfig> = Object.freeze({
   dashSpeed: 8,
   dashCooldown: 3,
   dashRadius: 2,
-  dashKnockback: 240,
+  dashKnockback: 500,
 });
 export const COMBAT_FIELDS: Record<
   keyof CombatConfig,
@@ -121,7 +121,7 @@ export const COMBAT_FIELDS: Record<
   dashSpeed: ['Impulso peo', 'm/s añadidos', 4, 15, 0.5],
   dashCooldown: ['Cooldown peo', 's', 0.05, 10, 0.05],
   dashRadius: ['Radio peo', 'm', 0.5, 4, 0.1],
-  dashKnockback: ['Empuje radial peo', 'N·s', 0, 500, 5],
+  dashKnockback: ['Empuje radial peo', 'N·s', 0, 900, 5],
 };
 export function validateCombat(config: CombatConfig): void {
   for (const key of Object.keys(COMBAT_FIELDS) as (keyof CombatConfig)[]) {
