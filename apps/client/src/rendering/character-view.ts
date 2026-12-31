@@ -19,9 +19,12 @@ const RUN_LOOK_UP = 0.55;
 /** Resting opening of arms and legs, as in the drawing's loose stance. */
 const ARMS_OPEN = 0.32;
 const LEGS_OPEN = 0.13;
+/** Thigh and shin, a touch longer than the leg so a standing knee is not locked. */
+const LEG_PART = RIG.leg / 2 + 0.006;
+/** Half a running stride, in metres. */
+const STRIDE = 0.34;
 /** Shrunk away; an exact zero would break the bone's matrix. */
 const HIDDEN = 0.001;
-const DOWN = new THREE.Vector3(0, -1, 0);
 
 /** The main character. Squash/stretch never changes colliders. */
 export function createCharacterView(scene: THREE.Scene, color = '#a800ff') {
@@ -38,6 +41,7 @@ export function createCharacterView(scene: THREE.Scene, color = '#a800ff') {
     bones['leg-left'],
     bones['leg-right'],
   ];
+  const knees = [bones['knee-left'], bones['knee-right']];
   const ends = [
     bones['hand-left'],
     bones['hand-right'],
@@ -56,7 +60,62 @@ export function createCharacterView(scene: THREE.Scene, color = '#a800ff') {
   const torsoRight = new THREE.Vector3();
   const reach = new THREE.Vector3();
   const sprint = new THREE.Quaternion();
+  const ankle = new THREE.Vector3();
+  const pole = new THREE.Vector3();
+  const axisX = new THREE.Vector3();
+  const axisY = new THREE.Vector3();
+  const axisZ = new THREE.Vector3();
+  const basis = new THREE.Matrix4();
+  const axisFront = new THREE.Vector3();
   let wag = 0;
+  /** 1 while the feet follow the floor, 0 while they hang from the legs. */
+  let plant = 0;
+  let fresh = true;
+  /** Points a limb (-Y) along `direction` with its front towards `front`, never twisting. */
+  function aim(
+    out: THREE.Quaternion,
+    direction: THREE.Vector3,
+    front: THREE.Vector3,
+  ) {
+    axisY.copy(direction).normalize().negate();
+    axisX.crossVectors(axisY, front).normalize();
+    axisZ.crossVectors(axisX, axisY);
+    return out.setFromRotationMatrix(basis.makeBasis(axisX, axisY, axisZ));
+  }
+  /** Arms swing around the shoulder's side axis, so their front turns with them. */
+  function aimArm(out: THREE.Quaternion, direction: THREE.Vector3) {
+    pole
+      .copy(up)
+      .multiplyScalar(direction.dot(forward))
+      .addScaledVector(forward, -direction.y);
+    if (pole.lengthSq() < 0.01) pole.copy(forward);
+    return aim(out, direction, pole);
+  }
+  /** Hip and ankle are set: puts the knee between them, bending towards `front`. */
+  function bendLeg(
+    hip: THREE.Bone,
+    knee: THREE.Bone,
+    foot: THREE.Bone,
+    front: THREE.Vector3,
+  ) {
+    reach.copy(foot.position).sub(hip.position);
+    let distance = Math.max(0.05, reach.length());
+    const limit = LEG_PART * 2.08;
+    if (distance > limit) {
+      reach.multiplyScalar(limit / distance);
+      foot.position.copy(hip.position).add(reach);
+      distance = limit;
+    }
+    reach.normalize();
+    const out = Math.sqrt(Math.max(0, LEG_PART ** 2 - (distance / 2) ** 2));
+    pole.copy(front).addScaledVector(reach, -front.dot(reach)).normalize();
+    knee.position
+      .copy(hip.position)
+      .addScaledVector(reach, distance / 2)
+      .addScaledVector(pole, out);
+    aim(hip.quaternion, reach.copy(knee.position).sub(hip.position), pole);
+    aim(knee.quaternion, reach.copy(foot.position).sub(knee.position), pole);
+  }
   return {
     get animationMode() {
       return String(root.userData.animation ?? 'idle');
@@ -114,7 +173,10 @@ export function createCharacterView(scene: THREE.Scene, color = '#a800ff') {
           0.14 * (1 - Math.abs(upright)) * (1 - Math.abs(torsoRight.y));
       else
         root.position.y +=
-          motion.bob + gesture.bob - Math.max(0, 1 - stretch) * 0.45;
+          motion.bob +
+          gesture.bob -
+          Math.max(0, 1 - stretch) * 0.45 -
+          run * 0.05;
       const lean = motion.lean + (fartPose?.lean ?? 0);
       const runLean =
         run *
@@ -147,10 +209,24 @@ export function createCharacterView(scene: THREE.Scene, color = '#a800ff') {
       for (const cheek of cheeks)
         cheek.scale.setScalar(Math.max(HIDDEN, gesture.cheek));
 
-      // Feet stay on the floor while the torso bobs, leans and squashes.
-      const planted =
-        !passive && snapshot.grounded && !snapshot.grip && upright > 0.85;
-      const floor = body.position.y + RIG.sole + Math.max(0, gesture.bob);
+      // Feet stay on the floor while the torso bobs, leans and squashes. The
+      // capsule tilts a lot in a sprint, so only a real fall lets them go.
+      const standing =
+        !passive &&
+        snapshot.grounded &&
+        !snapshot.grip &&
+        snapshot.state !== 'recovering' &&
+        upright > 0.5;
+      plant = fresh
+        ? Number(standing)
+        : THREE.MathUtils.clamp(plant + (standing ? dt : -dt) * 10, 0, 1);
+      if (passive) plant = 0;
+      fresh = false;
+      const floor =
+        body.position.y -
+        snapshot.config.radius -
+        snapshot.config.halfSegment * upright +
+        Math.max(0, gesture.bob);
       for (let index = 0; index < 4; index++) {
         const upper = uppers[index]!,
           end = ends[index]!;
@@ -165,9 +241,9 @@ export function createCharacterView(scene: THREE.Scene, color = '#a800ff') {
           .add(root.position);
         if (arm && supports) {
           end.position.copy(supports[index]!);
-          end.quaternion.copy(heading);
           reach.copy(end.position).sub(upper.position).normalize();
-          upper.quaternion.setFromUnitVectors(DOWN, reach);
+          aimArm(upper.quaternion, reach);
+          end.quaternion.copy(upper.quaternion);
           continue;
         }
         upper.quaternion.copy(snapshot.limbs[index]?.rotation ?? body.rotation);
@@ -185,12 +261,13 @@ export function createCharacterView(scene: THREE.Scene, color = '#a800ff') {
                 ? ARMS_OPEN + (motion.spread + gesture.spread) * 0.9
                 : LEGS_OPEN + (motion.spread + gesture.spread) * 0.25),
           );
-          if (run > 0.001) {
-            // Arms trail straight back; legs stride under the hips despite the lean.
-            if (arm) reach.set(side * 0.22, 0.2 + swing * 0.12, -1);
-            else reach.set(side * 0.05, -Math.cos(swing), -Math.sin(swing));
-            reach.normalize().applyQuaternion(heading);
-            upper.quaternion.slerp(sprint.setFromUnitVectors(DOWN, reach), run);
+          if (arm && run > 0.001) {
+            // Naruto run: both arms trail straight back.
+            reach
+              .set(side * 0.22, 0.2 + swing * 0.12, -1)
+              .normalize()
+              .applyQuaternion(heading);
+            upper.quaternion.slerp(aimArm(sprint, reach), run);
           }
         }
         end.quaternion.copy(upper.quaternion);
@@ -203,20 +280,41 @@ export function createCharacterView(scene: THREE.Scene, color = '#a800ff') {
             end.position.y,
             body.position.y - snapshot.config.radius + 0.07,
           );
-        if (!planted || arm) continue;
-        const kick = Math.abs(gesture.kick) * Math.max(0, side * gesture.kick);
-        const lift = motion.lift[index - 2]! + kick * 0.3;
-        end.position.y = floor + RIG.ankle + lift;
-        end.quaternion
-          .copy(heading)
-          .multiply(
-            leanRotation.setFromEuler(leanEuler.set(lift * 2.5, side * 0.2, 0)),
-          );
+        if (arm) continue;
+        const front = axisFront.set(0, 0, 1).applyQuaternion(upper.quaternion);
+        if (plant > 0) {
+          // Steps run along the heading only: no sideways or twisted feet.
+          const step = -Math.sin(swing) / Math.sin(0.85);
+          const kick =
+            Math.abs(gesture.kick) * Math.max(0, side * gesture.kick);
+          const lift = motion.lift[index - 2]! + kick * 0.3;
+          const pitch =
+            motion.gait *
+              (Math.max(0, -step) * 0.65 - Math.max(0, step) * 0.2) +
+            lift * 1.5;
+          ankle
+            .set(side * 0.055, 0, step * STRIDE + kick * 0.25)
+            .applyQuaternion(heading)
+            .add(upper.position);
+          // On tiptoe the ankle rises so the claws do not sink.
+          ankle.y =
+            floor + RIG.ankle + lift + Math.max(0, Math.sin(pitch)) * 0.13;
+          end.position.lerp(ankle, plant);
+          sprint
+            .copy(heading)
+            .multiply(
+              leanRotation.setFromEuler(leanEuler.set(pitch, side * 0.12, 0)),
+            );
+          end.quaternion.slerp(sprint, plant);
+          front.lerp(forward, plant).normalize();
+        }
+        bendLeg(upper, knees[index - 2]!, end, front);
       }
     },
     resetAnimation(respawn = false) {
       animation.reset();
       gestures.reset(respawn);
+      fresh = true;
     },
     get gestureMode() {
       return String(root.userData.gesture ?? 'neutral');

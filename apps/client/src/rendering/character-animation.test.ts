@@ -350,3 +350,62 @@ it('hangs downed visual limbs from the body along their physical rotation and di
   view.dispose();
   expect(scene.children).toHaveLength(0);
 });
+
+it('runs in every direction without twisting feet or knees, even when the body leans', () => {
+  const axis = (scene: THREE.Scene, name: string, v: THREE.Vector3) =>
+    v.applyQuaternion(scene.getObjectByName(name)!.quaternion);
+  for (let turn = 0; turn < 8; turn++)
+    for (const lean of [0, 0.6]) {
+      const facing = (turn / 8) * Math.PI * 2;
+      const scene = new THREE.Scene(),
+        view = createCharacterView(scene),
+        snapshot = body();
+      const ahead = new THREE.Vector3(Math.sin(facing), 0, Math.cos(facing));
+      const right = new THREE.Vector3(Math.cos(facing), 0, -Math.sin(facing));
+      const { x, y, z, w } = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(lean, facing, 0, 'YXZ'),
+      );
+      snapshot.facing = facing;
+      snapshot.state = 'unstable';
+      snapshot.body.rotation = { x, y, z, w };
+      snapshot.body.position.y = 0.3 + 0.4 * Math.cos(lean);
+      snapshot.body.velocity = { x: ahead.x * 6, y: 0, z: ahead.z * 6 };
+      snapshot.limbs = [0, 1, 2, 3].map((i) => ({
+        ...structuredClone(snapshot.body),
+        id: `limb-${i}`,
+      }));
+      let highest = 0,
+        bend = 0;
+      for (let frame = 0; frame < 90; frame++) {
+        view.update(snapshot, 1 / 60);
+        for (const side of ['left', 'right']) {
+          for (const part of ['leg', 'knee', 'foot'])
+            expect(
+              axis(scene, `${part}-${side}`, new THREE.Vector3(1, 0, 0)).dot(
+                right,
+              ),
+            ).toBeGreaterThan(0.9);
+          expect(
+            axis(scene, `foot-${side}`, new THREE.Vector3(0, 0, 1)).dot(ahead),
+          ).toBeGreaterThan(0.45);
+          const hip = scene.getObjectByName(`leg-${side}`)!.position;
+          const knee = scene.getObjectByName(`knee-${side}`)!.position;
+          const foot = scene.getObjectByName(`foot-${side}`)!.position;
+          expect(foot.y).toBeGreaterThan(0.08);
+          highest = Math.max(highest, foot.y);
+          // Knees only ever point forwards.
+          const forwards = hip
+            .clone()
+            .add(foot)
+            .multiplyScalar(-0.5)
+            .add(knee)
+            .dot(ahead);
+          expect(forwards).toBeGreaterThan(-0.001);
+          bend = Math.max(bend, forwards);
+        }
+      }
+      expect(highest).toBeGreaterThan(0.2);
+      expect(bend).toBeGreaterThan(0.08);
+      view.dispose();
+    }
+});

@@ -146,7 +146,7 @@ export class CharacterAnimation {
           -stride * 0.85,
         ];
         // A foot leaves the floor on its way forward and plants on its way back.
-        const step = Math.cos(this.phase) * (0.09 * gait + 0.07 * desired.run);
+        const step = Math.cos(this.phase) * (0.09 * gait + 0.1 * desired.run);
         desired.lift = [Math.max(0, -step), Math.max(0, step)];
         desired.bob = Math.abs(Math.sin(this.phase)) * 0.045 * gait;
         desired.roll = Math.sin(this.phase) * 0.055 * gait;

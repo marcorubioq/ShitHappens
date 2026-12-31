@@ -37,6 +37,8 @@ const REST = {
   'hand-right': [null, RIG.shoulder.x, RIG.shoulder.y - RIG.arm, 0],
   'leg-left': [null, -RIG.hip.x, RIG.hip.y, 0],
   'leg-right': [null, RIG.hip.x, RIG.hip.y, 0],
+  'knee-left': [null, -RIG.hip.x, RIG.hip.y - RIG.leg / 2, 0],
+  'knee-right': [null, RIG.hip.x, RIG.hip.y - RIG.leg / 2, 0],
   'foot-left': [null, -RIG.hip.x, RIG.hip.y - RIG.leg, 0],
   'foot-right': [null, RIG.hip.x, RIG.hip.y - RIG.leg, 0],
 } as const;
@@ -301,6 +303,8 @@ function limbs(side: -1 | 1): THREE.BufferGeometry[] {
   const legField = blend(
     0.03,
     limb([hx, hip.y + 0.02, 0], [hx, ankle, 0], 0.06, 0.08),
+    // Kneecap, then the foot.
+    ellipsoid([hx, hip.y - leg / 2, 0.028], [0.066, 0.062, 0.062]),
     ellipsoid([hx, ankle - 0.035, 0.035], [0.092, 0.07, 0.115]),
     ...toes.map((x) =>
       ellipsoid(
@@ -310,7 +314,21 @@ function limbs(side: -1 | 1): THREE.BufferGeometry[] {
     ),
   );
   const flatLeg: Field = (x, y, z) => Math.max(legField(x, y, z), sole - y);
-  const legSkin = along(`leg-${name}`, `foot-${name}`, hip.y, leg);
+  // Each joint bends in a short stretch; thigh and shin stay solid.
+  const legSkin: Skin = (p) => {
+    const down = hip.y - p.y;
+    return down < leg * 0.7
+      ? [
+          `leg-${name}`,
+          `knee-${name}`,
+          THREE.MathUtils.smoothstep(down, leg / 2 - 0.07, leg / 2 + 0.07),
+        ]
+      : [
+          `knee-${name}`,
+          `foot-${name}`,
+          THREE.MathUtils.smoothstep(down, leg - 0.1, leg - 0.01),
+        ];
+  };
   return [
     finish(
       meshField(
