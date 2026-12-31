@@ -16,6 +16,7 @@ const takes = {
   count_go: 1,
   count_tick: 1,
   deliver_win: 1,
+  fall_scream: 3,
   fart: 6,
   hang_ready: 1,
   head_poop: 3,

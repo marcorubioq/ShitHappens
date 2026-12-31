@@ -6,6 +6,10 @@
 ## Correr como Naruto
 
 - Al correr hacia delante a buena velocidad, el personaje inclina el torso y lleva los dos brazos estirados hacia atrás. Vale para jugadores y bots. Andando despacio, de lado, hacia atrás, atacando o cargando una caca se ve como antes. Es solo visual: la velocidad, los choques y la red no cambian.
+## Gritos al caer
+
+- Tres gritos nuevos, hechos en ElevenLabs, se alternan al caer al vacío y se van apagando durante la caída.
+- El grito y el sonido de caída parten apenas la caída no tiene vuelta (sin piso ni borde al alcance), no al llegar al fondo. Si el jugador se salva, se cortan. Sin cambios de simulación ni de red.
 
 ## Controles táctiles
 
