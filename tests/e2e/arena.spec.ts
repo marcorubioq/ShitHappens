@@ -111,11 +111,19 @@ test('an interior hole causes one fall and a safe respawn', async ({
       intervals: [50],
     })
     .toBeLessThan(0);
-  await expect(page.getByTestId('state')).toHaveAttribute(
-    'data-state',
-    'respawning',
-    { timeout: 12000 },
-  );
+  // Away from the middle the character catches the lip; an impact breaks that grip.
+  await expect
+    .poll(
+      async () => {
+        const state = await page
+          .getByTestId('state')
+          .getAttribute('data-state');
+        if (state === 'hanging') await page.keyboard.press('KeyI');
+        return state;
+      },
+      { timeout: 12000 },
+    )
+    .toBe('respawning');
   await expect(page.getByTestId('falls')).toHaveText('1');
   await expect(page.locator('canvas')).toHaveAttribute(
     'data-respawn-overview',

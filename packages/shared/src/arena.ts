@@ -209,6 +209,8 @@ export const LEDGE_REACH = Object.freeze({
   above: 0.25,
   nearBelow: 1,
   below: 1.4,
+  /** Share of a hole's width covered from each side, so its middle stays deadly. */
+  holeShare: 0.3,
   /** Hands stay this far from a corner; a body just past it still catches. */
   corner: 0.3,
   pastCorner: 0.5,
@@ -229,7 +231,7 @@ export function arenaLedge(
   velocity: Vector3,
 ): LedgeGrip | null {
   const R = LEDGE_REACH;
-  // Every edge of this arena drops into the void, so the full reach always applies.
+  // Every edge of this arena drops into the void, so grabbing never needs a push.
   if (velocity.y > -0.1 || position.y < -R.below || position.y > R.above)
     return null;
   let best: LedgeGrip | null = null,
@@ -242,11 +244,13 @@ export function arenaLedge(
         sign,
         min: -ARENA_EXTENT,
         max: ARENA_EXTENT,
+        gap: Infinity,
       })),
     ),
     ...ARENA_HOLES.flatMap((hole) => [
       {
         axis: 'x' as const,
+        gap: hole.maxX - hole.minX,
         edge: hole.minX,
         sign: 1,
         min: hole.minZ,
@@ -254,6 +258,7 @@ export function arenaLedge(
       },
       {
         axis: 'x' as const,
+        gap: hole.maxX - hole.minX,
         edge: hole.maxX,
         sign: -1,
         min: hole.minZ,
@@ -261,6 +266,7 @@ export function arenaLedge(
       },
       {
         axis: 'z' as const,
+        gap: hole.maxZ - hole.minZ,
         edge: hole.minZ,
         sign: 1,
         min: hole.minX,
@@ -268,6 +274,7 @@ export function arenaLedge(
       },
       {
         axis: 'z' as const,
+        gap: hole.maxZ - hole.minZ,
         edge: hole.maxZ,
         sign: -1,
         min: hole.minX,
@@ -278,8 +285,8 @@ export function arenaLedge(
   for (const face of faces) {
     const other = face.axis === 'x' ? 'z' : 'x',
       distance = (position[face.axis] - face.edge) * face.sign;
-    if (distance < R.minOut || distance > R.out || distance >= nearest)
-      continue;
+    const out = Math.min(R.out, face.gap * R.holeShare);
+    if (distance < R.minOut || distance > out || distance >= nearest) continue;
     const along = ledgeAlong(position[other] - face.min, face.max - face.min);
     if (along === null) continue;
     const anchor = { x: 0, y: 0, z: 0 },
