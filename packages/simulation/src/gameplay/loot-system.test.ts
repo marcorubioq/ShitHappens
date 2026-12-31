@@ -76,7 +76,9 @@ async function fixture(config = {}) {
 it('picks once, resolves simultaneous F by stable actor ID and disables physical load while carried', async () => {
   const f = await fixture();
   try {
+    expect(f.actors.map((p) => f.loot.occupies(p))).toEqual([true, true]);
     f.step(true, true);
+    expect(f.actors.map((p) => f.loot.occupies(p))).toEqual([true, false]);
     const s = f.loot.snapshot(f.actors);
     expect(s.items).toHaveLength(1);
     expect(s.items[0]!.carrierId).toBe('a');

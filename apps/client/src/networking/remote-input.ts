@@ -19,6 +19,7 @@ export class RemoteInputBuffer {
   private seq = 0;
   private jump = false;
   private interact = false;
+  private grab = false;
   private edges = { ...NO_PRESSES };
   receive(input: PlayerInput, now: number, action = false) {
     validateInput(input);
@@ -28,6 +29,7 @@ export class RemoteInputBuffer {
       this.pressedAt = now;
       this.jump ||= input.jumpPressed;
       this.interact ||= input.interactPressed ?? false;
+      this.grab ||= input.grabPressed ?? false;
       for (const key of ['vomitPressed', 'trapPressed', 'dashPressed'] as const)
         this.edges[key] ||= input.abilities?.[key] ?? false;
     }
@@ -49,6 +51,7 @@ export class RemoteInputBuffer {
       moveZ: latest?.moveZ ?? 0,
       jumpPressed: press && this.jump,
       interactPressed: press && this.interact,
+      grabPressed: press && this.grab,
       ...(aim ? { aim } : {}),
       abilities: {
         ...NO_ABILITIES,
@@ -59,6 +62,7 @@ export class RemoteInputBuffer {
     };
     this.jump = false;
     this.interact = false;
+    this.grab = false;
     this.edges = { ...NO_PRESSES };
     return result;
   }
@@ -68,6 +72,7 @@ export class RemoteInputBuffer {
     this.lastState = this.lastAction = -1;
     this.jump = false;
     this.interact = false;
+    this.grab = false;
     this.edges = { ...NO_PRESSES };
   }
 }

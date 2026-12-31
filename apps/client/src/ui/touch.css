@@ -106,6 +106,10 @@
   --x: -98px;
   --y: -34px;
 }
+.touch-button[data-testid='touch-grab'] {
+  --x: -124px;
+  --y: -93px;
+}
 .touch-button[data-testid='touch-jump'] {
   --x: -86px;
   --y: 29px;

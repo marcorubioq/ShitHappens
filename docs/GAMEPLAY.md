@@ -389,7 +389,7 @@ Navegación evita entrar en el área barrida y permite salir de ella; respawn la
 
 ## Primera integración de mando
 
-Stick izquierdo movimiento analógico; derecho cámara; A/✕ salto/subida, B/○ peo, X/□ recoger, LB/RB habilidades y RT/R2 usar/cargar/soltar. LT/L2 + stick derecho vertical zoom 5–8 m. Start abre menú; View mantiene marcador; cruceta izquierda alterna auxiliares. Zona muerta 0,18 y rearme en neutral tras interrupciones. No cambia balance, cooldowns ni fuerzas. Detalles y límites en GAMEPAD_VALIDATION.md.
+Stick izquierdo movimiento analógico; derecho cámara; A/✕ salto/subida, B/○ peo, X/□ agarrar o recoger, LB/RB habilidades y RT/R2 usar/cargar/soltar. LT/L2 + stick derecho vertical zoom 5–8 m. Start abre menú; View mantiene marcador; cruceta izquierda alterna auxiliares. Zona muerta 0,18 y rearme en neutral tras interrupciones. No cambia balance, cooldowns ni fuerzas. Detalles y límites en GAMEPAD_VALIDATION.md.
 
 ## Respuesta de cámara en partida
 
@@ -432,3 +432,7 @@ Pisar una trampa ya no derriba: deja los pies pegados 2 s (trapHoldSeconds, 0,5�
 Si alguien pisa una trampa y luego cae al vacío, el punto es de quien la puso, aunque otro lo golpee después. Vale hasta 6 s desde que se suelta. La trampa propia no da puntos.
 
 Un mojón acertado en la cabeza de un rival da 1 punto al instante, en todos los modos. Si además cae, el KO suma otro punto. El marcador cuenta juntos KOs y cabezas.
+
+## Agarrar y lanzar
+
+Alcance 1,6 m entre centros, delante del personaje (semiángulo 1,2 rad), sin paredes de por medio. Sujeta 2 s con movilidad 0,65 y sin otras habilidades; quien agarra mira hacia la mira o la cámara. Lanza con 560 N·s horizontales y 260 verticales, y derriba. Recarga 4 s; fallar no gasta. No toma a derribados, colgados, ya agarrados ni protegidos. Se suelta sin lanzar si quien agarra queda derribado, aturdido, colgado o agarrado, o si algo los separa más de 2,2 m. La sujeción es una fuerza acotada: no escribe velocidad ni posición. La recogida de la caca tiene prioridad en la misma tecla. Los bots no lo usan. Ajustable en F2; fuerza y recarga pendientes de revisión humana.

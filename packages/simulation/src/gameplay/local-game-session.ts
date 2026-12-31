@@ -109,6 +109,10 @@ export class LocalGameSession {
         else this.kos.hit(victim, attacker, actor.generation, now);
         if (kind === 'head-poop') this.kos.point(attacker);
       },
+      (id) => {
+        const actor = this.participants.find((p) => p.id === id);
+        return !actor || !this.loot?.occupies(actor);
+      },
     );
     const pads = this.spawnPoints();
     const humans = options.humans ?? 1;
@@ -163,7 +167,7 @@ export class LocalGameSession {
   private lootActors(): LootActor[] {
     return this.participants.map((p) => ({
       ...p,
-      stunned: this.combat.actorState(p.id).stunRemaining > 0,
+      stunned: this.combat.control(p.id).stunned,
     }));
   }
   static async create(
@@ -305,7 +309,7 @@ export class LocalGameSession {
         command &&
         this.loot?.target({
           ...actor,
-          stunned: this.combat.actorState(actor.id).stunRemaining > 0,
+          stunned: this.combat.control(actor.id).stunned,
         })
       )
         command = { ...command, interactPressed: true };
@@ -330,7 +334,11 @@ export class LocalGameSession {
     this.tick++;
     for (const actor of this.participants) {
       actor.character.finishStep();
-      if (this.arena && !actor.respawning) {
+      if (
+        this.arena &&
+        !actor.respawning &&
+        !this.combat.actorState(actor.id).grabbedBy
+      ) {
         const { body, grounded, state } = actor.character.snapshot();
         const command = commands.get(actor.id);
         // Hanging drops the cargo, so a carrier only catches real falls near a wall.

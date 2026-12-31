@@ -154,6 +154,9 @@ export function createTouchControls(actions: {
     jump() {
       if (actions.gameplay()) actions.input.pressJump();
     },
+    grab() {
+      if (actions.gameplay()) actions.input.pressGrab();
+    },
     reset,
     /** Once per frame, so a held finger survives input.clear(). */
     update(dt: number) {

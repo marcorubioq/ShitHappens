@@ -20,6 +20,7 @@ export function createPlayerInput(
   const held = new Set<string>();
   let jump = false;
   let interact = false;
+  let grab = false;
   let seq = 0;
   let movementChord = '';
   let movementYaw = 0;
@@ -40,6 +41,7 @@ export function createPlayerInput(
     held.clear();
     jump = false;
     interact = false;
+    grab = false;
     fireHeld = false;
     pad = { right: 0, forward: 0, fire: false, active: false };
     touch = { ...pad, offset: 0 };
@@ -88,7 +90,7 @@ export function createPlayerInput(
       held.add(event.code);
       if (!event.repeat) {
         if (event.code === 'Space') jump = true;
-        if (event.code === 'KeyF') interact = true;
+        if (event.code === 'KeyF') interact = grab = true;
         if (event.code === 'KeyQ') selectSkill('pee');
         if (event.code === 'KeyE') selectSkill('vomit');
         if (event.code === 'KeyR') selectSkill('trap');
@@ -168,6 +170,9 @@ export function createPlayerInput(
     pressInteract() {
       interact = true;
     },
+    pressGrab() {
+      grab = true;
+    },
     clear,
     useAbility,
     selectSkill,
@@ -204,6 +209,7 @@ export function createPlayerInput(
           (-right * Math.sin(inputYaw) - forward * Math.cos(inputYaw)) / length,
         jumpPressed: jump,
         interactPressed: interact,
+        grabPressed: grab,
         abilities: {
           ...NO_ABILITIES,
           ...pressed,
@@ -219,6 +225,7 @@ export function createPlayerInput(
       };
       jump = false;
       interact = false;
+      grab = false;
       pressed = { vomitPressed: false, trapPressed: false, dashPressed: false };
       return result;
     },

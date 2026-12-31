@@ -3,23 +3,34 @@
 ## Peo con más empuje
 
 - El peo empuja a los enemigos cercanos con 500 N·s en lugar de 240: en suelo plano salen a unos 3,6 m en lugar de 1,3 m. El radio (2 m), la recarga y el impulso propio no cambian. El control de F2 llega ahora a 900.
+
 ## Correr como Naruto
 
 - Al correr hacia delante a buena velocidad, el personaje inclina el torso y lleva los dos brazos estirados hacia atrás. Vale para jugadores y bots. Andando despacio, de lado, hacia atrás, atacando o cargando una caca se ve como antes. Es solo visual: la velocidad, los choques y la red no cambian.
+
 ## Gritos al caer
 
 - Tres gritos nuevos, hechos en ElevenLabs, se alternan al caer al vacío y se van apagando durante la caída.
 - El grito y el sonido de caída parten apenas la caída no tiene vuelta (sin piso ni borde al alcance), no al llegar al fondo. Si el jugador se salva, se cortan. Sin cambios de simulación ni de red.
+
 ## Colgarse más fácil
 
 - Al caer cerca de un borde, el personaje se agarra desde más lejos, también en las esquinas. En El Botín también se cuelga de rampas, barandas y muros.
 - Estando colgado se puede subir a los 0,5 s, antes 3 s. Si se pulsa saltar antes, sube al cumplirse ese tiempo.
+
 ## Puntos y trampas de caca
 
 - Un mojón en la cabeza de un rival da 1 punto al instante. Si además cae, el KO suma otro.
 - La trampa de caca atrapa 2 segundos de pie en vez de derribar. A quien está colgado de un borde lo sigue soltando.
 - Si alguien pisa una trampa y después cae, el punto es de quien la puso, aunque otro lo empuje.
-- El marcador dice "Puntos" donde antes decía "KOs". Protocolo P2P versión 4: todos los jugadores deben usar la misma versión del juego.
+- El marcador dice "Puntos" donde antes decía "KOs". Protocolo P2P versión 5: todos los jugadores deben usar la misma versión del juego.
+
+## Agarrar y lanzar enemigos
+
+- Agarrar (F, X/□ o el botón ✊ del celular) toma al enemigo que tienes delante durante 2 s y luego lo lanza hacia donde miras. Al que agarran no puede moverse ni atacar. Si derriban o aturden a quien agarra, lo suelta sin lanzarlo.
+- Caer al vacío después de un agarre o un lanzamiento cuenta como KO de quien agarró. Un portador agarrado suelta la caca al ser lanzado.
+- En El Botín, F y X/□ siguen recogiendo la caca cuando está al alcance. Con la caca encima no se puede agarrar. Los bots todavía no agarran.
+- Protocolo P2P versión 5: todos los jugadores deben usar la misma versión del juego.
 
 ## Controles táctiles
 

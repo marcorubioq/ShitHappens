@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { lootCarryYaw } from '@sh/shared';
+import { grabHands, lootCarryYaw } from '@sh/shared';
 import type {
   Vector3,
   CharacterSnapshot,
@@ -174,6 +174,7 @@ export function createCharacterView(scene: THREE.Scene, color = '#d9f76a') {
       event?: CombatEvent,
       context: GestureContext = {},
       carried?: Vector3,
+      held?: Vector3,
     ) {
       const motion = animation.update(snapshot, dt, combat, event);
       const gesture = gestures.update(snapshot, dt, combat, context);
@@ -185,7 +186,9 @@ export function createCharacterView(scene: THREE.Scene, color = '#d9f76a') {
             .add(carried),
         );
       const carrySupports = carried ? carryHands : null;
-      const supports = gripHands(snapshot) ?? carrySupports;
+      const supports =
+        gripHands(snapshot) ??
+        (held ? grabHands(snapshot.body.position, held) : carrySupports);
       root.userData.gesture = gesture.name;
       hands.forEach((hand, index) => {
         hand.visible = !!supports && root.visible;

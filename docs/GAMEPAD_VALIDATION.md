@@ -10,7 +10,7 @@ Conecta un mando por USB o Bluetooth, abre el juego y pulsa un botón para que e
 | Stick derecho                                    | Cámara libre                                                           |
 | A / ✕                                            | Saltar y subir cuando el agarre está listo                             |
 | B / ○                                            | Peo/dash, con cooldown y restricciones existentes                      |
-| X / □                                            | Recoger mercancía                                                      |
+| X / □                                            | Agarrar enemigo o recoger mercancía                                    |
 | LB/RB o L1/R1                                    | Habilidad anterior/siguiente                                           |
 | Cruceta arriba / derecha / abajo                 | Seleccionar meao / vómito / caca                                       |
 | RT/R2                                            | Usar seleccionada; mantener meao, cargar vómito y soltar para expulsar |
