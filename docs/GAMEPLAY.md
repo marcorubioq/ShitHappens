@@ -17,7 +17,7 @@ Estados: normal, aire, inestable, derribado/ragdoll, recuperación, eliminado. R
 | --------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Mear      | alcance 4 m, empuje objetivo 12 m/s² a masa de referencia, canal máximo 2 s, cooldown 2 s tras finalizar | barrido/raycast bloqueado por paredes, fuerza continua por tick, reducción movilidad; stun interrumpe; partículas separadas             |
 | Vomitar   | cono 2,5 m, preparación 0,25 s, stun 0,8 s, cooldown 4 s                                                 | golpe frontal, bloqueado por obstáculos, cancela canalización; breve inmunidad a nuevo stun tras recuperarse (ajustar)                  |
-| Cagar     | preparación 0,4 s, duración 15 s, cooldown 6 s, máximo 2 trampas por jugador                             | colocar sobre suelo válido; trigger de un solo uso, derribo; evitar activación instantánea propia, limpiar al expirar                   |
+| Cagar     | preparación 0,4 s, duración 15 s, cooldown 6 s, máximo 2 trampas por jugador                             | colocar sobre suelo válido; trigger de un solo uso, atrapa 2 s de pie; evitar activación instantánea propia, limpiar al expirar         |
 | Peo       | recorrido objetivo 4 m, cooldown 3 s, radio inicial 2 m                                                  | impulso direccional, knockback radial en salida; 1 dash aéreo hasta aterrizar; no atravesar colliders; sin invulnerabilidad por defecto |
 
 No usar buffs ni medidores corporales en H0–H7. Ajustar cooldowns en pruebas. El alcance de fuerzas/dash es un objetivo, no una teleportación. Definir si charcos de orina se agregan tras validar chorro, para no duplicar mecánica de trampa.
@@ -340,7 +340,7 @@ Al iniciar o reiniciar una ronda de El Botin desde el lobby, countdownSeconds=3 
 
 ## Rampas transitables y bots atentos al objetivo
 
-En apoyo inclinado real, el controlador normal refuerza equilibrio (slopeBalance=2, rango1-3, F2) para no derribarse solo al subir. No cambia velocidades, gravedad ni salto. La ayuda se desactiva durante impactos o estados sin control; pisar trampa de caca mantiene derribo/resbalon. No protege contra empujones, vacio ni errores al salir del borde.
+En apoyo inclinado real, el controlador normal refuerza equilibrio (slopeBalance=2, rango1-3, F2) para no derribarse solo al subir. No cambia velocidades, gravedad ni salto. La ayuda se desactiva durante impactos o estados sin control; pisar trampa de caca atrapa 2 s de pie, tambien en rampa. No protege contra empujones, vacio ni errores al salir del borde.
 
 En El Botin, bots buscan caca libre, persiguen portador y procuran mantener espacio al transportar; conservan habilidades y reaccion normales. Si chocan y no avanzan0.3m en0.9s, evitan temporalmente esa conexion3s y buscan alternativa por grafo. Se valida recorrido por suelo/coberturas y conexion visible al nodo cercano. Sin entregas ni robo.
 
@@ -416,3 +416,11 @@ Cada emisor de liquido muestrea una trayectoria central como maximo diez veces p
 ## Controles táctiles
 
 Palanca flotante a la izquierda (zona muerta 0,14 y velocidad analógica). A la derecha, peo como botón principal, con mear, vomitar y cagar en arco encima, y saltar al lado. En El Botín, la caca se recoge sola al tenerla al alcance (1,35 m); con mouse, teclado y mando sigue siendo una tecla. Arrastrar gira la cámara con la sensibilidad del mouse, también desde un botón apretado. La cámara gira sola con la parte lateral de la palanca (hasta 2,2 rad/s). Con la palanca hacia atrás, el personaje da media vuelta una vez y la cámara queda a su espalda. Con la palanca suelta vuelve detrás del personaje. Espera 0,5 s después de arrastrar. Mear dura mientras se mantiene; vomitar carga al mantener y sale al soltar; cagar arma y usa. No cambia balance, cooldowns ni fuerzas. Sensibilidad, tamaños y FPS pendientes de revisión humana en un celular real.
+
+## Puntos y trampas de caca
+
+Pisar una trampa ya no derriba: deja los pies pegados 2 s (trapHoldSeconds, 0,5–4 s, F2). La víctima queda de pie, sin moverse, saltar ni usar habilidades. Se frena con una fuerza acotada (60 m/s²), así que un golpe rival todavía la desplaza, y puede recibir vómito o un mojón. Al soltarse tiene la protección breve existente (0,9 s). Quien está colgado de un borde sigue soltándose al tocar una trampa. En El Botín, quien queda atrapado conserva la caca que carga.
+
+Si alguien pisa una trampa y luego cae al vacío, el punto es de quien la puso, aunque otro lo golpee después. Vale hasta 6 s desde que se suelta. La trampa propia no da puntos.
+
+Un mojón acertado en la cabeza de un rival da 1 punto al instante, en todos los modos. Si además cae, el KO suma otro punto. El marcador cuenta juntos KOs y cabezas.

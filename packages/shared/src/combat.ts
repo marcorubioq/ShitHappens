@@ -47,6 +47,7 @@ export interface CombatConfig {
   trapArmSeconds: number;
   trapOwnerGrace: number;
   trapImpulse: number;
+  trapHoldSeconds: number;
   dashSpeed: number;
   dashCooldown: number;
   dashRadius: number;
@@ -81,6 +82,7 @@ export const DEFAULT_COMBAT: Readonly<CombatConfig> = Object.freeze({
   trapArmSeconds: 0.4,
   trapOwnerGrace: 1,
   trapImpulse: 160,
+  trapHoldSeconds: 2,
   dashSpeed: 8,
   dashCooldown: 3,
   dashRadius: 2,
@@ -117,7 +119,8 @@ export const COMBAT_FIELDS: Record<
   trapRadius: ['Radio trampa', 'm', 0.2, 1, 0.05],
   trapArmSeconds: ['Armado trampa', 's', 0.05, 1, 0.05],
   trapOwnerGrace: ['Gracia de dueño', 's', 0.5, 2, 0.05],
-  trapImpulse: ['Impulso trampa', 'N·s', 50, 400, 5],
+  trapImpulse: ['Impulso trampa a colgados', 'N·s', 50, 400, 5],
+  trapHoldSeconds: ['Atrapado en trampa', 's', 0.5, 4, 0.1],
   dashSpeed: ['Impulso peo', 'm/s añadidos', 4, 15, 0.5],
   dashCooldown: ['Cooldown peo', 's', 0.05, 10, 0.05],
   dashRadius: ['Radio peo', 'm', 0.5, 4, 0.1],
@@ -140,6 +143,8 @@ export interface CombatStateSnapshot {
   channelRemaining: number;
   windup: { ability: 'vomit' | 'trap'; remaining: number } | null;
   stunRemaining: number;
+  /** Feet stuck in a trap; always within stunRemaining. */
+  trappedRemaining?: number;
   immunityRemaining: number;
   airDashUsed: boolean;
   airPoopUsed?: boolean;

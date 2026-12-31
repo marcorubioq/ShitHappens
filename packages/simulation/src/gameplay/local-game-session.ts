@@ -95,15 +95,19 @@ export class LocalGameSession {
     this.combat = new CombatSystem(
       new CombatGeometry(world),
       combatConfig,
-      (victim, attacker) => {
+      (victim, attacker, kind) => {
         const actor = this.participants.find((p) => p.id === victim);
-        if (actor && !actor.respawning)
-          this.kos.hit(
+        if (!actor || actor.respawning) return;
+        const now = this.tick * this.config.fixedDelta;
+        if (kind === 'trap')
+          this.kos.trapped(
             victim,
             attacker,
             actor.generation,
-            this.tick * this.config.fixedDelta,
+            now + this.combat.config.trapHoldSeconds,
           );
+        else this.kos.hit(victim, attacker, actor.generation, now);
+        if (kind === 'head-poop') this.kos.point(attacker);
       },
     );
     const pads = this.spawnPoints();

@@ -1,5 +1,12 @@
 # Changelog
 
+## Puntos y trampas de caca
+
+- Un mojón en la cabeza de un rival da 1 punto al instante. Si además cae, el KO suma otro.
+- La trampa de caca atrapa 2 segundos de pie en vez de derribar. A quien está colgado de un borde lo sigue soltando.
+- Si alguien pisa una trampa y después cae, el punto es de quien la puso, aunque otro lo empuje.
+- El marcador dice "Puntos" donde antes decía "KOs". Protocolo P2P versión 4: todos los jugadores deben usar la misma versión del juego.
+
 ## Controles táctiles
 
 - En un celular aparecen una palanca, los botones de las habilidades y el de saltar. En El Botín la caca se recoge sola al pasar sobre ella. Arrastrar el lado derecho, o un botón apretado, gira la cámara. Cada botón muestra su recarga, y la carga del vómito o la orina que queda.
