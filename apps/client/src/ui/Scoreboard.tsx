@@ -36,9 +36,11 @@ export function ScoreTable({ match }: { match: MatchSnapshot }) {
 }
 export function MatchHud({
   match,
+  touch = false,
   showScoreboard,
 }: {
   match: MatchSnapshot;
+  touch?: boolean;
   showScoreboard: () => void;
 }) {
   const seconds = Math.ceil(match.remainingSeconds);
@@ -51,16 +53,18 @@ export function MatchHud({
         {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
       </strong>
       <button className="secondary" onClick={showScoreboard}>
-        Marcador · Tab
+        {touch ? 'Marcador' : 'Marcador · Tab'}
       </button>
     </div>
   );
 }
 export function Scoreboard({
   match,
+  touch = false,
   close,
 }: {
   match: MatchSnapshot;
+  touch?: boolean;
   close: () => void;
 }) {
   return (
@@ -82,7 +86,7 @@ export function Scoreboard({
           {match.standings.some((p) => p.lootPoints !== undefined)
             ? 'Gana el mayor puntaje. Las entregas desempatan.'
             : 'Más KOs, menos caídas.'}{' '}
-          Suelta Tab para volver.
+          {touch ? 'Toca × para volver.' : 'Suelta Tab para volver.'}
         </p>
       </section>
     </div>

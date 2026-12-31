@@ -412,3 +412,7 @@ Desde nueve participantes, se reduce la densidad de partículas de orina, vómit
 ## Impactos visuales de los chorros
 
 Cada emisor de liquido muestrea una trayectoria central como maximo diez veces por segundo. Las gotas usan ese impacto visual para cortar el chorro y generar salpicaduras acotadas.
+
+## Controles táctiles
+
+Palanca flotante a la izquierda (zona muerta 0,14 y velocidad analógica). A la derecha, peo como botón principal, con mear, vomitar y cagar en arco encima, y saltar y agarrar al lado. Arrastrar gira la cámara con la sensibilidad del mouse, también desde un botón apretado. Mear dura mientras se mantiene; vomitar carga al mantener y sale al soltar; cagar arma y usa. No cambia balance, cooldowns ni fuerzas. Sensibilidad, tamaños y FPS pendientes de revisión humana en un celular real.

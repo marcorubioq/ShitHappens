@@ -16,6 +16,7 @@ import { App } from './ui/App';
 import type { LabController, LabMetrics } from './ui/controller';
 import { PeerGame } from './networking/peer-game';
 import { createGamepadControls } from './input/gamepad-controls';
+import { createTouchControls, enterFullscreen } from './input/touch-controls';
 
 async function start() {
   const container = document.querySelector<HTMLElement>('#scene');
@@ -177,7 +178,20 @@ async function start() {
     sampleFramePeakMs = sampleRemoteFrames = sampleRemoteGapMs = 0;
     return true;
   }
+  const input = createPlayerInput({
+    gameplayEnabled: () => !menu,
+    toggleDebug: () => controller.toggleDebug(),
+    reset: () => controller.reset(),
+    impact: () => controller.impact(),
+    menu: () => controller.openMenu(),
+  });
+  const touch = createTouchControls({
+    input,
+    gameplay: () => !controller.isPaused() && !view.inspecting,
+    look: (dx, dy) => view.orbitDrag(dx, dy),
+  });
   const controller: LabController = {
+    touch,
     hudRevision: () => hudRevision,
     releaseMouse,
     network: () => peer.room.snapshot(),
@@ -253,6 +267,8 @@ async function start() {
           throw new Error('Espera a que se conecte el invitado.');
         validateRoomSettings({ bots, botConfig, arena, match });
       }
+      // Before the first await, while the tap still allows it.
+      if (touch.active()) void enterFullscreen();
       const humanIds = host()
         ? peer.room.snapshot().players!.map((p) => p.id)
         : ['player-0'];
@@ -278,7 +294,9 @@ async function start() {
         paused = false;
         peer.clearInputs();
         broadcast(true);
-        view.captureMouse();
+        // Fingers have no pointer to capture.
+        if (touch.active()) view.setControlsEnabled(true);
+        else view.captureMouse();
       }
     },
     reset() {
@@ -387,13 +405,6 @@ async function start() {
     selectedSkill: () => input.selectedSkill(),
     gamepad: () => gamepad.status(),
   };
-  const input = createPlayerInput({
-    gameplayEnabled: () => !menu,
-    toggleDebug: controller.toggleDebug,
-    reset: controller.reset,
-    impact: controller.impact,
-    menu: controller.openMenu,
-  });
   const root = createRoot(ui);
   const gamepad = createGamepadControls({
     input,
@@ -461,6 +472,7 @@ async function start() {
     previousTime = now;
     if (!document.hidden) {
       gamepad.update(elapsed);
+      touch.update();
       if (!controller.isPaused() && !remoteMode) {
         if (elapsed > simulation.config.fixedDelta * 8) metrics.cappedFrames++;
         stepper.advance(elapsed, () => {
@@ -582,6 +594,7 @@ async function start() {
     input.dispose();
     sound.dispose();
     gamepad.dispose();
+    touch.dispose();
     window.removeEventListener('pagehide', dispose);
     window.removeEventListener('pageshow', restore);
     document.removeEventListener('visibilitychange', visibilityChanged);

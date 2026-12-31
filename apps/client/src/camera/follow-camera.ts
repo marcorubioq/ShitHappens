@@ -43,7 +43,7 @@ export function createFollowCamera(
     }
   }
   function down(event: PointerEvent) {
-    if (!enabled()) return;
+    if (!enabled() || event.pointerType === 'touch') return;
     if (freeMouse) {
       if (canvas.dataset.cameraFallback === 'true') return;
       if (event.button !== 0 || document.pointerLockElement === canvas) return;
@@ -67,9 +67,12 @@ export function createFollowCamera(
         : !dragging)
     )
       return;
-    yaw -= event.movementX * mouseYaw;
+    orbit(event.movementX, event.movementY);
+  }
+  function orbit(dx: number, dy: number) {
+    yaw -= dx * mouseYaw;
     pitch = THREE.MathUtils.clamp(
-      pitch + event.movementY * mousePitch,
+      pitch + dy * mousePitch,
       freeMouse ? -0.12 : 0.2,
       freeMouse ? 1.35 : 1.05,
     );
@@ -136,6 +139,9 @@ export function createFollowCamera(
       yaw -= x * 3.8 * elapsed;
       pitch = THREE.MathUtils.clamp(pitch + y * 2.7 * elapsed, -0.12, 1.35);
       if (x || y) rig.manual(yaw);
+    },
+    orbitDrag(dx: number, dy: number) {
+      if (enabled()) orbit(dx, dy);
     },
     capture,
     get yaw() {

@@ -1,5 +1,12 @@
 # Changelog
 
+## Controles táctiles
+
+- En un celular aparecen una palanca, los botones de las habilidades, saltar y agarrar. Arrastrar el lado derecho, o un botón apretado, gira la cámara. Cada botón muestra su recarga, y la carga del vómito o la orina que queda.
+- Los menús y la partida se acomodan a una pantalla horizontal baja. La partida pide pantalla completa al empezar.
+- Manda el último dispositivo usado: el mouse o un teclado físico devuelven la interfaz de PC. Sin cambios de simulación ni de red.
+- `scripts/offline/build.mjs` empaqueta el juego en un solo HTML que funciona sin red, para probar contra bots en un celular.
+
 ## Juego publicado en Render
 
 - El servidor de salas también sirve el juego compilado, así que un solo link abre el juego y conecta las salas.

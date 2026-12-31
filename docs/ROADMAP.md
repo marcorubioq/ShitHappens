@@ -349,3 +349,7 @@ F2 mide los FPS de la ventana y la cadencia de recepción de estados en el invit
 - Ambiente propio para El Botín (alcantarilla) y para las demás arenas (viento).
 - Música elegida por el usuario: una canción para el menú, la anterior en Entrenamiento, tres que se turnan en Combate libre y tres en El Botín.
 - El salto sigue igual. Los archivos anteriores se conservan en apps/client/public/sound hasta elegir la versión definitiva. Sin cambios de simulación ni de red. Mezcla pendiente de revisión humana.
+
+## Controles táctiles
+
+Controles en pantalla, recarga visible en cada botón y menús para celular horizontal. Probados con multitáctil emulado; pendientes la prueba en un Android real, los FPS y la descarga inicial de sonidos (unos 19 MB) en la versión web.

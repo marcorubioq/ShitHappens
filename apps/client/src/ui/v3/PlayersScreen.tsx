@@ -1,3 +1,4 @@
+import { asset } from '../../asset';
 import type { NetworkStatus, BotConfig } from '@sh/shared';
 import { NORMAL_LOOT_POINTS } from '@sh/shared';
 import type { LabController } from '../controller';
@@ -53,7 +54,7 @@ export function PlayersScreen({
             data-testid="lobby-slot"
             data-human={!!player}
           >
-            <img src={`/ui-v3/${player ? 'human' : 'bot'}.svg`} alt="" />
+            <img src={asset(`/ui-v3/${player ? 'human' : 'bot'}.svg`)} alt="" />
             <span>
               {player
                 ? id === (network.selfId ?? 'player-0')
@@ -134,9 +135,10 @@ export function PlayersScreen({
       </details>
       {config.arena === 'loot' && (
         <p className="note">
-          El Botín: F recoge una mercancía normal. Llévala a pie al círculo de
-          cualquiera de los baños: se entrega automáticamente por{' '}
-          {NORMAL_LOOT_POINTS} puntos. Se suelta al ser derribado.{' '}
+          El Botín: F (o ✋ en el celular) recoge una mercancía normal. Llévala
+          a pie al círculo de cualquiera de los baños: se entrega
+          automáticamente por {NORMAL_LOOT_POINTS} puntos. Se suelta al ser
+          derribado.{' '}
           {capacity !== 4
             ? 'Este mapa se diseñó para 4 participantes; otras cantidades son experimentales.'
             : ''}

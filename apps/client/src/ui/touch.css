@@ -1,0 +1,270 @@
+.touch-hud {
+  --edge-left: max(14px, env(safe-area-inset-left));
+  --edge-right: max(14px, env(safe-area-inset-right));
+  --edge-bottom: max(14px, env(safe-area-inset-bottom));
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch-look,
+.touch-move,
+.touch-button {
+  touch-action: none;
+  pointer-events: auto;
+}
+.touch-look {
+  position: absolute;
+  inset: 0;
+}
+.touch-move {
+  position: absolute;
+  left: 0;
+  top: 60px;
+  bottom: 0;
+  width: 42%;
+}
+.touch-stick {
+  position: absolute;
+  left: calc(var(--edge-left) + 72px);
+  top: calc(100% - var(--edge-bottom) - 72px);
+  width: 116px;
+  height: 116px;
+  margin: -58px 0 0 -58px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #d9f76a80;
+  border-radius: 50%;
+  background: #14201640;
+  opacity: 0.6;
+  pointer-events: none;
+}
+.touch-stick[data-held] {
+  opacity: 1;
+}
+.touch-stick i {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: #d9f76acc;
+}
+.touch-top {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  left: var(--edge-left);
+  display: flex;
+  gap: 8px;
+}
+.touch-top button {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+/* Every button is placed by its centre, measured from the dash button. */
+.touch-actions {
+  position: absolute;
+  right: calc(var(--edge-right) + 48px);
+  bottom: calc(var(--edge-bottom) + 54px);
+}
+.touch-button {
+  --size: 62px;
+  position: absolute;
+  left: calc(var(--x) - var(--size) / 2);
+  top: calc(var(--y) - var(--size) / 2);
+  width: var(--size);
+  height: var(--size);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #172019c9;
+  color: #f1f4e9;
+}
+.touch-button:hover {
+  filter: none;
+}
+.touch-button[data-testid='touch-dash'] {
+  --size: 96px;
+  --x: 0px;
+  --y: 0px;
+}
+.touch-button[data-testid='touch-trap'] {
+  --x: 8px;
+  --y: -92px;
+}
+.touch-button[data-testid='touch-vomit'] {
+  --x: -58px;
+  --y: -84px;
+}
+.touch-button[data-testid='touch-pee'] {
+  --x: -98px;
+  --y: -34px;
+}
+.touch-button[data-testid='touch-jump'] {
+  --x: -86px;
+  --y: 29px;
+}
+.touch-button[data-testid='touch-grab'] {
+  --x: -150px;
+  --y: 27px;
+}
+.touch-button svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.touch-button circle {
+  fill: none;
+  stroke: #0b120dcc;
+  stroke-width: 7;
+}
+.touch-button .fill {
+  stroke: #d9f76a;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--fill));
+  transition: stroke-dashoffset 0.1s linear;
+}
+.touch-button[data-state='cooling'] .fill {
+  stroke: #9fb0a0;
+}
+.touch-button[data-state='using'] .fill {
+  stroke: #ffb03b;
+}
+.touch-button[data-selected='true'] {
+  background: #3d4d22e0;
+}
+.touch-button[data-held='true'] {
+  background: #5b7027e6;
+  scale: 0.94;
+}
+.touch-button span {
+  margin: 0;
+}
+.touch-icon {
+  font-size: calc(var(--size) * 0.36);
+  line-height: 1.1;
+}
+.touch-button small {
+  font-size: 9px;
+  line-height: 1.2;
+}
+.touch-button strong {
+  position: absolute;
+  font-size: calc(var(--size) * 0.42);
+  text-shadow:
+    0 0 5px #000,
+    0 0 2px #000;
+}
+.touch-button[data-dimmed='true'] .touch-icon,
+.touch-button[data-dimmed='true'] small {
+  opacity: 0.35;
+}
+.touch-flash {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #efffa8;
+  opacity: 0;
+  pointer-events: none;
+  animation: touch-ready 0.45s ease-out;
+}
+@keyframes touch-ready {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .touch-flash {
+    animation-name: touch-ready-still;
+  }
+  @keyframes touch-ready-still {
+    from {
+      opacity: 0.6;
+    }
+  }
+}
+
+/* The rest of the match screen, while the touch controls are in use. */
+.touch-ui .match-hud {
+  top: max(8px, env(safe-area-inset-top));
+  gap: 10px;
+  padding: 3px 5px 3px 12px;
+}
+.touch-ui .match-hud > strong {
+  font-size: 20px;
+  min-width: 56px;
+}
+.touch-ui .match-hud > button {
+  min-height: 34px;
+}
+.touch-ui .loot-hud {
+  top: calc(max(8px, env(safe-area-inset-top)) + 50px);
+  padding: 5px 12px;
+  max-width: 46vw;
+}
+.touch-ui .combat-hud {
+  top: calc(max(8px, env(safe-area-inset-top)) + 84px);
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(300px, 44vw);
+}
+@media (orientation: portrait) {
+  .touch-ui .match-hud {
+    top: calc(max(8px, env(safe-area-inset-top)) + 48px);
+  }
+  .touch-ui .loot-hud {
+    top: calc(max(8px, env(safe-area-inset-top)) + 98px);
+    max-width: 90vw;
+  }
+  .touch-ui .combat-hud {
+    top: calc(max(8px, env(safe-area-inset-top)) + 146px);
+    width: 90vw;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .match-panel {
+    max-height: 96svh;
+    padding: 12px 20px;
+  }
+  .match-panel h1,
+  .match-panel h2 {
+    font-size: 22px;
+    margin: 6px 0;
+  }
+  .score-backdrop,
+  .results-backdrop {
+    padding: 8px;
+  }
+  .podium-stage {
+    height: 130px;
+  }
+  .podium-names {
+    margin-bottom: 8px;
+  }
+  .results-scores {
+    max-height: none;
+  }
+  .score-table th,
+  .score-table td {
+    padding: 5px 8px;
+  }
+  .results-actions {
+    position: sticky;
+    bottom: -12px;
+    padding: 10px 0;
+    background: #101b13;
+  }
+}
