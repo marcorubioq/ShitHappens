@@ -9,6 +9,8 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4173',
     viewport: { width: 1440, height: 900 },
     trace: 'retain-on-failure',
+    // Same page size with a sixteenth of the pixels to draw.
+    ...(process.env.CI ? { deviceScaleFactor: 0.25 } : {}),
   },
   webServer: [
     {

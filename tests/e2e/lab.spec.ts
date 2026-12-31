@@ -601,11 +601,10 @@ test('procedural character poses follow walking, airborne motion and attacks and
   await page.getByRole('button', { name: 'Reanudar', exact: true }).click();
   await reset(page);
   await page.keyboard.press('Space');
-  await expect(canvas).toHaveAttribute(
-    'data-character-animation',
-    /takeoff|rise/,
-  );
-  await expect(canvas).toHaveAttribute('data-character-animation', 'fall');
+  // The default polling slows to one check per second and can miss short poses.
+  const pose = () => canvas.getAttribute('data-character-animation');
+  await expect.poll(pose, { intervals: [50] }).toMatch(/takeoff|rise/);
+  await expect.poll(pose, { intervals: [50] }).toBe('fall');
   await page.screenshot({ path: 'test-results/h4-anim-fall.png' });
   await grounded(page);
   await page.waitForTimeout(300);
