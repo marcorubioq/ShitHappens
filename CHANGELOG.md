@@ -1,5 +1,13 @@
 # Changelog
 
+## Agarre justo: fallar, soltarse y patada
+
+- El botón de agarrar funciona siempre, haya o no alguien cerca, y ya no se ilumina cuando hay un enemigo al alcance. Fallar deja al jugador quieto y sin poder actuar 0,8 s, y gasta la recarga de 4 s.
+- El agarrado se suelta apretando rápido el mismo botón (F, X/□ o ✊). Ocho toques llenan la barra, que baja si se afloja. Al soltarse, los dos salen separados.
+- Si no se suelta, el agarre termina con una patada en el trasero: el agarrado queda de espaldas y quien lo sujeta echa la pierna atrás antes de patear.
+- Los bots ahora agarran, fallan y tratan de soltarse, con las mismas reglas.
+- Protocolo P2P versión 7: todos los jugadores deben usar la misma versión del juego.
+
 ## Muñeco de nieve
 
 - Segundo personaje, a partir del dibujo que pasó Adrian: sombrero negro, ojos grandes, nariz de zanahoria, bufanda, brazos de rama y piernas cortas con rodillas. El gato morado sigue igual.

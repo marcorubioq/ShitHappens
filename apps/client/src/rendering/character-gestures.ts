@@ -91,7 +91,10 @@ export class CharacterGestures {
       speed = Math.hypot(v.x, v.z);
     const passive = body.state === 'downed' || body.state === 'fallen';
     const attacking =
-      !!combat?.channeling || !!combat?.windup || !!combat?.grab;
+      !!combat?.channeling ||
+      !!combat?.windup ||
+      !!combat?.grab ||
+      !!combat?.grabMiss;
     const available =
       !passive &&
       body.state !== 'recovering' &&

@@ -34,7 +34,15 @@ export type HitKind = 'normal' | 'trap' | 'head-poop';
 interface State extends CombatStateSnapshot {
   lastSeq: number;
   wasDowned: boolean;
+  /** Where a held actor is turned, so its back stays towards the holder. */
+  heldHeading?: number;
 }
+/** The arms still catch somebody who steps into them this soon after closing. */
+const GRAB_WINDOW = 0.15;
+/** Struggling fades, so only quick presses break free. */
+const ESCAPE_DECAY = 0.2;
+/** Presses left over from an escape must not start a grab. */
+const ESCAPE_GRAB_LOCK = 0.6;
 function state(): State {
   return {
     cooldowns: { pee: 0, vomit: 0, trap: 0, dash: 0 },
@@ -88,11 +96,15 @@ export class CombatSystem {
     rooted: boolean;
     movementScale: number;
     aiming: boolean;
+    heading?: number;
   } {
     const s = this.get(id);
     return {
-      stunned: s.stunRemaining > 0 || !!s.grabbedBy,
-      rooted: (s.trappedRemaining ?? 0) > 0,
+      stunned: s.stunRemaining > 0 || !!s.grabbedBy || !!s.grabMiss,
+      rooted: (s.trappedRemaining ?? 0) > 0 || !!s.grabMiss,
+      ...(s.grabbedBy && s.heldHeading !== undefined
+        ? { heading: s.heldHeading }
+        : {}),
       aiming:
         !!s.grab ||
         s.channeling ||
@@ -186,6 +198,8 @@ export class CombatSystem {
         !s.grabbedBy;
       if (!eligible) {
         this.release(s);
+        delete s.grabMiss;
+        if (s.grabbedBy) this.struggle(actor, s, actors, dt, input);
         this.stopChannel(s);
         if (s.vomitCharging) s.cooldowns.vomit = this.config.vomitCooldown;
         s.vomitCharging = false;
@@ -195,17 +209,28 @@ export class CombatSystem {
       }
       if (s.grab) {
         // Both hands are busy: no other ability until the enemy leaves them.
-        this.holdOrThrow(actor, s, actors, dt);
+        this.holdOrKick(actor, s, actors, dt);
+        continue;
+      }
+      if (s.grabMiss) {
+        s.grabMiss = Math.max(0, s.grabMiss - dt);
+        if (
+          s.grabMiss > this.config.grabMissSeconds - GRAB_WINDOW &&
+          this.grab(actor, s, actors)
+        )
+          continue;
+        if (s.grabMiss === 0) delete s.grabMiss;
         continue;
       }
       if (
         input?.grabPressed &&
         !s.windup &&
         s.grabCooldown === 0 &&
-        this.handsFree(actor.id) &&
-        this.grab(actor, s, actors)
-      )
+        this.handsFree(actor.id)
+      ) {
+        if (!this.grab(actor, s, actors)) this.missGrab(actor, s);
         continue;
+      }
       if (s.windup?.ability === 'vomit' && s.vomitCharging) {
         s.vomitCharge = Math.min(
           1,
@@ -340,9 +365,13 @@ export class CombatSystem {
     }
     if (!nearest) return false;
     this.stopChannel(s);
+    delete s.grabMiss;
+    s.grabCooldown = 0;
     s.grab = { targetId: nearest.id, remaining: this.config.grabSeconds };
     const victim = this.get(nearest.id);
     victim.grabbedBy = actor.id;
+    victim.grabEscape = 0;
+    delete victim.grabMiss;
     if (victim.trappedRemaining) {
       // Lifting the enemy pulls its feet out of the trap.
       victim.trappedRemaining = 0;
@@ -362,15 +391,71 @@ export class CombatSystem {
     this.onHit(nearest.id, actor.id, 'normal');
     return true;
   }
-  /** Lets go without throwing. */
+  /** Closing the arms on nobody leaves the actor exposed and spends the recharge. */
+  private missGrab(actor: CombatActor, s: State): void {
+    this.stopChannel(s);
+    s.grabMiss = this.config.grabMissSeconds;
+    s.grabCooldown = this.config.grabCooldown;
+    this.event(
+      'grab-miss',
+      actor.id,
+      actor.character.snapshot().body.position,
+      this.direction(actor),
+    );
+  }
+  /** Quick presses of the grab button fill a meter that breaks the hold. */
+  private struggle(
+    actor: CombatActor,
+    s: State,
+    actors: readonly CombatActor[],
+    dt: number,
+    input?: PlayerInput,
+  ): void {
+    const progress = Math.max(0, (s.grabEscape ?? 0) - ESCAPE_DECAY * dt);
+    s.grabEscape = Math.min(
+      1,
+      progress + (input?.grabPressed ? 1 / this.config.grabEscapePresses : 0),
+    );
+    if (s.grabEscape < 1 - 1e-6) return;
+    const holderId = s.grabbedBy!;
+    const holder = actors.find((other) => other.id === holderId);
+    this.release(this.get(holderId));
+    s.immunityRemaining = Math.max(
+      s.immunityRemaining,
+      this.config.stunImmunity,
+    );
+    s.grabCooldown = Math.max(s.grabCooldown ?? 0, ESCAPE_GRAB_LOCK);
+    const own = actor.character.snapshot().body.position;
+    const away = holder
+      ? this.direction(holder)
+      : { ...this.direction(actor), y: 0 };
+    // Both spring apart, so the freed actor can run.
+    actor.character.applyImpact(
+      { x: away.x * 160, y: 60, z: away.z * 160 },
+      { x: 0, y: 0, z: 0 },
+      false,
+    );
+    holder?.character.applyImpact(
+      { x: -away.x * 160, y: 0, z: -away.z * 160 },
+      { x: 0, y: 0, z: 0 },
+      false,
+    );
+    this.event('grab-escape', actor.id, own, away, undefined, holderId);
+  }
+  /** Lets go without kicking. */
   private release(s: State): void {
     if (!s.grab) return;
     const victim = this.states.get(s.grab.targetId);
-    if (victim) delete victim.grabbedBy;
+    if (victim) {
+      delete victim.grabbedBy;
+      delete victim.grabEscape;
+      delete victim.heldHeading;
+    }
     delete s.grab;
     s.grabCooldown = this.config.grabCooldown;
   }
-  private holdOrThrow(
+  /** Carries the enemy with its back to the holder, then kicks it away. */
+  private holdOrKick(
     actor: CombatActor,
     s: State,
     actors: readonly CombatActor[],
@@ -395,6 +480,7 @@ export class CombatSystem {
       return;
     }
     const direction = this.direction(actor);
+    this.get(targetId).heldHeading = Math.atan2(direction.x, direction.z);
     s.grab!.remaining -= dt;
     if (s.grab!.remaining > 0) {
       target.character.addCombatForce(
@@ -412,14 +498,7 @@ export class CombatSystem {
       { x: direction.z * 14, y: 0, z: -direction.x * 14 },
       true,
     );
-    this.event(
-      'throw',
-      actor.id,
-      body.position,
-      direction,
-      undefined,
-      targetId,
-    );
+    this.event('kick', actor.id, body.position, direction, undefined, targetId);
     this.onHit(targetId, actor.id, 'normal');
   }
   private pee(actor: CombatActor, actors: readonly CombatActor[]): void {
@@ -766,6 +845,8 @@ export class CombatSystem {
         airDashUsed: s.airDashUsed,
         airPoopUsed: s.airPoopUsed ?? false,
         grabCooldown: s.grabCooldown ?? 0,
+        ...(s.grabMiss ? { grabMiss: s.grabMiss } : {}),
+        ...(s.grabEscape ? { grabEscape: s.grabEscape } : {}),
         ...(s.grab ? { grab: { ...s.grab } } : {}),
         ...(s.grabbedBy ? { grabbedBy: s.grabbedBy } : {}),
       };

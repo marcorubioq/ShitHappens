@@ -355,7 +355,9 @@ export function createScene(
           .find(
             (e) =>
               e.actorId === participant.id &&
-              (e.kind === 'vomit' || e.kind === 'head-poop'),
+              (e.kind === 'vomit' ||
+                e.kind === 'head-poop' ||
+                e.kind === 'kick'),
           );
         view.update(
           participant.character,

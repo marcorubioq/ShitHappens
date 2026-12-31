@@ -56,6 +56,8 @@ export interface CombatConfig {
   grabHalfAngle: number;
   grabSeconds: number;
   grabCooldown: number;
+  grabMissSeconds: number;
+  grabEscapePresses: number;
   grabMobility: number;
   grabThrow: number;
   grabLift: number;
@@ -98,6 +100,8 @@ export const DEFAULT_COMBAT: Readonly<CombatConfig> = Object.freeze({
   grabHalfAngle: 1.2,
   grabSeconds: 2,
   grabCooldown: 4,
+  grabMissSeconds: 0.8,
+  grabEscapePresses: 8,
   grabMobility: 0.65,
   grabThrow: 560,
   grabLift: 260,
@@ -143,9 +147,11 @@ export const COMBAT_FIELDS: Record<
   grabHalfAngle: ['Semiángulo agarre', 'rad', 0.3, 3, 0.1],
   grabSeconds: ['Tiempo sujetando', 's', 0.5, 5, 0.1],
   grabCooldown: ['Cooldown agarre', 's', 0.05, 12, 0.05],
+  grabMissSeconds: ['Expuesto al fallar agarre', 's', 0.2, 2, 0.05],
+  grabEscapePresses: ['Toques para soltarse', 'u', 2, 20, 1],
   grabMobility: ['Movilidad al sujetar', '0–1', 0.1, 1, 0.05],
-  grabThrow: ['Lanzamiento', 'N·s', 0, 1200, 10],
-  grabLift: ['Lanzamiento vertical', 'N·s', 0, 600, 10],
+  grabThrow: ['Patada', 'N·s', 0, 1200, 10],
+  grabLift: ['Patada vertical', 'N·s', 0, 600, 10],
 };
 export function validateCombat(config: CombatConfig): void {
   for (const key of Object.keys(COMBAT_FIELDS) as (keyof CombatConfig)[]) {
@@ -174,6 +180,10 @@ export interface CombatStateSnapshot {
   /** Present only while somebody holds this actor. */
   grabbedBy?: string;
   grabCooldown?: number;
+  /** Seconds left exposed after closing the arms on nobody. */
+  grabMiss?: number;
+  /** Progress from 0 to 1 of the held actor towards breaking free. */
+  grabEscape?: number;
 }
 export interface TrapSnapshot {
   id: number;
@@ -189,7 +199,15 @@ export interface StreamSnapshot {
 }
 export interface CombatEvent {
   id: number;
-  kind: 'vomit' | 'dash' | 'trap-trigger' | 'head-poop' | 'grab' | 'throw';
+  kind:
+    | 'vomit'
+    | 'dash'
+    | 'trap-trigger'
+    | 'head-poop'
+    | 'grab'
+    | 'grab-miss'
+    | 'grab-escape'
+    | 'kick';
   targetId?: string;
   range?: number;
   actorId: string;

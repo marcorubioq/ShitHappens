@@ -348,6 +348,27 @@ export function createCharacterView(
           end.quaternion.slerp(sprint, plant);
           front.lerp(forward, plant).normalize();
         }
+        if (index === 3 && Math.abs(motion.kick) > 0.01 && !passive) {
+          // The kicking leg leaves the floor: back at first, then straight ahead.
+          const power = Math.abs(motion.kick);
+          ankle
+            .set(
+              side * 0.02,
+              motion.kick > 0 ? length * -0.12 : length * -0.7,
+              motion.kick > 0 ? length * 1.05 : length * -0.75,
+            )
+            .applyQuaternion(heading)
+            .add(upper.position);
+          end.position.lerp(ankle, power);
+          sprint
+            .copy(heading)
+            .multiply(
+              leanRotation.setFromEuler(
+                leanEuler.set(motion.kick > 0 ? -1.2 : 0.9, 0, 0),
+              ),
+            );
+          end.quaternion.slerp(sprint, power);
+        }
         bendLeg(upper, knees[index - 2]!, end, front);
       }
     },

@@ -1,8 +1,9 @@
 import type { CharacterSnapshot } from './character';
-import type { CombatConfig, CombatSnapshot } from './combat';
-import type { ParticipantSnapshot } from './training';
+import type { CombatConfig } from './combat';
 import type { Vector3 } from './index';
 
+/** Seconds before the kick in which the holder draws the leg back. */
+export const KICK_WINDUP = 0.35;
 const UNREACHABLE = ['downed', 'recovering', 'fallen', 'hanging'];
 
 /** Distance to an enemy in front, or null. Callers still check static walls. */
@@ -20,26 +21,6 @@ export function grabDistance(
   if (distance > config.grabRange || Math.abs(to.y - from.y) > 0.9) return null;
   const ahead = dx * Math.sin(own.facing) + dz * Math.cos(own.facing);
   return ahead >= distance * Math.cos(config.grabHalfAngle) ? distance : null;
-}
-
-/** HUD hint: true while pressing the button would probably catch somebody. */
-export function grabInReach(
-  id: string,
-  participants: readonly ParticipantSnapshot[],
-  combat: CombatSnapshot,
-): boolean {
-  const own = participants.find((p) => p.id === id);
-  if (!own) return false;
-  return participants.some((p) => {
-    const state = combat.actors[p.id];
-    return (
-      p.id !== id &&
-      !p.respawning &&
-      !state?.grabbedBy &&
-      !(state?.immunityRemaining ?? 0) &&
-      grabDistance(own.character, p.character, combat.config) !== null
-    );
-  });
 }
 
 /** Both hands on the sides of the held body, for drawing only. */

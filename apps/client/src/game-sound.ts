@@ -389,7 +389,9 @@ export function gameSound(network: () => NetworkStatus) {
       else if (e.kind === 'vomit') play('vomit_release', 0.7 * k);
       else if (e.kind === 'head-poop') play('head_poop', 0.76 * k);
       else if (e.kind === 'grab') play('ledge_grab', 0.7 * k);
-      else if (e.kind === 'throw') play('body_hit', 0.8 * k);
+      else if (e.kind === 'grab-miss') play('bar_sweep', 0.5 * k, 1.35);
+      else if (e.kind === 'grab-escape') play('ledge_grab', 0.6 * k, 1.3);
+      else if (e.kind === 'kick') play('body_hit', 0.9 * k, 0.85);
     }
     for (const trap of s.combat.traps)
       if (

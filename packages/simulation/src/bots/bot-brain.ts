@@ -3,6 +3,7 @@ import {
   DEFAULT_COMBAT,
   HEAD_POOP_MIN_FALL_SPEED,
   dashDirection,
+  grabDistance,
 } from '@sh/shared';
 import type {
   BotConfig,
@@ -20,6 +21,7 @@ import type {
 
 interface Command {
   jump?: boolean;
+  grab?: boolean;
   due: number;
   x: number;
   z: number;
@@ -40,6 +42,8 @@ export class BotBrain {
     state: 'Idle',
     target: null,
   };
+  private heldTicks = 0;
+  private timesHeld = 0;
   private readonly orbitSide: number;
   constructor(
     private readonly id: string,
@@ -64,6 +68,9 @@ export class BotBrain {
     combatState?: CombatStateSnapshot,
     loot?: LootSnapshot,
   ): PlayerInput {
+    if (combatState?.grabbedBy) {
+      if (this.heldTicks++ === 0) this.timesHeld++;
+    } else this.heldTicks = 0;
     if (own.grip) {
       return {
         seq: this.seq++,
@@ -119,6 +126,8 @@ export class BotBrain {
     }
     const jump = this.current.jump ?? false;
     this.current.jump = false;
+    const grab = this.heldTicks > 0 ? this.struggles() : !!this.current.grab;
+    this.current.grab = false;
     return {
       seq: this.seq++,
       moveX: this.current.x / magnitude,
@@ -126,7 +135,15 @@ export class BotBrain {
       jumpPressed: jump,
       ...(this.current.aim ? { aim: this.current.aim } : {}),
       ...(abilities ? { abilities } : {}),
+      ...(grab ? { grabPressed: true } : {}),
     };
+  }
+  /** About 4.3 to 6.7 presses per second: some bots break free and some do not. */
+  private struggles(): boolean {
+    const index = Number(this.id.split('-').at(-1)) || 0;
+    const every =
+      9 + ((this.config.seed + index * 17 + this.timesHeld * 5) % 6);
+    return this.heldTicks % Math.round(every / 60 / this.dt) === 0;
   }
   private decide(
     own: CharacterSnapshot,
@@ -331,10 +348,18 @@ export class BotBrain {
       Math.hypot(dx, dz) < 0.001
         ? { x: Math.sin(own.facing), z: Math.cos(own.facing) }
         : { x: dx / distance, z: dz / distance };
+    const grab =
+      fight &&
+      sameLevel &&
+      grabDistance(own, target.character, this.combat) !== null &&
+      !combatState?.grab &&
+      (combatState?.grabCooldown ?? 0) === 0 &&
+      phase % 23 === 0;
     return {
       x,
       z,
       state,
+      grab,
       target: goal?.targetId ?? target?.id ?? null,
       aim,
       abilities,
@@ -358,6 +383,7 @@ export class BotBrain {
     this.seq = 0;
     this.decisions = 0;
     this.nextDecision = this.phase();
+    this.heldTicks = this.timesHeld = 0;
     this.queue = [];
     this.current = { due: 0, x: 0, z: 0, state: 'Idle', target: null };
   }
