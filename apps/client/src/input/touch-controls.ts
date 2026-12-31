@@ -88,6 +88,8 @@ export function createTouchControls(actions: {
   turn(radians: number): void;
   /** Angle to the view from behind, or null while the player is down. */
   behind(): number | null;
+  /** True while the player could pick the loot up. */
+  lootInReach(): boolean;
 }) {
   let active = matchMedia('(hover: none) and (pointer: coarse)').matches;
   let stick = { x: 0, y: 0 };
@@ -152,9 +154,6 @@ export function createTouchControls(actions: {
     jump() {
       if (actions.gameplay()) actions.input.pressJump();
     },
-    interact() {
-      if (actions.gameplay()) actions.input.pressInteract();
-    },
     reset,
     /** Once per frame, so a held finger survives input.clear(). */
     update(dt: number) {
@@ -166,6 +165,8 @@ export function createTouchControls(actions: {
         const manual = quiet < FOLLOW_DELAY;
         const turn = follow.update(stick, actions.behind(), manual, dt);
         if (turn) actions.turn(turn);
+        // Walking over the loot is enough: a thumb has no free finger for it.
+        if (actions.lootInReach()) actions.input.pressInteract();
       }
       actions.input.setTouch({
         right: enabled ? stick.x : 0,

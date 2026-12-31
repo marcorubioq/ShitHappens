@@ -188,6 +188,8 @@ async function start() {
   const touch = createTouchControls({
     input,
     gameplay: () => !controller.isPaused() && !view.inspecting,
+    lootInReach: () =>
+      !!currentSnapshot.loot?.targets[currentSnapshot.participants[0]!.id],
     look: (dx, dy) => view.orbitDrag(dx, dy),
     turn: (radians) => view.turn(radians),
     behind() {

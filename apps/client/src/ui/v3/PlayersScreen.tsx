@@ -135,10 +135,10 @@ export function PlayersScreen({
       </details>
       {config.arena === 'loot' && (
         <p className="note">
-          El Botín: F (o ✋ en el celular) recoge una mercancía normal. Llévala
-          a pie al círculo de cualquiera de los baños: se entrega
-          automáticamente por {NORMAL_LOOT_POINTS} puntos. Se suelta al ser
-          derribado.{' '}
+          El Botín: F recoge una mercancía normal; en el celular se recoge al
+          pasar sobre ella. Llévala a pie al círculo de cualquiera de los baños:
+          se entrega automáticamente por {NORMAL_LOOT_POINTS} puntos. Se suelta
+          al ser derribado.{' '}
           {capacity !== 4
             ? 'Este mapa se diseñó para 4 participantes; otras cantidades son experimentales.'
             : ''}

@@ -172,12 +172,10 @@ export function TouchHud({
   controller,
   combat,
   respawning,
-  loot,
 }: {
   controller: LabController;
   combat: CombatSnapshot;
   respawning: boolean;
-  loot: boolean;
 }) {
   const touch = controller.touch;
   const [fullscreen, setFullscreen] = useState(!!document.fullscreenElement);
@@ -276,16 +274,6 @@ export function TouchHud({
           dimmed={blocked}
           down={touch.jump}
         />
-        {loot && (
-          <ActionButton
-            touch={touch}
-            id="grab"
-            name="Agarrar"
-            icon="✋"
-            dimmed={blocked || hanging}
-            down={touch.interact}
-          />
-        )}
       </div>
     </div>
   );

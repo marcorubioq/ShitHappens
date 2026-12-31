@@ -410,7 +410,6 @@ export function App({ controller }: { controller: LabController }) {
               controller={controller}
               combat={session.combat}
               respawning={human.respawning}
-              loot={!!session.loot}
             />
           )}
           {session.arena && (
