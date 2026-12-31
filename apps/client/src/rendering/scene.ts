@@ -176,6 +176,12 @@ export function createScene(
     orbitStick(x: number, y: number, dt: number) {
       follow.orbitStick(x, y, dt);
     },
+    orbitDrag(dx: number, dy: number) {
+      follow.orbitDrag(dx, dy);
+    },
+    turn(radians: number) {
+      follow.turn(radians);
+    },
     zoomStick(value: number, dt: number) {
       follow.zoomStick(value, dt);
     },

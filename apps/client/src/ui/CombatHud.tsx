@@ -12,16 +12,18 @@ export function CombatHud({
   controller,
   combat,
   respawning,
+  touch = false,
 }: {
   controller: LabController;
   combat: CombatSnapshot;
   respawning: boolean;
+  touch?: boolean;
 }) {
   const state = combat.actors[controller.training().participants[0]!.id];
   const stunned = (state?.stunRemaining ?? 0) > 0;
   const selected = controller.selectedSkill();
   const pad = controller.gamepad().active;
-  const fire = pad ? 'RT/R2' : 'clic izquierdo';
+  const fire = touch ? 'el botón' : pad ? 'RT/R2' : 'clic izquierdo';
   const body = controller.snapshot();
   const airborne = !body.grounded;
   const blocked =
@@ -36,7 +38,7 @@ export function CombatHud({
           ? 'Reapareciendo · volverás al escenario'
           : body.grip
             ? body.grip.ready
-              ? `Colgado · ${pad ? 'A/✕' : 'Espacio'} para subir`
+              ? `Colgado · ${touch ? 'toca Subir' : `${pad ? 'A/✕' : 'Espacio'} para subir`}`
               : 'Colgado · aguanta para poder subir'
             : body.state === 'downed'
               ? 'Derribado · recuperando el equilibrio'
@@ -53,20 +55,22 @@ export function CombatHud({
                         : selected === 'trap' && airborne
                           ? state?.airPoopUsed
                             ? body.rebounding
-                              ? `Rebote · ${pad ? 'stick izquierdo' : 'WASD'} para redirigir`
+                              ? `Rebote · ${touch ? 'palanca' : pad ? 'stick izquierdo' : 'WASD'} para redirigir`
                               : 'Mojón aéreo usado · aterriza para rearmar'
                             : descending
                               ? 'Mojón armado · cae alineado sobre una cabeza'
                               : 'Mojón armado · alinea el cuerpo sobre una cabeza'
                           : state && state.immunityRemaining > 0
                             ? `Protección breve · ${state.immunityRemaining.toFixed(1)} s`
-                            : selected
-                              ? `${abilities.find(([id]) => id === selected)![1]} seleccionado · ${fire}${selected === 'pee' ? ' mantenido' : ''}`
-                              : pad
-                                ? 'LB/RB: habilidad · RT/R2: usar · B/○: peo'
-                                : 'Selecciona Q / E / R y usa clic izquierdo'}
+                            : touch
+                              ? ''
+                              : selected
+                                ? `${abilities.find(([id]) => id === selected)![1]} seleccionado · ${fire}${selected === 'pee' ? ' mantenido' : ''}`
+                                : pad
+                                  ? 'LB/RB: habilidad · RT/R2: usar · B/○: peo'
+                                  : 'Selecciona Q / E / R y usa clic izquierdo'}
       </div>
-      {selected === 'vomit' && !blocked && (
+      {!touch && selected === 'vomit' && !blocked && (
         <div
           className="vomit-charge"
           aria-label="Carga de vómito"
@@ -89,49 +93,51 @@ export function CombatHud({
           </div>
         </div>
       )}
-      <div className="ability-slots">
-        {abilities.map(([id, name, key]) => {
-          const cooldown = state?.cooldowns[id] ?? 0;
-          const active = id === 'pee' && state?.channeling;
-          return (
-            <button
-              key={id}
-              data-testid={`ability-${id}`}
-              data-cooldown={cooldown.toFixed(2)}
-              aria-label={name}
-              aria-pressed={id === 'dash' ? undefined : selected === id}
-              data-selected={selected === id}
-              disabled={
-                id === 'dash' && (blocked || cooldown > 0 || !!state?.windup)
-              }
-              className={`ability${active ? ' active' : ''}${selected === id ? ' selected' : ''}`}
-              onClick={
-                id === 'dash'
-                  ? () => controller.useAbility('dash')
-                  : () => controller.selectSkill(id)
-              }
-            >
-              <small>
-                {pad ? (id === 'dash' ? 'B/○' : 'LB/RB · RT/R2') : key}
-              </small>
-              <b>{name}</b>
-              <span>
-                {blocked
-                  ? 'NO DISPONIBLE'
-                  : cooldown > 0
-                    ? `${cooldown.toFixed(1)} s`
-                    : active
-                      ? 'ACTIVO'
-                      : id === 'dash' && state?.airDashUsed
-                        ? '1 AÉREO USADO'
-                        : selected === id
-                          ? 'SELECCIONADO'
-                          : 'LISTO'}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {!touch && (
+        <div className="ability-slots">
+          {abilities.map(([id, name, key]) => {
+            const cooldown = state?.cooldowns[id] ?? 0;
+            const active = id === 'pee' && state?.channeling;
+            return (
+              <button
+                key={id}
+                data-testid={`ability-${id}`}
+                data-cooldown={cooldown.toFixed(2)}
+                aria-label={name}
+                aria-pressed={id === 'dash' ? undefined : selected === id}
+                data-selected={selected === id}
+                disabled={
+                  id === 'dash' && (blocked || cooldown > 0 || !!state?.windup)
+                }
+                className={`ability${active ? ' active' : ''}${selected === id ? ' selected' : ''}`}
+                onClick={
+                  id === 'dash'
+                    ? () => controller.useAbility('dash')
+                    : () => controller.selectSkill(id)
+                }
+              >
+                <small>
+                  {pad ? (id === 'dash' ? 'B/○' : 'LB/RB · RT/R2') : key}
+                </small>
+                <b>{name}</b>
+                <span>
+                  {blocked
+                    ? 'NO DISPONIBLE'
+                    : cooldown > 0
+                      ? `${cooldown.toFixed(1)} s`
+                      : active
+                        ? 'ACTIVO'
+                        : id === 'dash' && state?.airDashUsed
+                          ? '1 AÉREO USADO'
+                          : selected === id
+                            ? 'SELECCIONADO'
+                            : 'LISTO'}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
