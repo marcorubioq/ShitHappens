@@ -110,21 +110,28 @@ test('the camera turns with the player without spinning', async ({ page }) => {
   const cdp = await page.context().newCDPSession(page);
   const thumb = { x: 120, y: 250, id: 1 };
   const start = await yaw(page);
-  // Running towards the camera keeps the view still.
+  // Pulling back turns the player round once, with the camera behind.
   await fingers(cdp, 'touchStart', [thumb]);
   await fingers(cdp, 'touchMove', [{ ...thumb, y: 310 }]);
-  await page.waitForTimeout(900);
-  expect(Math.abs((await yaw(page)) - start)).toBeLessThan(0.05);
-  // Letting go brings the camera round to the player's back.
-  await fingers(cdp, 'touchEnd', []);
   await expect
     .poll(async () => Math.abs((await yaw(page)) - start))
-    .toBeGreaterThan(2.7);
+    .toBeGreaterThan(2.9);
+  await page.waitForTimeout(700);
+  expect(Math.abs((await yaw(page)) - start)).toBeLessThan(3.4);
+  await fingers(cdp, 'touchEnd', []);
   // Steering to the right turns the view with the player.
   const settled = await yaw(page);
   await fingers(cdp, 'touchStart', [thumb]);
-  await fingers(cdp, 'touchMove', [{ ...thumb, x: 180 }]);
-  await expect.poll(() => yaw(page)).toBeLessThan(settled - 0.5);
+  // A thumb trembling on a button must not hold the camera back.
+  const right = { x: thumb.x + 60, y: thumb.y, id: 1 };
+  const dash = { ...(await centre(page, 'touch-dash')), id: 2 };
+  await fingers(cdp, 'touchMove', [right]);
+  await fingers(cdp, 'touchStart', [right, dash]);
+  for (let i = 0; i < 12; i++) {
+    await fingers(cdp, 'touchMove', [right, { ...dash, x: dash.x + (i % 2) }]);
+    await page.waitForTimeout(50);
+  }
+  await expect.poll(() => yaw(page)).toBeLessThan(settled - 0.8);
   await fingers(cdp, 'touchEnd', []);
 });
 

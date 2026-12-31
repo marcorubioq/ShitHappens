@@ -192,7 +192,11 @@ async function start() {
     turn: (radians) => view.turn(radians),
     behind() {
       const { facing, state } = currentSnapshot.participants[0]!.character;
-      return state === 'grounded' ? facing + Math.PI - view.yaw : null;
+      return state === 'grounded' ||
+        state === 'unstable' ||
+        state === 'airborne'
+        ? facing + Math.PI - view.yaw
+        : null;
     },
   });
   const controller: LabController = {

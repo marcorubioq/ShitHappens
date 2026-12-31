@@ -26,7 +26,14 @@ export function createPlayerInput(
   let selected: Exclude<Ability, 'dash'> | null = null;
   let fireHeld = false;
   let pad = { right: 0, forward: 0, fire: false, active: false };
-  let touch = { right: 0, forward: 0, fire: false, active: false };
+  let touch = {
+    right: 0,
+    forward: 0,
+    fire: false,
+    active: false,
+    /** Direction the stick is read in, relative to the camera. */
+    offset: 0,
+  };
   let cursor: { x: number; y: number } | null = null;
   let pressed = { vomitPressed: false, trapPressed: false, dashPressed: false };
   function clear() {
@@ -35,7 +42,7 @@ export function createPlayerInput(
     interact = false;
     fireHeld = false;
     pad = { right: 0, forward: 0, fire: false, active: false };
-    touch = { ...pad };
+    touch = { ...pad, offset: 0 };
     cursor = null;
     movementChord = '';
     pressed = { vomitPressed: false, trapPressed: false, dashPressed: false };
@@ -188,7 +195,7 @@ export function createPlayerInput(
         movementYaw = yaw;
         movementChord = chord;
       }
-      const inputYaw = stableMovement ? movementYaw : yaw;
+      const inputYaw = (stableMovement ? movementYaw : yaw) + touch.offset;
       const result: PlayerInput = {
         seq: seq++,
         moveX:

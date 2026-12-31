@@ -524,7 +524,7 @@ export function MenuV3({ controller }: { controller: LabController }) {
         <footer>
           {screen === 'home' ? (
             <>
-              <span className="eyebrow">SHIT HAPPENS / PRE-ALPHA</span>
+              <span className="eyebrow">PRE-ALPHA / VERSIÓN {__BUILD__}</span>
               <span className="note">
                 {network.role ? `SALA P2P · ${network.code}` : 'PARTIDA LOCAL'}
               </span>
