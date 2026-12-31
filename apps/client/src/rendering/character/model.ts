@@ -421,6 +421,67 @@ function buildGeometry(cut: Cut): THREE.BufferGeometry {
   return geometry;
 }
 
+/** A rough inner body that casts the shadow, so the full one is drawn once. */
+function buildShadow(): THREE.BufferGeometry {
+  const rod = (from: number[], to: number[], radius: number, skin: Skin) => {
+    const a = new THREE.Vector3(...from),
+      b = new THREE.Vector3(...to);
+    const geometry = new THREE.CylinderGeometry(
+      radius,
+      radius,
+      a.distanceTo(b),
+      6,
+      1,
+    )
+      .applyQuaternion(
+        new THREE.Quaternion().setFromUnitVectors(
+          new THREE.Vector3(0, 1, 0),
+          b.clone().sub(a).normalize(),
+        ),
+      )
+      .translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+    return finish(geometry, 'ink', skin);
+  };
+  const { shoulder, hip, arm, leg } = RIG;
+  const parts = [
+    finish(ball(0, 0.17, 0, [0.15, 0.32, 0.11], 8), 'ink', only('body')),
+    finish(ball(0, 0.55, 0, [0.21, 0.14, 0.13], 8), 'ink', only('head')),
+    finish(ball(0, 0.73, 0.05, [0.08, 0.05, 0.1], 6), 'ink', only('head')),
+  ];
+  for (const [side, name] of [
+    [-1, 'left'],
+    [1, 'right'],
+  ] as const) {
+    const sx = side * shoulder.x,
+      hx = side * hip.x,
+      wrist = shoulder.y - arm,
+      knee = hip.y - leg / 2,
+      ankle = hip.y - leg;
+    parts.push(
+      finish(
+        ball(side * 0.205, 0.61, 0, [0.09, 0.17, 0.09], 6),
+        'ink',
+        only('head'),
+      ),
+      rod([sx, shoulder.y, 0], [sx, wrist, 0], 0.04, only(`arm-${name}`)),
+      finish(
+        ball(sx - side * 0.04, wrist, 0, [0.07, 0.045, 0.045], 6),
+        'ink',
+        only(`hand-${name}`),
+      ),
+      rod([hx, hip.y, 0], [hx, knee, 0], 0.055, only(`leg-${name}`)),
+      rod([hx, knee, 0], [hx, ankle, 0], 0.06, only(`knee-${name}`)),
+      finish(
+        ball(hx, ankle - 0.04, 0.05, [0.075, 0.05, 0.12], 6),
+        'ink',
+        only(`foot-${name}`),
+      ),
+    );
+  }
+  return mergeGeometries(parts);
+}
+
+let shadowGeometry: THREE.BufferGeometry | null = null;
 const geometries: Partial<Record<Detail, THREE.BufferGeometry>> = {};
 const textures = new Map<string, THREE.DataTexture>();
 
@@ -433,7 +494,16 @@ export function createCharacterModel(color: string, detail: Detail = 'full') {
   const material = new THREE.MeshStandardMaterial({ map, roughness: 0.6 });
   const mesh = new THREE.SkinnedMesh(geometry, material);
   mesh.name = 'character';
-  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.receiveShadow = true;
+  const shade = (shadowGeometry ??= buildShadow());
+  const shadow = new THREE.SkinnedMesh(
+    shade,
+    // Invisible to the camera; only the light's own pass draws it.
+    new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
+  );
+  shadow.name = 'character-shadow';
+  shadow.castShadow = true;
+  mesh.add(shadow);
   const bones = {} as Record<BoneName, THREE.Bone>;
   const loose: THREE.Bone[] = [];
   for (const name of NAMES) {
@@ -450,8 +520,12 @@ export function createCharacterModel(color: string, detail: Detail = 'full') {
   for (const bone of loose) bone.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(NAMES.map((name) => bones[name]));
   mesh.bind(skeleton, new THREE.Matrix4());
+  shadow.bind(skeleton, new THREE.Matrix4());
   // Moved along with the body: Three.js would measure it only once.
-  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.6);
+  mesh.boundingSphere = shadow.boundingSphere = new THREE.Sphere(
+    new THREE.Vector3(),
+    1.6,
+  );
   return {
     mesh,
     bones,
@@ -459,6 +533,8 @@ export function createCharacterModel(color: string, detail: Detail = 'full') {
     dispose() {
       // Frees the GPU copies; anyone still drawing them uploads them again.
       geometry.dispose();
+      shade.dispose();
+      (shadow.material as THREE.Material).dispose();
       map.dispose();
       material.dispose();
       skeleton.dispose();

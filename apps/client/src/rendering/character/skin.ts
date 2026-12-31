@@ -115,47 +115,64 @@ function palette(color: string): Record<Swatch, string> {
   };
 }
 
+type Paint = (px: number, py: number) => string;
+const parsed = new Map<string, readonly [number, number, number]>();
+function rgb(hex: string) {
+  let value = parsed.get(hex);
+  if (!value) {
+    const n = parseInt(hex.slice(1), 16);
+    value = [n >> 16, (n >> 8) & 255, n & 255];
+    parsed.set(hex, value);
+  }
+  return value;
+}
+/** Paints one quarter, averaging four samples per pixel for soft edges. */
+function paint(data: Uint8Array, u: number, v: number, sample: Paint) {
+  const centred = (value: number) => (value - HALF / 2) / (HALF / 2 - 4);
+  for (let y = 0; y < HALF; y++)
+    for (let x = 0; x < HALF; x++) {
+      const at = ((y + v) * SIZE + x + u) * 4;
+      let r = 0,
+        g = 0,
+        b = 0;
+      for (let i = 0; i < 4; i++) {
+        const value = rgb(
+          sample(
+            centred(x + 0.25 + (i & 1) / 2),
+            centred(y + 0.25 + (i >> 1) / 2),
+          ),
+        );
+        r += value[0];
+        g += value[1];
+        b += value[2];
+      }
+      data[at] = r / 4;
+      data[at + 1] = g / 4;
+      data[at + 2] = b / 4;
+      data[at + 3] = 255;
+    }
+}
+let common: Uint8Array | null = null;
+
 /** One small picture per player colour; hair, eyes and rainbow never change. */
 export function createSkinTexture(color: string): THREE.DataTexture {
+  if (!common) {
+    common = new Uint8Array(SIZE * SIZE * 4);
+    paint(common, HALF, 0, eye);
+    paint(common, HALF, HALF, (x) => stripe(0.5 + x / 2));
+  }
+  const data = common.slice();
   const colors = palette(color);
+  for (let y = 0; y < HALF; y++)
+    for (let x = 0; x < HALF; x++) {
+      const index = Math.floor(x / 32) + 4 * Math.min(1, Math.floor(y / 32));
+      data.set(rgb(colors[SWATCHES[index]!]), (y * SIZE + x) * 4);
+      data[(y * SIZE + x) * 4 + 3] = 255;
+    }
   const light = `#${new THREE.Color(color)
     .lerp(new THREE.Color('#ffffff'), 0.4)
     .getHexString()}`;
-  const parsed = new Map<string, readonly [number, number, number]>();
-  const rgb = (hex: string) => {
-    let value = parsed.get(hex);
-    if (!value) {
-      const n = parseInt(hex.slice(1), 16);
-      value = [n >> 16, (n >> 8) & 255, n & 255];
-      parsed.set(hex, value);
-    }
-    return value;
-  };
-  const sample = (px: number, py: number): string => {
-    if (px < HALF && py < HALF)
-      return colors[
-        SWATCHES[Math.floor(px / 32) + 4 * Math.min(1, Math.floor(py / 32))]!
-      ];
-    const x = ((px % HALF) - HALF / 2) / (HALF / 2 - 4),
-      y = ((py % HALF) - HALF / 2) / (HALF / 2 - 4);
-    if (py < HALF) return eye(x, y);
-    return px < HALF ? belly(x, y, light) : stripe(0.5 + x / 2);
-  };
-  const data = new Uint8Array(SIZE * SIZE * 4);
-  for (let y = 0; y < SIZE; y++)
-    for (let x = 0; x < SIZE; x++) {
-      const at = (y * SIZE + x) * 4;
-      for (const [dx, dy] of [
-        [0.25, 0.25],
-        [0.75, 0.25],
-        [0.25, 0.75],
-        [0.75, 0.75],
-      ]) {
-        const value = rgb(sample(x + dx!, y + dy!));
-        for (let c = 0; c < 3; c++) data[at + c]! += value[c]! / 4;
-      }
-      data[at + 3] = 255;
-    }
+  paint(data, 0, HALF, (x, y) => belly(x, y, light));
   const texture = new THREE.DataTexture(data, SIZE, SIZE);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.magFilter = THREE.LinearFilter;
