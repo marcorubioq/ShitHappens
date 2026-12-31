@@ -16,6 +16,7 @@ export interface PlayerInput {
   moveX: number;
   moveZ: number;
   jumpPressed: boolean;
+  interactPressed?: boolean;
   aim?: { x: number; z: number };
   abilities?: AbilityInput;
 }
@@ -32,15 +33,18 @@ export interface CharacterConfig {
   acceleration: number;
   braking: number;
   airControl: number;
+  reboundAirControl: number;
   jumpCoyoteTime: number;
   jumpBufferTime: number;
   moveResponse: number;
   reversalBraking: number;
   jumpHeight: number;
   jumpGravityScale: number;
+  aimTurnSpeed: number;
   turnStrength: number;
   turnDamping: number;
   maxTurnTorque: number;
+  slopeBalance: number;
   balanceStrength: number;
   balanceDamping: number;
   maxTorque: number;
@@ -66,22 +70,25 @@ export const DEFAULT_CHARACTER: Readonly<CharacterConfig> = Object.freeze({
   acceleration: 24,
   braking: 8,
   airControl: 0.1,
+  reboundAirControl: 0.65,
   jumpCoyoteTime: 0.1,
   jumpBufferTime: 0.12,
   moveResponse: 9,
   reversalBraking: 1.25,
   jumpHeight: 1.1,
   jumpGravityScale: 1.4,
+  aimTurnSpeed: 2,
   turnStrength: 90,
   turnDamping: 28,
   maxTurnTorque: 90,
+  slopeBalance: 2,
   balanceStrength: 360,
   balanceDamping: 60,
   maxTorque: 360,
   linearDamping: 0.1,
   angularDamping: 0.5,
-  recoverySeconds: 1,
-  downSeconds: 1,
+  recoverySeconds: 0.65,
+  downSeconds: 0.7,
   impactGrace: 0.4,
   limbStiffness: 14,
   limbDamping: 2,
@@ -102,15 +109,18 @@ export const CHARACTER_RANGES: Readonly<
   acceleration: [1, 40],
   braking: [0, 20],
   airControl: [0, 1],
+  reboundAirControl: [0, 1],
   jumpCoyoteTime: [0, 0.2],
   jumpBufferTime: [0, 0.2],
   moveResponse: [1, 15],
   reversalBraking: [1, 2],
   jumpHeight: [0.2, 3],
   jumpGravityScale: [1, 3],
+  aimTurnSpeed: [1, 3],
   turnStrength: [10, 180],
   turnDamping: [5, 60],
   maxTurnTorque: [10, 180],
+  slopeBalance: [1, 3],
   balanceStrength: [0, 400],
   balanceDamping: [0, 80],
   maxTorque: [20, 400],
@@ -138,6 +148,21 @@ export function validateCharacter(config: CharacterConfig): void {
 }
 export function validateInput(input: PlayerInput): void {
   if (
+    input.interactPressed !== undefined &&
+    typeof input.interactPressed !== 'boolean'
+  )
+    throw new RangeError('Invalid interaction');
+  if (
+    input.abilities?.vomitHeld !== undefined &&
+    typeof input.abilities.vomitHeld !== 'boolean'
+  )
+    throw new RangeError('Invalid vomitHeld');
+  if (
+    input.abilities?.headPoopArmed !== undefined &&
+    typeof input.abilities.headPoopArmed !== 'boolean'
+  )
+    throw new RangeError('Invalid head poop selection');
+  if (
     input.aim &&
     (!Number.isFinite(input.aim.x) ||
       !Number.isFinite(input.aim.z) ||
@@ -163,6 +188,7 @@ export function validateInput(input: PlayerInput): void {
 }
 export interface CharacterSnapshot {
   grip?: { anchor: Vector3; ready: boolean };
+  rebounding?: boolean;
   tick: number;
   body: BodySnapshot;
   limbs: BodySnapshot[];
@@ -197,11 +223,14 @@ export function parsePreset(text: string): CharacterConfig {
   const expected = Object.keys(DEFAULT_CHARACTER);
   // Additive H1 tuning fields are optional in older version-1 presets.
   const additions = [
+    'reboundAirControl',
     'jumpCoyoteTime',
     'jumpBufferTime',
     'moveResponse',
     'reversalBraking',
     'jumpGravityScale',
+    'slopeBalance',
+    'aimTurnSpeed',
     'turnStrength',
     'turnDamping',
     'maxTurnTorque',

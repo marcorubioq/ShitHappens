@@ -1,3 +1,4 @@
+import { HEAD_POOP_MIN_FALL_SPEED } from '@sh/shared';
 import type { Ability, CombatSnapshot } from '@sh/shared';
 import type { LabController } from './controller';
 
@@ -16,24 +17,78 @@ export function CombatHud({
   combat: CombatSnapshot;
   respawning: boolean;
 }) {
-  const state = combat.actors['player-0'];
+  const state = combat.actors[controller.training().participants[0]!.id];
   const stunned = (state?.stunRemaining ?? 0) > 0;
   const selected = controller.selectedSkill();
+  const pad = controller.gamepad().active;
+  const fire = pad ? 'RT/R2' : 'clic izquierdo';
+  const body = controller.snapshot();
+  const airborne = !body.grounded;
+  const blocked =
+    respawning ||
+    stunned ||
+    ['downed', 'recovering', 'fallen', 'hanging'].includes(body.state);
+  const descending = body.body.velocity.y < -HEAD_POOP_MIN_FALL_SPEED;
   return (
     <div className="combat-hud" aria-label="Habilidades">
       <div className="combat-status" role="status">
-        {stunned
-          ? `Aturdido · ${state!.stunRemaining.toFixed(1)} s`
-          : state?.windup
-            ? `${state.windup.ability === 'vomit' ? 'Preparando vómito' : 'Preparando trampa'} · ${state.windup.remaining.toFixed(1)} s`
-            : state?.channeling
-              ? `Chorro · ${state.channelRemaining.toFixed(1)} s`
-              : state && state.immunityRemaining > 0
-                ? `Protección anti-stun · ${state.immunityRemaining.toFixed(1)} s`
-                : selected
-                  ? `${abilities.find(([id]) => id === selected)![1]} seleccionado · clic izquierdo${selected === 'pee' ? ' mantenido' : ''}`
-                  : 'Selecciona Q / E / R y usa clic izquierdo'}
+        {respawning || body.state === 'fallen'
+          ? 'Reapareciendo · volverás al escenario'
+          : body.grip
+            ? body.grip.ready
+              ? `Colgado · ${pad ? 'A/✕' : 'Espacio'} para subir`
+              : 'Colgado · aguanta para poder subir'
+            : body.state === 'downed'
+              ? 'Derribado · recuperando el equilibrio'
+              : body.state === 'recovering'
+                ? 'Levantándose · recuperando el control'
+                : stunned
+                  ? `Aturdido · ${state!.stunRemaining.toFixed(1)} s`
+                  : state?.vomitCharging
+                    ? `Cargando vomito - suelta ${fire} para disparar`
+                    : state?.windup
+                      ? `${state.windup.ability === 'vomit' ? 'Preparando vómito' : 'Preparando trampa'} · ${state.windup.remaining.toFixed(1)} s`
+                      : state?.channeling
+                        ? `Chorro · ${state.channelRemaining.toFixed(1)} s`
+                        : selected === 'trap' && airborne
+                          ? state?.airPoopUsed
+                            ? body.rebounding
+                              ? `Rebote · ${pad ? 'stick izquierdo' : 'WASD'} para redirigir`
+                              : 'Mojón aéreo usado · aterriza para rearmar'
+                            : descending
+                              ? 'Mojón armado · cae alineado sobre una cabeza'
+                              : 'Mojón armado · alinea el cuerpo sobre una cabeza'
+                          : state && state.immunityRemaining > 0
+                            ? `Protección breve · ${state.immunityRemaining.toFixed(1)} s`
+                            : selected
+                              ? `${abilities.find(([id]) => id === selected)![1]} seleccionado · ${fire}${selected === 'pee' ? ' mantenido' : ''}`
+                              : pad
+                                ? 'LB/RB: habilidad · RT/R2: usar · B/○: peo'
+                                : 'Selecciona Q / E / R y usa clic izquierdo'}
       </div>
+      {selected === 'vomit' && !blocked && (
+        <div
+          className="vomit-charge"
+          aria-label="Carga de vómito"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round((state?.vomitCharge ?? 0) * 100)}
+        >
+          <span>
+            {state?.vomitCharging
+              ? `CARGANDO ${Math.round((state.vomitCharge ?? 0) * 100)}% - SUELTA PARA VOMITAR`
+              : `MANTÉN ${fire.toUpperCase()} PARA CARGAR`}
+          </span>
+          <div>
+            <i
+              style={{
+                width: `${state?.windup?.ability === 'vomit' ? (state.vomitCharge ?? 0) * 100 : 0}%`,
+              }}
+            />
+          </div>
+        </div>
+      )}
       <div className="ability-slots">
         {abilities.map(([id, name, key]) => {
           const cooldown = state?.cooldowns[id] ?? 0;
@@ -47,8 +102,7 @@ export function CombatHud({
               aria-pressed={id === 'dash' ? undefined : selected === id}
               data-selected={selected === id}
               disabled={
-                id === 'dash' &&
-                (respawning || stunned || cooldown > 0 || !!state?.windup)
+                id === 'dash' && (blocked || cooldown > 0 || !!state?.windup)
               }
               className={`ability${active ? ' active' : ''}${selected === id ? ' selected' : ''}`}
               onClick={
@@ -57,18 +111,22 @@ export function CombatHud({
                   : () => controller.selectSkill(id)
               }
             >
-              <small>{key}</small>
+              <small>
+                {pad ? (id === 'dash' ? 'B/○' : 'LB/RB · RT/R2') : key}
+              </small>
               <b>{name}</b>
               <span>
-                {cooldown > 0
-                  ? `${cooldown.toFixed(1)} s`
-                  : active
-                    ? 'ACTIVO'
-                    : id === 'dash' && state?.airDashUsed
-                      ? '1 AÉREO USADO'
-                      : selected === id
-                        ? 'SELECCIONADO'
-                        : 'LISTO'}
+                {blocked
+                  ? 'NO DISPONIBLE'
+                  : cooldown > 0
+                    ? `${cooldown.toFixed(1)} s`
+                    : active
+                      ? 'ACTIVO'
+                      : id === 'dash' && state?.airDashUsed
+                        ? '1 AÉREO USADO'
+                        : selected === id
+                          ? 'SELECCIONADO'
+                          : 'LISTO'}
               </span>
             </button>
           );

@@ -16,6 +16,7 @@ export class FoodModel {
     spin: 0,
     bounces: 0,
     settled: false,
+    floor: null as number | null,
     color: 0,
   }));
   private cursor = 0;
@@ -29,9 +30,20 @@ export class FoodModel {
       z: number,
       below: number,
     ) => number | null,
+    private readonly rate = 48,
   ) {}
   update(dt: number, emitters: readonly LiquidEmitter[]) {
     this.accumulator += Math.min(dt, 0.05);
+    const floors = emitters.map((emitter) => {
+      if (!this.surface) return 0;
+      const { origin, direction } = emitter;
+      const distance = 5.4 * Math.sqrt(Math.max(0, origin.y) / 8);
+      return this.surface(
+        origin.x + direction.x * distance,
+        origin.z + direction.z * distance,
+        origin.y,
+      );
+    });
     const step = 1 / 120;
     while (this.accumulator + Number.EPSILON >= step) {
       this.accumulator = Math.max(0, this.accumulator - step);
@@ -43,15 +55,12 @@ export class FoodModel {
           continue;
         }
         if (p.settled) continue;
-        const previousY = p.y;
         p.x += p.vx * step;
         p.z += p.vz * step;
         p.y += p.vy * step - 8 * step * step;
         p.vy -= 16 * step;
         p.spin += step * (3 + Math.abs(p.vx));
-        const floor = this.surface
-          ? this.surface(p.x, p.z, previousY - p.radius + 0.05)
-          : 0;
+        const floor = p.floor;
         if (
           floor !== null &&
           Math.abs(p.x) <= this.extent &&
@@ -72,8 +81,8 @@ export class FoodModel {
       }
       for (const owner of this.credit.keys())
         if (!emitters.some((e) => e.id === owner)) this.credit.delete(owner);
-      for (const e of emitters) {
-        let credit = (this.credit.get(e.id) ?? 0) + 48 * step;
+      for (const [index, e] of emitters.entries()) {
+        let credit = (this.credit.get(e.id) ?? 0) + this.rate * step;
         while (credit >= 1) {
           credit--;
           const p = this.pieces[this.cursor]!;
@@ -94,6 +103,7 @@ export class FoodModel {
             spin: n * 2.399,
             bounces: 0,
             settled: false,
+            floor: floors[index] ?? null,
             color: n % 5,
           });
         }

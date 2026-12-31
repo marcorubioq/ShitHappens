@@ -83,9 +83,12 @@ body {
   width: 100%;
   height: 100%;
   touch-action: none;
-  cursor: grab;
+  cursor: default;
 }
-#scene canvas:active {
+#scene canvas[data-aiming='true'] {
+  cursor: crosshair;
+}
+#scene canvas[data-orbiting='true'] {
   cursor: grabbing;
 }
 #ui {
@@ -299,6 +302,14 @@ footer {
   padding: 18px;
   z-index: 5;
   box-shadow: 0 12px 40px #0006;
+}
+.ui-hidden .network-debug-overlay {
+  display: block;
+}
+.network-debug-overlay {
+  position: fixed;
+  z-index: 1100;
+  overflow-wrap: anywhere;
 }
 .debug-panel .close {
   padding: 2px 6px;
@@ -721,4 +732,55 @@ summary {
   .key-guide p {
     font-size: 9px;
   }
+}
+
+.vomit-charge {
+  width: 280px;
+  margin: 6px auto;
+  text-align: center;
+  font-size: 11px;
+  color: #d9ee83;
+}
+.vomit-charge > div {
+  height: 9px;
+  border: 1px solid #b4c86b;
+  border-radius: 6px;
+  background: #162019;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.vomit-charge i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #92b536, #f2df68);
+}
+
+.loot-hud {
+  position: fixed;
+  left: 50%;
+  top: 112px;
+  transform: translateX(-50%);
+  background: #212719e8;
+  border: 1px solid #9d8953;
+  border-radius: 7px;
+  padding: 8px 14px;
+  color: #f5db99;
+  font-size: 12px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.start-countdown {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 25;
+  font-size: clamp(90px, 14vw, 180px);
+  font-weight: 900;
+  color: #e5ff76;
+  text-shadow:
+    0 6px 0 #172515,
+    0 0 50px #142210;
 }

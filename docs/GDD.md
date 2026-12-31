@@ -28,3 +28,23 @@ Personajes originales caricaturescos, sin desnudez necesaria; efectos estilizado
 ## Fuera de alcance
 
 Buffs, medidores corporales, lanzamiento de caca, vehículos, soft body volumétrico, matchmaking público, cuentas, progresión, personalización, compras, mobile y mapas adicionales. No desarrollar hasta que el núcleo haya sido validado.
+
+## Revisión local autorizada: doce bots
+
+El usuario pide mantener doce bots de forma permanente en entrenamiento local (trece participantes con el humano). Esto sustituye el límite local de tres bots descrito en el MVP original. Online sigue sin implementarse y su capacidad no se cambia en esta tarea. Arena existente con cuatro placas direccionales y hélice reforzada; sin mapas extra.
+
+## Ciclo local solicitado
+
+Configuración inicial de tres rondas de 120 segundos, editable de 1–9 rondas y 30–600 segundos por ronda. Clasificación por KOs acumulados y menos caídas, empate completo compartido. Resumen, siguiente ronda, podio y revancha implementados localmente antes del trabajo de red por solicitud expresa del usuario. Doce bots por defecto. No implica aceptación automática de hitos ni implementación de multiplayer.
+
+## Online P2P: primera etapa autorizada
+
+Dos humanos, anfitrión autoritativo y hasta dos bots con las mismas reglas. Salas privadas mediante código y WebRTC; señalización mínima sin servidor de física. Esta elección sustituye Colyseus en la etapa actual por solicitud del usuario. Cuatro humanos y despliegue entre redes quedan pendientes. El modo local de doce bots permanece disponible.
+
+## Excepcion autorizada: El Botin
+
+El usuario autoriza una segunda variante local manteniendo el mapa original. [GDD El Botin](loot/GAME_DESIGN_LOOT.md) especifica el modo futuro; entrega actual limitada a auditoria y geometria estatica L0/L1. Imagen isometrica aprobada para distribucion espacial, GDD para funciones. Mercancias, robos, entregas y doradas quedan pendientes de validar geometria. No cambia alcance del online en pausa ni acepta automaticamente hitos.
+
+## Avance autorizado a L2
+
+Tras el greybox, usuario autoriza recoger con F una caca normal, transporte con manos sobre cabeza, perdida fisica y recuperacion. Esta implementacion parcial valida la mercancia antes de entregas/robo/doradas. No implica aceptacion global de El Botin ni autorizacion para avanzar mas fases.

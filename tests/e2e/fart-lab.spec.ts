@@ -114,6 +114,6 @@ test('lab validates and round trips JSON presets, restores values and repeats au
   await expect(page.getByTestId('fart-particles')).toHaveText('0');
   await page.getByRole('link', { name: '← Entrenamiento' }).click();
   await expect(
-    page.getByRole('dialog', { name: 'Entrenamiento' }),
+    page.getByRole('dialog', { name: 'Lobby de partida' }),
   ).toBeVisible();
 });

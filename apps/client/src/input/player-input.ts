@@ -9,6 +9,7 @@ export function isEditing(target: EventTarget | null): boolean {
 }
 export function createPlayerInput(
   actions: {
+    gameplayEnabled?(): boolean;
     toggleDebug(): void;
     reset(): void;
     impact(): void;
@@ -18,17 +19,21 @@ export function createPlayerInput(
 ) {
   const held = new Set<string>();
   let jump = false;
+  let interact = false;
   let seq = 0;
   let movementChord = '';
   let movementYaw = 0;
   let selected: Exclude<Ability, 'dash'> | null = null;
   let fireHeld = false;
+  let pad = { right: 0, forward: 0, fire: false, active: false };
   let cursor: { x: number; y: number } | null = null;
   let pressed = { vomitPressed: false, trapPressed: false, dashPressed: false };
   function clear() {
     held.clear();
     jump = false;
+    interact = false;
     fireHeld = false;
+    pad = { right: 0, forward: 0, fire: false, active: false };
     cursor = null;
     movementChord = '';
     pressed = { vomitPressed: false, trapPressed: false, dashPressed: false };
@@ -48,10 +53,12 @@ export function createPlayerInput(
       if (!event.repeat) actions.toggleDebug();
       return;
     }
+    if (actions.gameplayEnabled && !actions.gameplayEnabled()) return;
     if (isEditing(event.target)) return;
     if (event.code === 'Escape' && !event.repeat) actions.menu?.();
     if (
       [
+        'KeyF',
         'KeyW',
         'KeyA',
         'KeyS',
@@ -72,6 +79,7 @@ export function createPlayerInput(
       held.add(event.code);
       if (!event.repeat) {
         if (event.code === 'Space') jump = true;
+        if (event.code === 'KeyF') interact = true;
         if (event.code === 'KeyQ') selectSkill('pee');
         if (event.code === 'KeyE') selectSkill('vomit');
         if (event.code === 'KeyR') selectSkill('trap');
@@ -87,7 +95,19 @@ export function createPlayerInput(
     if (isEditing(event.target)) clear();
   }
   function pointerDown(event: PointerEvent) {
+    if (actions.gameplayEnabled && !actions.gameplayEnabled()) return;
     if (!(event.target instanceof HTMLCanvasElement)) return;
+    if (
+      event.target.dataset.inspection &&
+      event.target.dataset.inspection !== 'gameplay'
+    )
+      return;
+    if (
+      event.defaultPrevented ||
+      (document.pointerLockElement !== event.target &&
+        event.target.dataset.cameraFallback !== 'true')
+    )
+      return;
     if (event.button === 0) {
       cursor = { x: event.clientX, y: event.clientY };
       fireHeld = true;
@@ -106,6 +126,10 @@ export function createPlayerInput(
   }
   function pointerMove(event: PointerEvent) {
     if (!(event.target instanceof HTMLCanvasElement)) return;
+    if (document.pointerLockElement === event.target) {
+      cursor = null;
+      return;
+    }
     cursor = event.buttons & 2 ? null : { x: event.clientX, y: event.clientY };
   }
   function context(event: MouseEvent) {
@@ -121,6 +145,15 @@ export function createPlayerInput(
   target.addEventListener('pointermove', pointerMove);
   target.addEventListener('contextmenu', context);
   return {
+    setGamepad(value: typeof pad) {
+      pad = value;
+    },
+    gamepadJump() {
+      jump = true;
+    },
+    gamepadInteract() {
+      interact = true;
+    },
     clear,
     useAbility,
     selectSkill,
@@ -132,11 +165,13 @@ export function createPlayerInput(
       stableMovement = false,
     ): PlayerInput {
       const right =
+        pad.right ||
         Number(held.has('KeyD') || held.has('ArrowRight')) -
-        Number(held.has('KeyA') || held.has('ArrowLeft'));
+          Number(held.has('KeyA') || held.has('ArrowLeft'));
       const forward =
+        pad.forward ||
         Number(held.has('KeyW') || held.has('ArrowUp')) -
-        Number(held.has('KeyS') || held.has('ArrowDown'));
+          Number(held.has('KeyS') || held.has('ArrowDown'));
       const length = Math.max(1, Math.hypot(right, forward));
       const chord = `${right}:${forward}`;
       if (chord !== movementChord) {
@@ -151,14 +186,22 @@ export function createPlayerInput(
         moveZ:
           (-right * Math.sin(inputYaw) - forward * Math.cos(inputYaw)) / length,
         jumpPressed: jump,
+        interactPressed: interact,
         abilities: {
           ...NO_ABILITIES,
           ...pressed,
-          peeHeld: fireHeld && selected === 'pee',
+          peeHeld: (fireHeld || pad.fire) && selected === 'pee',
+          vomitHeld: (fireHeld || pad.fire) && selected === 'vomit',
+          headPoopArmed: selected === 'trap',
         },
-        ...(aim ? { aim } : {}),
+        ...(pad.active
+          ? { aim: { x: -Math.sin(yaw), z: -Math.cos(yaw) } }
+          : aim
+            ? { aim }
+            : {}),
       };
       jump = false;
+      interact = false;
       pressed = { vomitPressed: false, trapPressed: false, dashPressed: false };
       return result;
     },

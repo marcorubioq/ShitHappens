@@ -9,6 +9,7 @@ export default ts.config(
       'test-results/**',
       'playwright-report/**',
       'shit-happens-plan/**',
+      'UI_References/**',
     ],
   },
   js.configs.recommended,

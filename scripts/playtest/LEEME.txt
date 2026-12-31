@@ -1,0 +1,56 @@
+SHIT HAPPENS - PLAYTEST P2P HASTA 10 HUMANOS - UI V3
+
+Todos deben extraer TODO el ZIP. Windows 10/11, Edge o Chrome con WebGL2.
+No necesitan instalar Node.js ni dependencias. No abrir juego/index.html directamente.
+
+EN LA MISMA RED (LAN)
+1. SOLO UNA PERSONA abre Servidor.cmd y deja esa ventana abierta.
+   El servidor muestra las direcciones LAN/VPN disponibles (puerto TCP 8787).
+2. TODOS abren Jugar.cmd y dejan esa ventana abierta.
+   Jugar.exe tambien esta disponible como lanzador alternativo.
+3. TODOS pulsan JUGAR, eligen modo y CONTINUAR hasta JUGADORES Y BOTS.
+   Abren Servidor de salas y escriben la MISMA direccion del servidor en
+   "Servidor de salas": ws://IP-DEL-SERVIDOR:8787/signal
+   La persona que ejecuta el servidor puede usar ws://127.0.0.1:8787/signal
+4. Una persona pulsa Crear sala y comparte el codigo de seis caracteres.
+5. Los demas escriben ese codigo y pulsan Unirse. Esperen a que todos esten listos.
+6. El anfitrion configura bots, continua por mapa/rondas/revision y pulsa A JUGAR.
+
+La cantidad total se configura con los bots disponibles (hasta 13 participantes).
+Cada humano que entra reemplaza un bot y mantiene ese total.
+Maximo 10 humanos incluyendo anfitrion. Entradas solo desde lobby.
+Si sale un invitado durante la ronda, un bot toma su mismo personaje.
+Si sale el anfitrion, la sala termina. No hay migracion de anfitrion.
+El Botin L2 admite P2P: una mercancia normal, F recoge, perdida por derribo.
+La entrega es automatica al entrar a pie al circulo de cualquier bano: 5 puntos.
+No hay cacas doradas. La arena original sigue disponible. Interfaz UI V3.
+
+SI ESTAN EN REDES DISTINTAS
+1. La persona que organiza despliega el servidor de salas en Render (ver README
+   del repositorio) y comparte su URL. Abran https://SU-SERVIDOR.onrender.com/health
+   y esperen el JSON de Shit Happens signaling si el servicio estaba dormido.
+2. Todos abren Jugar.cmd. En JUGAR > JUGADORES Y BOTS > Servidor de salas,
+   todos ponen la misma direccion: wss://SU-SERVIDOR.onrender.com/signal
+3. El anfitrion crea una sala y manda el codigo. Los demas entran con ese codigo.
+   Con Render, pueden dejar cerrado Servidor.cmd.
+4. F2 muestra el estado de senalizacion, ICE, ruta seleccionada, RTT y errores
+   desde la sala o en partida. host indica candidato local, srflx o prflx una
+   direccion descubierta por ICE, y relay indica TURN. Un aviso ICE puede
+   coexistir con una conexion valida por otra ruta.
+
+Google STUN viene configurado por defecto. Algunas redes requieren un relay TURN.
+Si ambos llegan a la sala, pero ICE falla, prueben desde otra red o configuren
+TURN en el servidor de salas. Compartan los estados de F2 y VERSION.txt si falla.
+
+CONTROLES
+Menu con mando: analogico o cruceta para mover el foco azul, A para avanzar o activar, X para volver.
+En Opciones, izquierda/derecha ajustan el volumen del control marcado.
+Clic en escenario captura mouse. Mover mouse gira camara, rueda zoom.
+WASD/flechas mueve; Espacio salta/sube borde tras tres segundos.
+Q/E/R seleccionan meao/vomito/trampa; clic izquierdo usa. Mantener carga vomito.
+Shift: peo/dash. F: recoger mercancia en El Botin.
+Escape: menu. H: mostrar/ocultar auxiliares (ocultos al comenzar).
+Tab: marcador. F2: diagnosticos. F6: inspeccion de El Botin.
+Alt+Tab libera controles. Mantener la ventana del anfitrion activa para jugar.
+
+Para informar problemas: VERSION.txt, PC/navegador, acciones realizadas y video.

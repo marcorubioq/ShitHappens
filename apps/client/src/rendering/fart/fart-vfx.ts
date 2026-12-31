@@ -20,17 +20,18 @@ export function buttSocket(
 }
 const vertexShader = `
 attribute float puffSize; attribute float puffAngle; attribute float puffAge; attribute float puffSeed;
-varying vec2 vUv; varying float vAge; varying float vSeed;
+varying vec2 vUv; varying float vAge; varying float vSeed; varying float vDepth;
 void main() {
   vUv=uv; vAge=puffAge; vSeed=puffSeed;
   float c=cos(puffAngle),s=sin(puffAngle);
   vec2 p=mat2(c,-s,s,c)*position.xy*puffSize;
   vec4 center=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
+  vDepth=-center.z;
   gl_Position=projectionMatrix*(center+vec4(p,0.,0.));
 }`;
 const fragmentShader = `
-uniform vec3 startColor; uniform vec3 endColor; uniform float opacity;
-varying vec2 vUv; varying float vAge; varying float vSeed;
+uniform vec3 startColor; uniform vec3 endColor; uniform float opacity; uniform float cameraClearance;
+varying vec2 vUv; varying float vAge; varying float vSeed; varying float vDepth;
 void main() {
   vec2 p=(vUv-.5)*2.;
   float angle=atan(p.y,p.x);
@@ -43,6 +44,7 @@ void main() {
   color=mix(color,color*vec3(.73,.68,.5),fract(vSeed*.73)*.3);
   float fade=smoothstep(0.,.06,vAge)*(1.-smoothstep(.35,1.,vAge));
   float alpha=edge*fade*opacity*(.72+curl*.28);
+  if(cameraClearance>0.) alpha*=smoothstep(.3,cameraClearance,vDepth);
   if(alpha<.005) discard;
   gl_FragColor=vec4(color*light,alpha);
   #include <tonemapping_fragment>
@@ -88,6 +90,7 @@ export class FartVFX {
       startColor: { value: new THREE.Color() },
       endColor: { value: new THREE.Color() },
       opacity: { value: 0.7 },
+      cameraClearance: { value: 0 },
     },
   });
   private readonly mesh = new THREE.InstancedMesh(
@@ -158,6 +161,9 @@ export class FartVFX {
     this.material.uniforms.endColor!.value.set(config.endColor);
     this.material.uniforms.opacity!.value = config.opacity;
     this.lineMaterial.visible = config.speedLines;
+  }
+  setCameraClearance(distance: number) {
+    this.material.uniforms.cameraClearance!.value = Math.max(0, distance);
   }
   trigger(owner: number, socket: FartSocket) {
     this.jets.set(owner, { age: 0, credit: 0 });

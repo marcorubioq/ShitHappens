@@ -7,6 +7,9 @@ export interface ChaseMotion {
   facing: number;
   grounded: boolean;
   hanging?: Vector3;
+  relocating?: boolean;
+  overview?: boolean;
+  lookHeight?: number;
 }
 /** Player-owned orbit: movement, reversal and torso wobble never rotate the view. */
 export class ChaseRig {
@@ -33,7 +36,7 @@ export class ChaseRig {
     dt = Math.min(dt, 0.05);
     const targetY = motion.hanging
       ? motion.hanging.y + 0.12
-      : Math.max(-3, position.y) + 0.3;
+      : Math.max(-3, position.y) + (motion.lookHeight ?? 0.3);
     if (!this.initialized) {
       this.target.set(position.x, targetY, position.z);
       this.yaw = motion.facing + Math.PI;
@@ -47,18 +50,25 @@ export class ChaseRig {
         Math.cos(wanted - this.yaw),
       );
       this.yaw += THREE.MathUtils.clamp(
-        difference * (1 - Math.exp(-4 * dt)),
-        -2.8 * dt,
-        2.8 * dt,
+        difference * (1 - Math.exp(-7 * dt)),
+        -4.2 * dt,
+        4.2 * dt,
       );
       if (Math.abs(difference) < 0.01) this.center = false;
     }
-    const horizontal = 1 - Math.exp(-16 * dt);
+    const horizontal = 1 - Math.exp(-(motion.relocating ? 4 : 16) * dt);
     this.target.x += (position.x - this.target.x) * horizontal;
     this.target.z += (position.z - this.target.z) * horizontal;
     // Slower height tracking in flight; hanging frames the ledge instead of diving.
     this.target.y +=
       (targetY - this.target.y) *
-      (1 - Math.exp(-(motion.grounded || motion.hanging ? 7 : 2.2) * dt));
+      (1 -
+        Math.exp(
+          -(motion.relocating
+            ? 4
+            : motion.grounded || motion.hanging
+              ? 7
+              : 2.2) * dt,
+        ));
   }
 }

@@ -40,7 +40,14 @@ it('respawns every fallen participant at a safe free pad without adding bodies',
       const generation = session
         .snapshot()
         .participants.find((p) => p.id === id)!.generation;
-      session.applyImpact(id, { x: 1800, y: 0, z: 0 }, { x: 0, y: 0, z: 0 });
+      const position = session.snapshot().participants.find((p) => p.id === id)!
+        .character.body.position;
+      // Eject toward the nearest outer edge: crossing the full arena is not guaranteed after balance/AI changes.
+      const impulse =
+        Math.abs(position.x) >= Math.abs(position.z)
+          ? { x: (Math.sign(position.x) || 1) * 1800, y: 0, z: 0 }
+          : { x: 0, y: 0, z: (Math.sign(position.z) || 1) * 1800 };
+      session.applyImpact(id, impulse, { x: 0, y: 0, z: 0 });
       let sawRespawn = false;
       let returned = false;
       for (let tick = 0; tick < 720; tick++) {
@@ -156,9 +163,54 @@ it('runs 180 simulated seconds with one human input stream and three bots', asyn
 }, 30000);
 
 it('rejects invalid bot counts and tuning', async () => {
-  for (const bots of [-1, 4, 1.5, NaN])
+  for (const bots of [-1, 13, 1.5, NaN])
     await expect(LocalGameSession.create({ bots })).rejects.toThrow(RangeError);
   await expect(
     LocalGameSession.create({ botConfig: { ...DEFAULT_BOTS, aggression: 2 } }),
   ).rejects.toThrow(RangeError);
 });
+
+it.each(['vertical', 'loot'] as const)(
+  'respawn in %s stays inland and waits when every pad has a poop trap',
+  async (arena) => {
+    const session = await LocalGameSession.create({ arena, bots: 0 });
+    try {
+      // Inspect the candidate policy without waiting for a random KO or moving bots.
+      const policy = session as unknown as {
+        safeSpawn(id: string): { x: number; y: number; z: number } | undefined;
+        spawnPoints(): { x: number; y: number; z: number }[];
+        surface(x: number, z: number): number | null;
+        walkable(x: number, z: number, y: number, margin: number): boolean;
+        combat: { snapshot(): import('@sh/shared').CombatSnapshot };
+      };
+      for (let i = 0; i < 2; i++) session.step();
+      const safe = policy.safeSpawn('player-0');
+      expect(safe).toBeDefined();
+      expect(
+        policy.walkable(
+          safe!.x,
+          safe!.z,
+          policy.surface(safe!.x, safe!.z)!,
+          1.75,
+        ),
+      ).toBe(true);
+      const snapshot = policy.combat.snapshot();
+      const pads = policy.spawnPoints();
+      policy.combat.snapshot = () => ({
+        ...snapshot,
+        traps: pads.map((position, index) => ({
+          id: index,
+          ownerId: 'player-0',
+          position: { ...position, y: position.y - 1.4 },
+          remaining: 10,
+          age: 0,
+        })),
+      });
+      expect(policy.safeSpawn('player-0')).toBeUndefined();
+      policy.combat.snapshot = () => snapshot;
+      expect(policy.safeSpawn('player-0')).toBeDefined();
+    } finally {
+      session.dispose();
+    }
+  },
+);

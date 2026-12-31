@@ -7,6 +7,7 @@ import { arenaHeight, arenaBaseSafe } from '@sh/shared';
 import type { LiquidEmitter, LiquidHit, LiquidParticle } from './model';
 
 interface Burst {
+  range: number;
   event: number;
   owner: string;
   generation: number;
@@ -29,23 +30,32 @@ export function createVomitView(
   extent: number,
   obstacles: THREE.Object3D[] = [],
   vertical = false,
+  surface?: {
+    floorSupport(x: number, z: number): boolean;
+    height(x: number, z: number, below: number): number | null;
+  },
+  reducedEffects = false,
 ) {
   const model = new LiquidModel({
-    capacity: 1280,
-    rate: 400,
+    capacity: reducedEffects ? 480 : 1280,
+    rate: reducedEffects ? 170 : 400,
     gravity: 16,
     speed: 10.5,
     lift: 1,
     radius: 0.044,
     lifetime: 1.15,
-    splashCount: 5,
+    splashCount: reducedEffects ? 1 : 5,
   });
   const collision = new LiquidCollision(
     extent,
     obstacles,
-    vertical ? arenaBaseSafe : undefined,
+    surface?.floorSupport ?? (vertical ? arenaBaseSafe : undefined),
   );
-  const food = new FoodModel(extent, vertical ? arenaHeight : undefined);
+  const food = new FoodModel(
+    extent,
+    surface?.height ?? (vertical ? arenaHeight : undefined),
+    reducedEffects ? 18 : 48,
+  );
   const foodGeometry = new THREE.IcosahedronGeometry(1, 0);
   const foodMaterial = new THREE.MeshStandardMaterial({ roughness: 0.48 });
   const foodMesh = new THREE.InstancedMesh(
@@ -66,7 +76,7 @@ export function createVomitView(
   const material = new THREE.MeshPhysicalMaterial({
     color: '#ffffff',
     roughness: 0.29,
-    clearcoat: 0.85,
+    clearcoat: reducedEffects ? 0 : 0.85,
     clearcoatRoughness: 0.18,
     metalness: 0,
   });
@@ -144,18 +154,17 @@ export function createVomitView(
     stainCursor = (stainCursor + 1) % stains.length;
     stain.active = true;
     stain.x = hit.point.x;
-    stain.y = vertical ? Math.max(0, hit.point.y) + 0.018 : 0.018;
+    stain.y = surface
+      ? hit.point.y + 0.018
+      : vertical
+        ? Math.max(0, hit.point.y) + 0.018
+        : 0.018;
     stain.z = hit.point.z;
     stain.age = 0;
     stain.size = 0.08 + (stainSerial % 7) * 0.018;
     stain.rotation = stainSerial * 2.399;
     stain.color = stainSerial++ % palette.length;
   }
-  const trace: typeof collision.trace = (from, to, owner, radius) => {
-    const hit = collision.trace(from, to, owner, radius);
-    if (hit) mark(hit, radius);
-    return hit;
-  };
   const point = (p: LiquidParticle, target: THREE.Vector3) =>
     target.set(
       p.previous.x + (p.position.x - p.previous.x) * model.alpha,
@@ -197,6 +206,7 @@ export function createVomitView(
         const actor = participants.find((p) => p.id === event.actorId);
         if (actor && !actor.respawning)
           bursts.push({
+            range: event.range ?? snapshot.config.vomitRange,
             event: event.id,
             owner: actor.id,
             generation: actor.generation,
@@ -221,18 +231,18 @@ export function createVomitView(
           generation: burst.generation,
           origin: {
             x: p.x + direction.x * 0.36,
-            y: Math.max(0.25, p.y + 0.13),
+            y: surface ? p.y + 0.13 : Math.max(0.25, p.y + 0.13),
             z: p.z + direction.z * 0.36,
           },
           direction,
           velocity,
-          range: snapshot.config.vomitRange,
+          range: burst.range,
           spread: Math.min(snapshot.config.vomitHalfAngle, 0.11),
           roundSpray: true,
           intensity: 0.45 + Math.sin(progress * Math.PI * 3) ** 2 * 1.05,
         });
       }
-      model.update(dt, emitters, trace);
+      model.update(dt, emitters, collision.trace, mark);
       food.update(dt, emitters);
       for (const burst of bursts) burst.remaining -= dt;
       bursts = bursts.filter((burst) => burst.remaining > 0);
@@ -257,6 +267,7 @@ export function createVomitView(
         blobs.setColorAt(blobCount++, palette[p.serial % palette.length]!);
         const older = model.particles[p.link];
         if (
+          (reducedEffects && p.serial % 2 !== 0) ||
           p.kind !== 'stream' ||
           p.age > 0.28 ||
           !older?.active ||
@@ -315,6 +326,7 @@ export function createVomitView(
       }
       foodMesh.count = foodCount;
       for (const mesh of [blobs, strings, stainMesh, foodMesh]) {
+        if (!mesh.count) continue;
         mesh.instanceMatrix.needsUpdate = true;
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       }

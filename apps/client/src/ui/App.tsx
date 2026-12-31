@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react';
 import { DebugPanel } from './DebugPanel';
-import { TrainingMenu } from './TrainingMenu';
+import { NetworkDebug } from './NetworkDebug';
+import { MenuV3 } from './v3/MenuV3';
+import { LootHud } from './LootHud';
 import { CombatHud } from './CombatHud';
 import type { LabController } from './controller';
 import { isEditing } from '../input/player-input';
+import { MatchHud, Scoreboard } from './Scoreboard';
+import { MatchResults } from './MatchResults';
+import './match.css';
 
 const names = {
   grounded: 'En pie',
@@ -20,9 +25,40 @@ export function App({ controller }: { controller: LabController }) {
   const [paused, setPaused] = useState(false);
   const [debug, setDebug] = useState(false);
   const [menu, setMenu] = useState(() => controller.menuOpen());
-  const [hidden, setHidden] = useState(false);
+  const [network, setNetwork] = useState(() => controller.network());
+  const [hidden, setHidden] = useState(true);
+  const [scoreboard, setScoreboard] = useState(false);
+  const [mouseCaptured, setMouseCaptured] = useState(false);
+  const [mouseFallback, setMouseFallback] = useState(false);
+  const [inspection, setInspection] = useState('gameplay');
+  const [pad, setPad] = useState(() => controller.gamepad());
+  useEffect(() => {
+    const gamepadUi = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{ scoreboard?: boolean; toggleHud?: boolean }>
+      ).detail;
+      if (controller.menuOpen()) return;
+      if (detail.scoreboard !== undefined) setScoreboard(detail.scoreboard);
+      if (detail.toggleHud) setHidden((value) => !value);
+    };
+    window.addEventListener('sh:gamepad-ui', gamepadUi);
+    return () => window.removeEventListener('sh:gamepad-ui', gamepadUi);
+  }, [controller]);
   useEffect(() => {
     function key(event: KeyboardEvent) {
+      if (
+        event.code === 'Tab' &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !event.metaKey &&
+        !isEditing(event.target) &&
+        !controller.menuOpen() &&
+        controller.training().match?.phase === 'playing'
+      ) {
+        event.preventDefault();
+        setScoreboard(true);
+        return;
+      }
       if (
         event.code !== 'KeyH' ||
         event.repeat ||
@@ -34,31 +70,112 @@ export function App({ controller }: { controller: LabController }) {
       )
         return;
       event.preventDefault();
+      controller.releaseMouse();
       setHidden((value) => !value);
     }
     window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
+    const release = (event: KeyboardEvent) => {
+      if (event.code === 'Tab') setScoreboard(false);
+    };
+    const blur = () => setScoreboard(false);
+    window.addEventListener('keyup', release);
+    window.addEventListener('blur', blur);
+    return () => {
+      window.removeEventListener('keydown', key);
+      window.removeEventListener('keyup', release);
+      window.removeEventListener('blur', blur);
+    };
   }, [controller]);
   useEffect(() => {
+    let lastHudRevision = controller.hudRevision();
+    let wasMenu = controller.menuOpen(),
+      lastTick = controller.training().tick,
+      lastRound = controller.training().match?.round;
     const timer = window.setInterval(() => {
-      setSession(controller.training());
+      const next = controller.training(),
+        open = controller.menuOpen();
+      if (
+        controller.hudRevision() !== lastHudRevision ||
+        (wasMenu && !open) ||
+        next.tick < lastTick ||
+        next.match?.round !== lastRound
+      ) {
+        setHidden(true);
+        setScoreboard(false);
+      }
+      lastHudRevision = controller.hudRevision();
+      wasMenu = open;
+      lastTick = next.tick;
+      lastRound = next.match?.round;
+      setSession(next);
+      setInspection(
+        document.querySelector<HTMLCanvasElement>('#scene canvas')?.dataset
+          .inspection ?? 'gameplay',
+      );
+      setMouseCaptured(!!document.pointerLockElement);
+      setMouseFallback(
+        document.querySelector<HTMLCanvasElement>('#scene canvas')?.dataset
+          .cameraFallback === 'true',
+      );
+      setNetwork(controller.network());
+      setPad(controller.gamepad());
       setMetrics({ ...controller.metrics() });
       setPaused(controller.isPaused());
       setDebug(controller.debugOpen());
-      setMenu(controller.menuOpen());
+      setMenu(open);
+      if (open || controller.training().match?.phase !== 'playing')
+        setScoreboard(false);
     }, 100);
     return () => window.clearInterval(timer);
   }, [controller]);
+  const diagnostics = debug ? controller.networkDiagnostics?.() : undefined;
+  const networkDebug = diagnostics && (
+    <NetworkDebug diagnostics={diagnostics} metrics={metrics} />
+  );
+  const networkOverlay = networkDebug && (
+    <aside className="debug-panel network-debug-overlay">
+      <div className="panel-heading">
+        F2
+        <button
+          className="close"
+          onClick={() => controller.toggleDebug()}
+          aria-label="Cerrar diagnóstico P2P"
+        >
+          ×
+        </button>
+      </div>
+      {networkDebug}
+    </aside>
+  );
+  if (menu)
+    return (
+      <>
+        <MenuV3 controller={controller} />
+        {networkOverlay}
+      </>
+    );
   const human = session.participants[0]!;
   const state = human.character;
+  if (!menu && session.match && session.match.phase !== 'playing')
+    return (
+      <MatchResults
+        key={`${session.match.round}-${session.match.phase}`}
+        match={session.match}
+        controller={controller}
+      />
+    );
   return (
     <div className={hidden && !menu ? 'game-ui ui-hidden' : 'game-ui'}>
+      {(network.role === 'guest' || hidden) && networkOverlay}
       <header>
         <a className="wordmark" href="/">
           SHIT HAPPENS<span>PHYSICS FIRST.</span>
         </a>
         <span className="lab-badge">
-          <span className="dot" /> LOCAL / ENTRENAMIENTO
+          <span className="dot" />{' '}
+          {network.role
+            ? `P2P / ${network.role === 'host' ? 'ANFITRIÓN' : 'INVITADO'}`
+            : 'LOCAL / ENTRENAMIENTO'}
         </span>
         {!menu && (
           <div className="header-actions">
@@ -94,11 +211,53 @@ export function App({ controller }: { controller: LabController }) {
       )}
       {!menu && (
         <>
+          <div className="mouse-camera-hint">
+            {pad.active
+              ? 'Mando · sticks: mover / mirar · A/✕: saltar · X/□: recoger · Start: menú'
+              : session.options.arena === 'loot' && inspection !== 'gameplay'
+                ? `Inspeccion: ${inspection} - F6 siguiente vista`
+                : mouseFallback
+                  ? 'Mouse libre dentro de la ventana · Rueda: zoom · Esc: menú'
+                  : mouseCaptured
+                    ? 'Mouse: mirar · Rueda: zoom · Esc: menú'
+                    : 'Clic en el escenario para controlar la cámara'}
+          </div>
+          {(mouseCaptured || mouseFallback || pad.active) && (
+            <div className="camera-reticle" aria-hidden="true" />
+          )}
+          {session.start &&
+            (session.start.remainingSeconds > 0 ||
+              session.start.goSeconds > 0) && (
+              <div
+                className="start-countdown"
+                role="status"
+                aria-label="Inicio de ronda"
+              >
+                {session.start.remainingSeconds > 0
+                  ? Math.ceil(session.start.remainingSeconds)
+                  : '¡YA!'}
+              </div>
+            )}
+          <LootHud session={session} gamepad={pad.active} />
+          {session.match && (
+            <MatchHud
+              match={session.match}
+              showScoreboard={() => setScoreboard((v) => !v)}
+            />
+          )}
+          {scoreboard && session.match && (
+            <Scoreboard
+              match={session.match}
+              close={() => setScoreboard(false)}
+            />
+          )}
           <main className="lab-intro">
             <div className="eyebrow">
-              {session.options.arena === 'vertical'
-                ? 'H4 / ARENA VERTICAL'
-                : 'H3 / COMBATE LOCAL'}
+              {session.options.arena === 'loot'
+                ? 'EL BOTIN / GREYBOX LOCAL - F6 VISTAS'
+                : session.options.arena === 'vertical'
+                  ? 'H4 / ARENA ABIERTA'
+                  : 'H3 / COMBATE LOCAL'}
             </div>
             <h1>
               Un poco de peso.
@@ -108,9 +267,11 @@ export function App({ controller }: { controller: LabController }) {
             <p>
               Muévete. Persigue. Pierde el equilibrio.
               <br />
-              {session.options.bots
-                ? 'Los bots juegan con tus mismas reglas.'
-                : 'Entrena a tu ritmo, sin bots.'}
+              {network.role
+                ? 'Partida compartida con un amigo.'
+                : session.options.bots
+                  ? 'Los bots juegan con tus mismas reglas.'
+                  : 'Entrena a tu ritmo, sin bots.'}
             </p>
             <div className="key-guide">
               <p>
@@ -120,7 +281,7 @@ export function App({ controller }: { controller: LabController }) {
                 <kbd>ESPACIO</kbd> Saltar
               </p>
               <p>
-                <kbd>CLIC DER ↔</kbd> Mantener para girar cámara
+                <kbd>MOUSE ↔</kbd> Mirar libremente
               </p>
               <p>
                 <kbd>RUEDA</kbd> Acercar / alejar
@@ -137,13 +298,21 @@ export function App({ controller }: { controller: LabController }) {
             </div>
           </main>
           <div className="lab-actions">
-            <button onClick={() => controller.impact()}>
+            <button
+              disabled={network.role === 'guest'}
+              onClick={() => controller.impact()}
+            >
               Probar impacto <span>↗</span>
             </button>
-            <button className="secondary" onClick={() => controller.reset()}>
+            <button
+              disabled={network.role === 'guest'}
+              className="secondary"
+              onClick={() => controller.reset()}
+            >
               Reiniciar
             </button>
             <button
+              disabled={network.role === 'guest'}
               className="secondary"
               onClick={() => controller.togglePause()}
             >
@@ -221,18 +390,8 @@ export function App({ controller }: { controller: LabController }) {
           <CombatHud
             controller={controller}
             combat={session.combat}
-            respawning={
-              human.respawning ||
-              ['downed', 'recovering', 'fallen', 'hanging'].includes(
-                state.state,
-              )
-            }
+            respawning={human.respawning}
           />
-          {state.grip?.ready && (
-            <div className="ledge-hint" role="status">
-              Espacio para subir
-            </div>
-          )}
           {session.arena && (
             <div className="arena-score" aria-label="KOs de la arena">
               {session.participants.map((p) => (
@@ -249,26 +408,31 @@ export function App({ controller }: { controller: LabController }) {
               ))}
             </div>
           )}
-          {debug && (
+          {debug && network.role !== 'guest' && (
             <DebugPanel
               controller={controller}
               snapshot={state}
               metrics={metrics}
               session={session}
-            />
+            >
+              {networkDebug}
+            </DebugPanel>
           )}
           <footer>
             <span>
-              {session.arena ? 'H4 — ARENA VERTICAL' : 'H3 — COMBATE LOCAL'}
+              {session.options.arena === 'loot'
+                ? 'EL BOTIN - GREYBOX'
+                : session.arena
+                  ? 'H4 — ARENA ABIERTA'
+                  : 'H3 — COMBATE LOCAL'}
             </span>
             <span>
-              Q / E / R SELECCIONAR · IZQ USAR · SHIFT PEO · DER CÁMARA
+              Q / E / R SELECCIONAR · IZQ USAR · SHIFT PEO · MOUSE CÁMARA
             </span>
             <span>60 Hz / RAPIER</span>
           </footer>
         </>
       )}
-      {menu && <TrainingMenu controller={controller} />}
     </div>
   );
 }

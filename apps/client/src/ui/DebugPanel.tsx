@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { CHARACTER_RANGES, DEFAULT_CHARACTER, parsePreset } from '@sh/shared';
 import type {
   CharacterConfig,
@@ -8,6 +9,7 @@ import type {
 } from '@sh/shared';
 import type { LabController, LabMetrics } from './controller';
 import { BotDebug } from './BotDebug';
+import { LootDebug } from './LootDebug';
 import { CombatDebug } from './CombatDebug';
 
 const fields: [
@@ -24,19 +26,22 @@ const fields: [
   ['jumpBufferTime', 'Memoria de salto', 's', 0.01],
   ['moveResponse', 'Respuesta de movimiento', 's⁻¹', 0.5],
   ['reversalBraking', 'Freno al invertir', '×', 0.05],
+  ['reboundAirControl', 'Control del rebote', '0–1', 0.05],
   ['airControl', 'Control aéreo', '0–1', 0.05],
   ['jumpHeight', 'Altura de salto', 'm', 0.1],
   ['jumpGravityScale', 'Rapidez del salto', '× gravedad', 0.1],
+  ['aimTurnSpeed', 'Rapidez de giro al apuntar', 'x', 0.1],
   ['turnStrength', 'Respuesta de giro', 'N·m/rad', 5],
   ['turnDamping', 'Freno de giro', 'N·m·s/rad', 1],
   ['maxTurnTorque', 'Torque de giro máximo', 'N·m', 5],
   ['friction', 'Fricción', '0–1', 0.05],
   ['linearDamping', 'Amortiguación lineal', '1/s', 0.05],
   ['angularDamping', 'Amortiguación angular', '1/s', 0.1],
+  ['slopeBalance', 'Apoyo en pendientes', 'x', 0.1],
   ['balanceStrength', 'Equilibrio', 'N·m', 5],
   ['balanceDamping', 'Freno angular', 'N·m·s', 1],
   ['maxTorque', 'Torque máximo', 'N·m', 5],
-  ['recoverySeconds', 'Recuperación mínima', 's', 0.1],
+  ['recoverySeconds', 'Recuperación mínima', 's', 0.05],
   ['downSeconds', 'Derribo mínimo', 's', 0.1],
   ['impactGrace', 'Prioridad del impacto', 's', 0.05],
   ['limbStiffness', 'Resorte articulaciones', 'N·m/rad', 1],
@@ -47,7 +52,9 @@ export function DebugPanel({
   snapshot,
   metrics,
   session,
+  children,
 }: {
+  children?: ReactNode;
   controller: LabController;
   snapshot: CharacterSnapshot;
   metrics: LabMetrics;
@@ -57,6 +64,8 @@ export function DebugPanel({
   const [preset, setPreset] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  // Guests do not receive these debug-only values.
+  const guest = controller.network().role === 'guest';
   async function apply(config: CharacterConfig) {
     setBusy(true);
     try {
@@ -83,6 +92,7 @@ export function DebugPanel({
           ×
         </button>
       </div>
+      {children}
       <div className="metrics">
         <span>
           FPS <b data-testid="fps">{metrics.fps.toFixed(0)}</b>
@@ -107,7 +117,7 @@ export function DebugPanel({
           <dt>Suelo / inclinación</dt>
           <dd>
             {snapshot.grounded ? 'sí' : 'no'} /{' '}
-            {((snapshot.tilt * 180) / Math.PI).toFixed(1)}°
+            {guest ? '—' : `${((snapshot.tilt * 180) / Math.PI).toFixed(1)}°`}
           </dd>
         </div>
         <div>
@@ -121,7 +131,9 @@ export function DebugPanel({
         <div>
           <dt>Fuerza XZ · N</dt>
           <dd>
-            {snapshot.force.x.toFixed(0)} / {snapshot.force.z.toFixed(0)}
+            {guest
+              ? '—'
+              : `${snapshot.force.x.toFixed(0)} / ${snapshot.force.z.toFixed(0)}`}
           </dd>
         </div>
         <div>
@@ -132,7 +144,7 @@ export function DebugPanel({
         </div>
         <div>
           <dt>Error articulación · m</dt>
-          <dd>{snapshot.jointError.toFixed(4)}</dd>
+          <dd>{guest ? '—' : snapshot.jointError.toFixed(4)}</dd>
         </div>
       </dl>
       <label className="check">
@@ -240,6 +252,9 @@ export function DebugPanel({
       </details>
       <BotDebug controller={controller} session={session} />
       <CombatDebug controller={controller} combat={session.combat} />
+      {import.meta.env.DEV && session.loot && (
+        <LootDebug controller={controller} loot={session.loot} />
+      )}
       <p role="status" className="debug-note">
         {message}
       </p>

@@ -1,5 +1,7 @@
 import {
   DEFAULT_COMBAT,
+  dashDirection,
+  HEAD_POOP_MIN_FALL_SPEED,
   NO_ABILITIES,
   validateCombat,
   validateInput,
@@ -18,6 +20,7 @@ import type {
 import type { CharacterSimulation } from '../characters/character-simulation';
 import { rotate } from '../characters/math';
 import { CombatGeometry } from './combat-geometry';
+import { findHeadPoopTarget } from './head-poop';
 
 export interface CombatActor {
   id: string;
@@ -26,6 +29,7 @@ export interface CombatActor {
 }
 interface State extends CombatStateSnapshot {
   lastSeq: number;
+  wasDowned: boolean;
 }
 function state(): State {
   return {
@@ -36,7 +40,9 @@ function state(): State {
     stunRemaining: 0,
     immunityRemaining: 0,
     airDashUsed: false,
+    airPoopUsed: false,
     lastSeq: -1,
+    wasDowned: false,
   };
 }
 export class CombatSystem {
@@ -66,11 +72,32 @@ export class CombatSystem {
     }
     return s;
   }
-  control(id: string): { stunned: boolean; movementScale: number } {
+  control(
+    id: string,
+    input?: PlayerInput,
+  ): { stunned: boolean; movementScale: number; aiming: boolean } {
     const s = this.get(id);
     return {
       stunned: s.stunRemaining > 0,
-      movementScale: s.channeling ? this.config.peeMobility : 1,
+      aiming:
+        s.channeling ||
+        s.windup?.ability === 'vomit' ||
+        (!!input?.abilities?.peeHeld && s.cooldowns.pee === 0) ||
+        (!!input?.abilities?.vomitPressed && s.cooldowns.vomit === 0),
+      movementScale:
+        s.windup?.ability === 'vomit'
+          ? this.config.vomitMobility
+          : s.channeling
+            ? this.config.peeMobility
+            : 1,
+    };
+  }
+  actorState(id: string): CombatStateSnapshot {
+    const s = this.get(id);
+    return {
+      ...s,
+      cooldowns: { ...s.cooldowns },
+      windup: s.windup ? { ...s.windup } : null,
     };
   }
   private stopChannel(s: State): void {
@@ -94,11 +121,28 @@ export class CombatSystem {
     for (const actor of actors) {
       const s = this.get(actor.id);
       const body = actor.character.snapshot();
+      if (s.vomitCharging && !s.windup) {
+        s.vomitCharging = false;
+        s.vomitCharge = 0;
+        s.cooldowns.vomit = this.config.vomitCooldown;
+      }
       for (const ability of Object.keys(s.cooldowns) as Ability[])
         s.cooldowns[ability] = Math.max(0, s.cooldowns[ability] - dt);
       s.stunRemaining = Math.max(0, s.stunRemaining - dt);
       s.immunityRemaining = Math.max(0, s.immunityRemaining - dt);
-      if (body.grounded) s.airDashUsed = false;
+      if (body.state === 'downed' || body.state === 'recovering')
+        s.wasDowned = true;
+      else if (s.wasDowned && body.grounded) {
+        s.immunityRemaining = Math.max(
+          s.immunityRemaining,
+          this.config.stunImmunity,
+        );
+        s.wasDowned = false;
+      }
+      if (body.grounded) {
+        s.airDashUsed = false;
+        s.airPoopUsed = false;
+      }
       let input = commands.get(actor.id);
       if (input) {
         validateInput(input);
@@ -113,10 +157,23 @@ export class CombatSystem {
         s.stunRemaining === 0;
       if (!eligible) {
         this.stopChannel(s);
+        if (s.vomitCharging) s.cooldowns.vomit = this.config.vomitCooldown;
+        s.vomitCharging = false;
+        s.vomitCharge = 0;
         s.windup = null;
         continue;
       }
-      if (s.windup) {
+      if (s.windup?.ability === 'vomit' && s.vomitCharging) {
+        s.vomitCharge = Math.min(
+          1,
+          (s.vomitCharge ?? 0) + dt / this.config.vomitChargeSeconds,
+        );
+        if (!request.vomitHeld) {
+          s.vomitCharging = false;
+          s.cooldowns.vomit = this.config.vomitCooldown;
+        }
+      }
+      if (s.windup && !s.vomitCharging) {
         s.windup.remaining -= dt;
         if (s.windup.remaining <= 0) {
           const ability = s.windup.ability;
@@ -129,7 +186,9 @@ export class CombatSystem {
         acted = true;
         this.stopChannel(s);
         s.windup = { ability: 'vomit', remaining: this.config.vomitWindup };
-        s.cooldowns.vomit = this.config.vomitCooldown;
+        s.vomitCharging = request.vomitHeld === true;
+        s.vomitCharge = 0;
+        s.cooldowns.vomit = s.vomitCharging ? 0 : this.config.vomitCooldown;
         this.use(actor.id, 'vomit');
       } else if (
         !s.windup &&
@@ -150,11 +209,25 @@ export class CombatSystem {
       ) {
         acted = true;
         this.stopChannel(s);
-        this.dash(actor, actors);
+        this.dash(actor, actors, input);
         s.cooldowns.dash = this.config.dashCooldown;
         // Spending a dash, even on the takeoff tick, cannot grant a second aerial dash.
         s.airDashUsed = true;
         this.use(actor.id, 'dash');
+      } else if (
+        !s.windup &&
+        request.headPoopArmed &&
+        !body.grounded &&
+        body.body.velocity.y < -HEAD_POOP_MIN_FALL_SPEED &&
+        !s.airPoopUsed &&
+        s.cooldowns.trap === 0 &&
+        this.headPoop(actor, actors)
+      ) {
+        acted = true;
+        this.stopChannel(s);
+        s.airPoopUsed = true;
+        s.cooldowns.trap = this.config.trapCooldown;
+        this.use(actor.id, 'trap');
       }
       if (
         s.channeling &&
@@ -248,7 +321,10 @@ export class CombatSystem {
   private vomit(actor: CombatActor, actors: readonly CombatActor[]): void {
     const origin = actor.character.snapshot().body.position;
     const direction = this.direction(actor);
-    this.event('vomit', actor.id, origin, direction);
+    const charge = this.get(actor.id).vomitCharge ?? 0;
+    const range = this.config.vomitRange * (1 + charge);
+    const impulse = this.config.vomitImpulse * (1 + charge * 1.5);
+    this.event('vomit', actor.id, origin, direction, range);
     for (const target of actors) {
       if (target.id === actor.id || target.respawning) continue;
       const p = this.targetPoint(target);
@@ -257,7 +333,7 @@ export class CombatSystem {
       const distance = Math.hypot(dx, dz);
       if (
         distance < 0.001 ||
-        distance > this.config.vomitRange ||
+        distance > range ||
         Math.abs(p.y - origin.y) > 1 ||
         (dx * direction.x + dz * direction.z) / distance <
           Math.cos(this.config.vomitHalfAngle) ||
@@ -272,15 +348,78 @@ export class CombatSystem {
       s.windup = null;
       target.character.applyImpact(
         {
-          x: (dx / distance) * this.config.vomitImpulse,
+          x: (dx / distance) * impulse,
           y: 0,
-          z: (dz / distance) * this.config.vomitImpulse,
+          z: (dz / distance) * impulse,
         },
         { x: 0, y: 0, z: 0 },
         false,
       );
       this.onHit(target.id, actor.id);
     }
+  }
+  private headPoop(
+    actor: CombatActor,
+    actors: readonly CombatActor[],
+  ): boolean {
+    const own = actor.character.snapshot();
+    const hit = findHeadPoopTarget(
+      own,
+      actors
+        .filter((target) => target.id !== actor.id)
+        .map((target) => ({
+          id: target.id,
+          character: target.character.snapshot(),
+          available:
+            !target.respawning && this.get(target.id).immunityRemaining === 0,
+        })),
+      this.config,
+      this.geometry,
+    );
+    if (!hit) return false;
+    this.events.push({
+      id: this.nextId++,
+      kind: 'head-poop',
+      actorId: actor.id,
+      targetId: hit.id,
+      position: { ...hit.head },
+      direction: { x: 0, y: -1, z: 0 },
+      remaining: 2.5,
+    });
+    const target = actors.find((other) => other.id === hit.id)!;
+    const victim = target.character.snapshot();
+    const grip = victim.grip;
+    // A hanging victim receives an outward push, away from the supporting lip.
+    const dx = grip
+      ? victim.body.position.x - grip.anchor.x
+      : hit.head.x - own.body.position.x;
+    const dz = grip
+      ? victim.body.position.z - grip.anchor.z
+      : hit.head.z - own.body.position.z;
+    const length = Math.hypot(dx, dz);
+    const side = grip ? 0.6 : 0.25;
+    const direction =
+      length > 0.01
+        ? { x: dx / length, z: dz / length }
+        : this.direction(actor);
+    target.character.applyImpact(
+      {
+        x: direction.x * this.config.headPoopImpulse * side,
+        y: -this.config.headPoopImpulse,
+        z: direction.z * this.config.headPoopImpulse * side,
+      },
+      { x: 18, y: 0, z: -18 },
+      true,
+    );
+    const state = this.get(target.id);
+    state.stunRemaining = this.config.headPoopStun;
+    state.immunityRemaining =
+      this.config.headPoopStun + this.config.stunImmunity;
+    state.windup = null;
+    this.stopChannel(state);
+    actor.character.rebound(this.config.headPoopBounceHeight);
+    this.onHit(target.id, actor.id);
+    return true;
   }
   private plant(actor: CombatActor): void {
     const body = actor.character.snapshot();
@@ -322,6 +461,8 @@ export class CombatSystem {
       for (const actor of actors) {
         if (
           actor.respawning ||
+          this.get(actor.id).immunityRemaining > 0 ||
+          ['downed', 'recovering'].includes(actor.character.snapshot().state) ||
           (actor.id === trap.ownerId && trap.age < this.config.trapOwnerGrace)
         )
           continue;
@@ -338,18 +479,26 @@ export class CombatSystem {
           )
         )
           continue;
-        const length = distance || 1;
+        // Slide along existing momentum; a stationary victim slips forward.
+        const velocity = actor.character.snapshot().body.velocity;
+        const speed = Math.hypot(velocity.x, velocity.z);
+        const slide =
+          speed > 0.2
+            ? { x: velocity.x / speed, z: velocity.z / speed }
+            : this.direction(actor);
         actor.character.applyImpact(
           {
-            x: (dx / length) * this.config.trapImpulse,
-            y: 40,
-            z: (dz / length) * this.config.trapImpulse,
+            x: slide.x * this.config.trapImpulse,
+            y: 0,
+            z: slide.z * this.config.trapImpulse,
           },
           { x: 16, y: 0, z: -16 },
           true,
         );
-        this.stopChannel(this.get(actor.id));
-        this.get(actor.id).windup = null;
+        const victimState = this.get(actor.id);
+        this.stopChannel(victimState);
+        victimState.windup = null;
+        victimState.immunityRemaining = this.config.stunImmunity;
         this.event('trap-trigger', actor.id, trap.position, {
           x: 0,
           y: 1,
@@ -361,15 +510,24 @@ export class CombatSystem {
       return true;
     });
   }
-  private dash(actor: CombatActor, actors: readonly CombatActor[]): void {
-    const origin = actor.character.snapshot().body.position;
-    const direction = this.direction(actor);
-    const momentum = this.config.dashSpeed * (actor.character.config.mass + 4);
-    actor.character.applyImpact(
-      { x: direction.x * momentum, y: 0, z: direction.z * momentum },
-      { x: 0, y: 0, z: 0 },
-      false,
+  private dash(
+    actor: CombatActor,
+    actors: readonly CombatActor[],
+    input?: PlayerInput,
+  ): void {
+    const body = actor.character.snapshot();
+    const origin = body.body.position;
+    const direction = dashDirection(
+      input?.moveX ?? 0,
+      input?.moveZ ?? 0,
+      body.facing,
     );
+    const momentum = this.config.dashSpeed * (actor.character.config.mass + 4);
+    actor.character.applyPropulsion({
+      x: direction.x * momentum,
+      y: 0,
+      z: direction.z * momentum,
+    });
     this.event('dash', actor.id, origin, direction);
     for (const target of actors) {
       if (target.id === actor.id || target.respawning) continue;
@@ -399,6 +557,7 @@ export class CombatSystem {
     actorId: string,
     position: Vector3,
     direction: Vector3,
+    range?: number,
   ): void {
     this.events.push({
       id: this.nextId++,
@@ -406,11 +565,15 @@ export class CombatSystem {
       actorId,
       position: { ...position },
       direction,
+      ...(range !== undefined ? { range } : {}),
       remaining: 0.35,
     });
   }
   clearActor(id: string): void {
     this.states.delete(id);
+    this.events = this.events.filter(
+      (event) => event.actorId !== id && event.targetId !== id,
+    );
     this.traps = this.traps.filter((trap) => trap.ownerId !== id);
     this.streams = this.streams.filter((stream) => stream.actorId !== id);
   }
@@ -427,12 +590,15 @@ export class CombatSystem {
     for (const [id, s] of this.states)
       actors[id] = {
         cooldowns: { ...s.cooldowns },
+        vomitCharging: !!s.vomitCharging,
+        vomitCharge: s.vomitCharge ?? 0,
         channeling: s.channeling,
         channelRemaining: s.channelRemaining,
         windup: s.windup ? { ...s.windup } : null,
         stunRemaining: s.stunRemaining,
         immunityRemaining: s.immunityRemaining,
         airDashUsed: s.airDashUsed,
+        airPoopUsed: s.airPoopUsed ?? false,
       };
     return {
       config: this.config,

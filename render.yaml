@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: shithappens-signal
+    runtime: node
+    plan: free
+    branch: feat/ui-v3-ten-player-lobby
+    buildCommand: npm ci --include=dev
+    startCommand: npm run signal
+    healthCheckPath: /health
+    envVars:
+      - key: P2P_HOST
+        value: '0.0.0.0'
+      - key: P2P_ALLOW_LOOPBACK_ORIGINS
+        value: '1'

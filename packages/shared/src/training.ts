@@ -1,8 +1,18 @@
 import type { CharacterSnapshot } from './index';
+import type { LootConfig, LootSnapshot } from './loot';
 import type { CombatSnapshot } from './combat';
+import type { MatchConfig, MatchSnapshot } from './match';
 
 export type BotState =
-  'Chase' | 'Orbit' | 'AvoidEdge' | 'Recover' | 'Idle' | 'Respawning';
+  | 'Chase'
+  | 'Orbit'
+  | 'AvoidEdge'
+  | 'Recover'
+  | 'Idle'
+  | 'Respawning'
+  | 'SeekLoot'
+  | 'CarryLoot'
+  | 'ChaseCarrier';
 export interface BotConfig {
   decisionHz: number;
   reactionSeconds: number;
@@ -34,17 +44,22 @@ export function validateBots(config: BotConfig): void {
     throw new RangeError('Bot seed must be an integer');
 }
 export interface TrainingOptions {
-  arena?: 'flat' | 'vertical';
+  countdownSeconds?: number;
+  lootConfig?: Partial<LootConfig>;
+  humans?: number;
+  humanIds?: readonly string[];
+  match?: MatchConfig;
+  arena?: 'flat' | 'vertical' | 'loot';
   bots: number;
   botConfig: BotConfig;
   killPlane: number;
   respawnSeconds: number;
 }
 export const DEFAULT_TRAINING: Readonly<TrainingOptions> = Object.freeze({
-  bots: 3,
+  bots: 12,
   botConfig: DEFAULT_BOTS,
   killPlane: -8,
-  respawnSeconds: 3,
+  respawnSeconds: 2,
 });
 export const PARTICIPANT_COLORS = [
   '#d9f76a',
@@ -53,12 +68,14 @@ export const PARTICIPANT_COLORS = [
   '#d6a0fa',
 ] as const;
 export interface BotDebug {
+  routeChanges?: number;
   state: BotState;
   target: string | null;
   decisions: number;
 }
 export interface ParticipantSnapshot {
   kos?: number;
+  deliveries?: number;
   id: string;
   name: string;
   color: string;
@@ -71,6 +88,9 @@ export interface ParticipantSnapshot {
   falls: number;
 }
 export interface TrainingSnapshot {
+  start?: { remainingSeconds: number; goSeconds: number };
+  loot?: LootSnapshot;
+  match?: MatchSnapshot;
   arena?: {
     barAngle: number;
     kos: {

@@ -10,8 +10,8 @@ export interface ArenaBox {
 }
 export const ARENA_EXTENT = 16;
 export const ARENA_HOLES = [
-  { minX: -10, maxX: -6, minZ: -3, maxZ: 3 },
-  { minX: 6, maxX: 10, minZ: -3, maxZ: 3 },
+  { minX: -10, maxX: -7, minZ: -3, maxZ: 3 },
+  { minX: 7, maxX: 10, minZ: -3, maxZ: 3 },
   { minX: -3, maxX: 3, minZ: -11, maxZ: -7 },
   { minX: -3, maxX: 3, minZ: 7, maxZ: 11 },
 ] as const;
@@ -71,34 +71,49 @@ for (let row = 0; row < zs.length - 1; row++) {
   }
 }
 export const ARENA_FLOORS: readonly ArenaBox[] = floors;
-export const ARENA_BOXES: readonly ArenaBox[] = [
-  {
-    id: 'middle',
-    position: { x: 0, y: 1.25, z: 0 },
-    half: { x: 5, y: 1.25, z: 5 },
-    rotationX: 0,
-    color: '#637452',
-    friction: 0.3,
-  },
-  {
-    id: 'summit',
-    position: { x: 0, y: 3.75, z: 0 },
-    half: { x: 2, y: 1.25, z: 2 },
-    rotationX: 0,
-    color: '#859360',
-    friction: 0.3,
-  },
-];
+/** The arena center is open; only the base and independent hazards remain. */
+export const ARENA_BOXES: readonly ArenaBox[] = [];
 export const ARENA_ICE = { x: 10, z: 9, hx: 1.8, hz: 2.6, y: 0.025 };
 export const ARENA_SPRING = { x: -11, z: -9, radius: 1.1, y: 0.08, speed: 8.5 };
 export const ARENA_BAR = {
   x: 3.5,
-  y: 2.92,
+  y: 0.65,
   z: 0,
-  halfLength: 1.15,
-  radius: 0.13,
-  speed: 1.8,
+  halfLength: 3,
+  radius: 0.2,
+  speed: 3.2,
+  hitSpeed: 7.5,
+  liftSpeed: 2.2,
+  hitCooldown: 0.9,
 };
+/** Floor launch plates: directions point from the central lanes toward side holes. */
+export const ARENA_LAUNCHERS = [
+  { id: 'launcher-nw', x: -5, z: -5, dx: -1, dz: 0.6 },
+  { id: 'launcher-ne', x: 5, z: -5, dx: 1, dz: 0.6 },
+  { id: 'launcher-sw', x: -5, z: 5, dx: -1, dz: -0.6 },
+  { id: 'launcher-se', x: 5, z: 5, dx: 1, dz: -0.6 },
+] as const;
+export const ARENA_LAUNCHER_CONFIG = {
+  radius: 0.95,
+  speed: 8,
+  liftSpeed: 4.6,
+  cooldown: 1.1,
+};
+
+export function arenaHazardAt(x: number, z: number, padding = 0): boolean {
+  return (
+    Math.hypot(x - ARENA_BAR.x, z - ARENA_BAR.z) <
+      ARENA_BAR.halfLength + padding ||
+    Math.hypot(x - ARENA_SPRING.x, z - ARENA_SPRING.z) <
+      ARENA_SPRING.radius + padding ||
+    (Math.abs(x - ARENA_ICE.x) < ARENA_ICE.hx + padding &&
+      Math.abs(z - ARENA_ICE.z) < ARENA_ICE.hz + padding) ||
+    ARENA_LAUNCHERS.some(
+      (p) =>
+        Math.hypot(x - p.x, z - p.z) < ARENA_LAUNCHER_CONFIG.radius + padding,
+    )
+  );
+}
 export const ARENA_SPAWNS: readonly Vector3[] = [
   { x: -6.5, y: 1.4, z: 10.5 },
   { x: 6.5, y: 1.4, z: 10.5 },
@@ -106,9 +121,9 @@ export const ARENA_SPAWNS: readonly Vector3[] = [
   { x: 12, y: 1.4, z: -5.5 },
   { x: -12, y: 1.4, z: 12 },
   { x: 12, y: 1.4, z: -12 },
-  { x: -3.5, y: 3.7, z: 3.5 },
-  { x: 0, y: 6.2, z: 0 },
-  { x: 3.5, y: 3.7, z: -3.5 },
+  { x: -3.5, y: 1.4, z: 3.5 },
+  { x: -5.5, y: 1.4, z: 0 },
+  { x: 0, y: 1.4, z: -4 },
 ];
 /** Shared surface query: holes contain no hidden floor at any depth. */
 export function arenaHeight(
@@ -148,7 +163,7 @@ export function arenaWalkable(
   }
   return true;
 }
-const coordinates = [-13, -5.5, 0, 5.5, 13];
+const coordinates = [-13, -6, 0, 6, 13];
 const nodes: Vector3[] = [];
 for (const z of coordinates)
   for (const x of coordinates)
@@ -178,21 +193,6 @@ for (let a = 0; a < nodes.length; a++)
     }
     if (safe) links.push([a, b]);
   }
-const middleStart = nodes.length;
-nodes.push(
-  { x: -4, y: 2.5, z: 0 },
-  { x: -3.5, y: 2.5, z: 3.5 },
-  { x: 3.5, y: 2.5, z: 3.5 },
-  { x: 3.5, y: 2.5, z: -3.5 },
-  { x: 0, y: 2.5, z: -3.5 },
-  { x: -3.5, y: 2.5, z: -3.5 },
-);
-for (let i = 0; i < 6; i++)
-  links.push([middleStart + i, middleStart + ((i + 1) % 6)]);
-links.push([nodes.findIndex((n) => n.x === -5.5 && n.z === 0), middleStart]);
-const topStart = nodes.length;
-nodes.push({ x: 0, y: 5, z: -1.3 }, { x: 0, y: 5, z: 0 });
-links.push([middleStart + 4, topStart], [topStart, topStart + 1]);
 export const ARENA_NODES: readonly Vector3[] = nodes;
 export const ARENA_LINKS: readonly (readonly [number, number])[] = links;
 export interface LedgeGrip {
@@ -204,11 +204,7 @@ export function arenaLedge(
   velocity: Vector3,
 ): LedgeGrip | null {
   if (velocity.y > -0.1) return null;
-  for (const [half, y] of [
-    [ARENA_EXTENT, 0],
-    [5, 2.5],
-    [2, 5],
-  ]) {
+  for (const [half, y] of [[ARENA_EXTENT, 0]]) {
     if (position.y < y! - 1 || position.y > y! + 0.25) continue;
     for (const axis of ['x', 'z'] as const) {
       const other = axis === 'x' ? 'z' : 'x',

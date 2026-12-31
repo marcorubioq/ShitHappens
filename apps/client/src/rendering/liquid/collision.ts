@@ -8,6 +8,9 @@ export class LiquidCollision {
   private readonly ray = new THREE.Raycaster();
   private readonly from = new THREE.Vector3();
   private readonly direction = new THREE.Vector3();
+  private readonly bounds: { object: THREE.Object3D; box: THREE.Box3 }[];
+  private readonly segment = new THREE.Box3();
+  private readonly candidates: THREE.Object3D[] = [];
   private readonly hits: THREE.Intersection[] = [];
   private readonly result: LiquidHit = {
     point: { x: 0, y: 0, z: 0 },
@@ -15,10 +18,18 @@ export class LiquidCollision {
   };
   constructor(
     private readonly extent: number,
-    private readonly obstacles: THREE.Object3D[] = [],
+    obstacles: THREE.Object3D[] = [],
     private readonly floorSupport: (x: number, z: number) => boolean = () =>
       true,
-  ) {}
+  ) {
+    // Scene obstacles supplied to liquid VFX are static.
+    this.bounds = obstacles.map((object) => {
+      object.updateWorldMatrix(true, false);
+      if (object instanceof THREE.Mesh && !object.geometry.boundingBox)
+        object.geometry.computeBoundingBox();
+      return { object, box: new THREE.Box3().setFromObject(object) };
+    });
+  }
   setParticipants(participants: readonly ParticipantSnapshot[]): void {
     this.participants = participants;
   }
@@ -28,15 +39,29 @@ export class LiquidCollision {
     owner: string,
     radius: number,
   ): LiquidHit | null => {
-    if (this.obstacles.length) {
+    if (this.bounds.length) {
       this.from.set(from.x, from.y, from.z);
       this.direction.set(to.x - from.x, to.y - from.y, to.z - from.z);
       const distance = this.direction.length();
-      if (distance > 0.000001) {
+      this.segment.min.set(
+        Math.min(from.x, to.x),
+        Math.min(from.y, to.y),
+        Math.min(from.z, to.z),
+      );
+      this.segment.max.set(
+        Math.max(from.x, to.x),
+        Math.max(from.y, to.y),
+        Math.max(from.z, to.z),
+      );
+      this.candidates.length = 0;
+      for (const entry of this.bounds)
+        if (entry.box.intersectsBox(this.segment))
+          this.candidates.push(entry.object);
+      if (this.candidates.length && distance > 0.000001) {
         this.ray.set(this.from, this.direction.multiplyScalar(1 / distance));
         this.ray.far = distance;
         this.hits.length = 0;
-        this.ray.intersectObjects(this.obstacles, false, this.hits);
+        this.ray.intersectObjects(this.candidates, false, this.hits);
         const hit = this.hits[0];
         if (hit) {
           Object.assign(this.result.point, hit.point);
@@ -66,10 +91,15 @@ export class LiquidCollision {
     for (const actor of this.participants) {
       if (actor.id === owner || actor.respawning) continue;
       const { position: c, rotation: q } = actor.character.body;
+      const half = actor.character.config.halfSegment;
+      const r = actor.character.config.radius + radius;
+      const x = to.x - c.x,
+        y = to.y - c.y,
+        z = to.z - c.z;
+      if (x * x + y * y + z * z >= (half + r) ** 2) continue;
       const ux = 2 * (q.x * q.y - q.z * q.w);
       const uy = 1 - 2 * (q.x * q.x + q.z * q.z);
       const uz = 2 * (q.y * q.z + q.x * q.w);
-      const half = actor.character.config.halfSegment;
       const along = Math.max(
         -half,
         Math.min(
@@ -83,9 +113,9 @@ export class LiquidCollision {
       const dx = to.x - cx;
       const dy = to.y - cy;
       const dz = to.z - cz;
-      const distance = Math.hypot(dx, dy, dz);
-      const r = actor.character.config.radius + radius;
-      if (distance >= r) continue;
+      const squared = dx * dx + dy * dy + dz * dz;
+      if (squared >= r * r) continue;
+      const distance = Math.sqrt(squared);
       const n = this.result.normal;
       if (distance > 0.000001) {
         n.x = dx / distance;

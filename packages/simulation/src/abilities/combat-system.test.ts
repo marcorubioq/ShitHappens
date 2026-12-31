@@ -186,8 +186,8 @@ it('plants on ground, respects owner grace and limit, triggers once and expires'
     const hits = f.combat
       .snapshot()
       .events.filter((event) => event.kind === 'trap-trigger').length;
-    // Both overlapping traps may fire, but each is consumed exactly once.
-    expect(hits).toBe(2);
+    // One trap knocks down; the overlapping one cannot immediately chain the same victim.
+    expect(hits).toBe(1);
     f.step();
     expect(
       f.combat
@@ -311,5 +311,140 @@ it('measures about four metres of grounded dash without teleporting', async () =
     console.log(JSON.stringify({ groundedDashMaxDistanceM: maxDistance }));
   } finally {
     session.dispose();
+  }
+});
+
+it('reaches a target beyond the old four metres but respects the new six metre limit', async () => {
+  for (const distance of [5.5, 6.5]) {
+    const f = await fixture();
+    try {
+      f.b.reset({ x: 0, y: 0.7, z: distance });
+      for (let i = 0; i < 30; i++) f.step();
+      for (let i = 0; i < 10; i++) f.step({ peeHeld: true });
+      if (distance < 6)
+        expect(f.b.snapshot().body.velocity.z).toBeGreaterThan(0.5);
+      else {
+        expect(Math.abs(f.b.snapshot().body.velocity.z)).toBeLessThan(0.01);
+        expect(f.combat.snapshot().streams[0]!.end.z).toBeCloseTo(6, 1);
+      }
+    } finally {
+      f.dispose();
+    }
+  }
+});
+
+it('dashes in movement intent immediately when reversing, without waiting for torso rotation', async () => {
+  const f = await fixture();
+  try {
+    const command: PlayerInput = {
+      seq: 1000,
+      moveX: -1,
+      moveZ: 0,
+      jumpPressed: false,
+      abilities: { ...NO_ABILITIES, dashPressed: true },
+    };
+    const before = f.a.snapshot().body.velocity;
+    f.a.prepareStep(command, f.combat.control('a', command));
+    f.combat.step(1 / 60, f.actors, new Map([['a', command]]));
+    const event = f.combat.snapshot().events.find((e) => e.kind === 'dash')!;
+    expect(event.direction).toEqual({ x: -1, y: 0, z: 0 });
+    expect(f.a.snapshot().body.velocity.x - before.x).toBeLessThan(-7);
+    expect(Math.abs(f.a.snapshot().body.velocity.z - before.z)).toBeLessThan(
+      0.01,
+    );
+  } finally {
+    f.dispose();
+  }
+});
+
+it('grants a brief protection after standing up so nearby traps cannot restart recovery immediately', async () => {
+  const f = await fixture();
+  try {
+    f.a.applyImpact({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, true);
+    let recovered = false;
+    for (let tick = 0; tick < 180; tick++) {
+      f.step();
+      const body = f.a.snapshot();
+      if (!['downed', 'recovering'].includes(body.state) && body.grounded) {
+        f.step();
+        expect(f.combat.snapshot().actors.a!.immunityRemaining).toBeGreaterThan(
+          0.7,
+        );
+        recovered = true;
+        break;
+      }
+    }
+    expect(recovered).toBe(true);
+  } finally {
+    f.dispose();
+  }
+});
+
+it('makes default pee pressure meaningfully stronger while retaining physical force, range and cooldown', async () => {
+  const measurements: { speed: number; distance: number }[] = [];
+  for (const config of [{ peeAcceleration: 12 }, {}]) {
+    const f = await fixture(config);
+    try {
+      const start = f.b.snapshot().body.position.z;
+      for (let i = 0; i < 30; i++) f.step({ peeHeld: true });
+      measurements.push({
+        speed: f.b.snapshot().body.velocity.z,
+        distance: f.b.snapshot().body.position.z - start,
+      });
+      expect(f.combat.snapshot().config.peeRange).toBe(6);
+      expect(f.combat.snapshot().config.peeCooldown).toBe(2);
+      expect(f.combat.snapshot().config.peeMaxSeconds).toBe(2);
+    } finally {
+      f.dispose();
+    }
+  }
+  expect(measurements[1]!.speed).toBeGreaterThan(measurements[0]!.speed * 1.5);
+  expect(measurements[1]!.distance).toBeGreaterThan(
+    measurements[0]!.distance * 1.5,
+  );
+  console.log(
+    JSON.stringify({
+      previousPeePush: measurements[0],
+      strongerPeePush: measurements[1],
+    }),
+  );
+});
+
+it('holds vomit without firing, caps charge, slows movement and releases a stronger longer burst', async () => {
+  const f = await fixture();
+  try {
+    f.step({ vomitPressed: true, vomitHeld: true });
+    for (let tick = 0; tick < 100; tick++) f.step({ vomitHeld: true });
+    expect(
+      f.combat.snapshot().events.filter((e) => e.kind === 'vomit'),
+    ).toHaveLength(0);
+    expect(f.combat.actorState('a').vomitCharge).toBe(1);
+    expect(f.combat.control('a').movementScale).toBe(0.35);
+    f.b.reset({ x: 0, y: 0.7, z: 4.5 });
+    f.step({ vomitHeld: false });
+    for (let tick = 0; tick < 16; tick++) f.step();
+    expect(
+      f.combat.snapshot().events.find((e) => e.kind === 'vomit')?.range,
+    ).toBe(6);
+    expect(f.b.snapshot().body.velocity.z).toBeGreaterThan(4);
+    expect(f.combat.actorState('a').cooldowns.vomit).toBeGreaterThan(3);
+  } finally {
+    f.dispose();
+  }
+});
+
+it('a poop directly under a stationary victim produces a horizontal slip instead of a vertical pop', async () => {
+  const f = await fixture({ trapWindup: 0.01, trapArmSeconds: 0.05 });
+  try {
+    f.step({ trapPressed: true });
+    for (let tick = 0; tick < 5; tick++) f.step();
+    const trap = f.combat.snapshot().traps[0]!;
+    f.b.reset({ x: trap.position.x, y: 0.7, z: trap.position.z });
+    f.step();
+    expect(f.b.snapshot().state).toBe('downed');
+    expect(f.b.snapshot().body.velocity.z).toBeGreaterThan(1);
+    expect(f.b.snapshot().body.velocity.y).toBeLessThan(0.5);
+  } finally {
+    f.dispose();
   }
 });

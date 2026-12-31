@@ -1,0 +1,41 @@
+import { NORMAL_LOOT_POINTS } from '@sh/shared';
+import type { TrainingSnapshot } from '@sh/shared';
+
+export function LootHud({
+  session,
+  gamepad = false,
+}: {
+  session: TrainingSnapshot;
+  gamepad?: boolean;
+}) {
+  if (!session.loot) return null;
+  const actor = session.participants[0]!,
+    item = session.loot.items[0];
+  if (!item) return null;
+  const carrier = session.participants.find((p) => p.id === item.carrierId);
+  const delivered = session.loot.events.some(
+    (event) => event.kind === 'delivered' && event.actorId === actor.id,
+  );
+  return (
+    <div
+      className="loot-hud"
+      role="status"
+      aria-label="Mercancia"
+      data-state={item.state}
+      data-carrier={item.carrierId ?? ''}
+      data-target={session.loot.targets[actor.id] ?? ''}
+    >
+      {delivered
+        ? `¡Caca depositada! +${NORMAL_LOOT_POINTS} puntos`
+        : item.carrierId === actor.id
+          ? 'Lleva la caca al inodoro norte o sur'
+          : item.state === 'recovery_pending'
+            ? `Recuperando caca - ${item.recoveryRemaining.toFixed(1)} s`
+            : carrier
+              ? `${carrier.name} lleva la caca`
+              : session.loot.targets[actor.id]
+                ? `${gamepad ? 'X/□' : 'F'} - Recoger caca`
+                : `Busca la caca normal en el patio central - ${gamepad ? 'X/□' : 'F'} para recoger`}
+    </div>
+  );
+}

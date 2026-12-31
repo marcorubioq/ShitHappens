@@ -7,6 +7,11 @@ import {
   validateCharacter,
   validateInput,
   ARENA_SPAWNS,
+  FACTORY_SPAWNS,
+  FACTORY_EXTENT,
+  factoryHeight,
+  factoryWalkable,
+  factoryLedge,
   arenaHeight,
   arenaLedge,
   ARENA_EXTENT,
@@ -27,8 +32,14 @@ import { BotBrain } from '../bots/bot-brain';
 import { CombatSystem } from '../abilities/combat-system';
 import { CombatGeometry } from '../abilities/combat-geometry';
 import { ArenaPhysics } from '../arena/arena-physics';
+import { FactoryArenaPhysics } from '../arena/factory-arena-physics';
+import { FactoryNavigator } from '../arena/factory-navigation';
 import { arenaSteer } from '../arena/arena-navigation';
 import { KoTracker } from '../arena/ko-tracker';
+import { participantGroups, stressSpawnPoints } from './stress-layout';
+import { LootSystem } from './loot-system';
+import type { LootActor } from './loot-system';
+import { RoundMatch } from './round-match';
 
 interface Participant {
   id: string;
@@ -39,21 +50,48 @@ interface Participant {
   respawning: boolean;
   remaining: number;
   falls: number;
+  commandSeq: number;
+  sourceSeq: number;
 }
 export class LocalGameSession {
+  private readonly match: RoundMatch | null;
   private tick = 0;
+  private countdownTicks = 0;
+  private goTicks = 0;
   private disposed = false;
   private readonly participants: Participant[] = [];
   private readonly combat: CombatSystem;
-  private readonly arena: ArenaPhysics | null;
+  private readonly loot: LootSystem | null;
+  private readonly arena: ArenaPhysics | FactoryArenaPhysics | null;
+  private readonly surface: typeof arenaHeight;
+  private readonly walkable: typeof arenaWalkable;
   private readonly kos = new KoTracker();
+  private humanIds = new Set<string>();
+  private readonly navigators = new Map<string, FactoryNavigator>();
   private constructor(
     private readonly world: RAPIER.World,
     readonly config: Readonly<CharacterConfig>,
     readonly options: Readonly<TrainingOptions>,
     combatConfig: Partial<CombatConfig>,
   ) {
-    this.arena = options.arena === 'vertical' ? new ArenaPhysics(world) : null;
+    this.countdownTicks = options.match
+      ? Math.round((options.countdownSeconds ?? 0) / config.fixedDelta)
+      : 0;
+    this.surface = options.arena === 'loot' ? factoryHeight : arenaHeight;
+    this.walkable = options.arena === 'loot' ? factoryWalkable : arenaWalkable;
+    this.match = options.match
+      ? new RoundMatch(
+          options.match,
+          config.fixedDelta,
+          options.arena === 'loot',
+        )
+      : null;
+    this.arena =
+      options.arena === 'loot'
+        ? new FactoryArenaPhysics(world)
+        : options.arena === 'vertical'
+          ? new ArenaPhysics(world)
+          : null;
     this.combat = new CombatSystem(
       new CombatGeometry(world),
       combatConfig,
@@ -69,11 +107,17 @@ export class LocalGameSession {
       },
     );
     const pads = this.spawnPoints();
-    for (let i = 0; i <= options.bots; i++) {
+    const humans = options.humans ?? 1;
+    this.humanIds = new Set(
+      options.humanIds ??
+        Array.from({ length: humans }, (_, i) => `player-${i}`),
+    );
+    for (let i = 0; i < options.bots + humans; i++) {
       const id = `player-${i}`;
+      if (options.arena === 'loot')
+        this.navigators.set(id, new FactoryNavigator());
       const spawn = pads[i]!;
-      const bit = 1 << (i + 2);
-      const groups = ((1 | bit) << 16) | (2 | (0x3c & ~bit));
+      const groups = participantGroups(i, options.bots + humans);
       const character = CharacterSimulation.attach(world, config, {
         id,
         position: spawn,
@@ -85,15 +129,38 @@ export class LocalGameSession {
         id,
         character,
         spawn,
-        brain: i
-          ? new BotBrain(id, options.botConfig, config.fixedDelta)
+        brain: !this.humanIds.has(id)
+          ? new BotBrain(
+              id,
+              options.botConfig,
+              config.fixedDelta,
+              this.combat.config,
+              i - 1,
+            )
           : null,
         generation: 0,
         respawning: false,
         remaining: 0,
         falls: 0,
+        commandSeq: 0,
+        sourceSeq: -1,
       });
     }
+    this.loot =
+      options.arena === 'loot'
+        ? new LootSystem(
+            world,
+            this.lootActors(),
+            options.lootConfig,
+            options.killPlane,
+          )
+        : null;
+  }
+  private lootActors(): LootActor[] {
+    return this.participants.map((p) => ({
+      ...p,
+      stunned: this.combat.actorState(p.id).stunRemaining > 0,
+    }));
   }
   static async create(
     overrides: Partial<TrainingOptions> = {},
@@ -102,19 +169,54 @@ export class LocalGameSession {
   ): Promise<LocalGameSession> {
     const options = Object.freeze({
       ...DEFAULT_TRAINING,
+      ...(overrides.arena === 'loot' ? { bots: 3, respawnSeconds: 3 } : {}),
       ...overrides,
       botConfig: Object.freeze({
         ...(overrides.botConfig ?? DEFAULT_TRAINING.botConfig),
       }),
     });
-    if (!Number.isInteger(options.bots) || options.bots < 0 || options.bots > 3)
-      throw new RangeError('Bots must be 0..3');
+    const maxBots = 12;
+    if (
+      !Number.isInteger(options.bots) ||
+      options.bots < 0 ||
+      options.bots > maxBots
+    )
+      throw new RangeError(`Bots must be 0..${maxBots}`);
+    if (
+      (options.humans !== undefined &&
+        (!Number.isInteger(options.humans) ||
+          options.humans < 1 ||
+          options.humans > 10)) ||
+      options.bots + (options.humans ?? 1) > 13
+    )
+      throw new RangeError('Invalid human slots');
     if (
       options.arena !== undefined &&
       options.arena !== 'flat' &&
-      options.arena !== 'vertical'
+      options.arena !== 'vertical' &&
+      options.arena !== 'loot'
     )
       throw new RangeError('Unknown arena');
+    if (
+      options.countdownSeconds !== undefined &&
+      (!Number.isFinite(options.countdownSeconds) ||
+        options.countdownSeconds < 0 ||
+        options.countdownSeconds > 5)
+    )
+      throw new RangeError('Countdown must be 0..5 seconds');
+    if (
+      options.humanIds &&
+      (new Set(options.humanIds).size !== (options.humans ?? 1) ||
+        !options.humanIds.includes('player-0') ||
+        options.humanIds.some(
+          (id) =>
+            !Array.from(
+              { length: options.bots + (options.humans ?? 1) },
+              (_, i) => `player-${i}`,
+            ).includes(id),
+        ))
+    )
+      throw new RangeError('Invalid human slots');
     validateBots(options.botConfig);
     if (
       !Number.isFinite(options.killPlane) ||
@@ -128,12 +230,16 @@ export class LocalGameSession {
     const config = Object.freeze({
       ...DEFAULT_CHARACTER,
       ...characterConfig,
+      ...(options.arena === 'loot' ? { groundHalfExtent: FACTORY_EXTENT } : {}),
       ...(options.arena === 'vertical'
         ? { groundHalfExtent: ARENA_EXTENT }
         : {}),
     });
     validateCharacter(config);
-    const world = await createLabWorld(config, options.arena !== 'vertical');
+    const world = await createLabWorld(
+      config,
+      options.arena !== 'vertical' && options.arena !== 'loot',
+    );
     try {
       return new LocalGameSession(world, config, options, combatConfig);
     } catch (error) {
@@ -141,21 +247,33 @@ export class LocalGameSession {
       throw error;
     }
   }
-  step(humanInput?: PlayerInput): void {
+  step(
+    humanInput?: PlayerInput,
+    remoteInputs?: ReadonlyMap<string, PlayerInput>,
+  ): void {
     this.assertAlive();
+    if (this.match && !this.match.playing) return;
+    if (this.countdownTicks > 0) {
+      this.countdownTicks--;
+      if (this.countdownTicks === 0)
+        this.goTicks = Math.round(0.6 / this.config.fixedDelta);
+      return;
+    }
+    this.goTicks = Math.max(0, this.goTicks - 1);
     if (humanInput) validateInput(humanInput);
-    const before = this.snapshot().participants;
+    const before = this.participantSnapshots();
+    const loot = this.loot?.snapshot(this.lootActors());
     const commands = new Map<string, PlayerInput | undefined>();
-    for (const actor of this.participants) {
-      const own = before.find((p) => p.id === actor.id)!;
-      const command = actor.brain
+    for (const [index, actor] of this.participants.entries()) {
+      const own = before[index]!;
+      let command = actor.brain
         ? actor.brain.input(
             this.tick,
             own.character,
             before,
             (x, z) => {
               if (!this.arena) return this.hasGround(x, z);
-              const y = arenaHeight(x, z);
+              const y = this.surface(x, z, own.character.body.position.y + 0.4);
               return (
                 y !== null &&
                 Math.abs(y - (own.character.body.position.y - 0.7)) < 1.1 &&
@@ -164,24 +282,55 @@ export class LocalGameSession {
             },
             this.config.groundHalfExtent,
             this.combat.control(actor.id).stunned,
-            this.arena ? arenaSteer : undefined,
+            this.options.arena === 'loot'
+              ? (from: Vector3, to: Vector3) =>
+                  this.navigators
+                    .get(actor.id)!
+                    .steer(from, to, this.tick, this.config.fixedDelta)
+              : this.arena
+                ? (from: Vector3, to: Vector3) => arenaSteer(from, to)
+                : undefined,
+            this.combat.actorState(actor.id),
+            loot,
           )
-        : humanInput;
+        : actor.id === 'player-0'
+          ? humanInput
+          : remoteInputs?.get(actor.id);
+      if (
+        actor.brain &&
+        command &&
+        this.loot?.target({
+          ...actor,
+          stunned: this.combat.actorState(actor.id).stunRemaining > 0,
+        })
+      )
+        command = { ...command, interactPressed: true };
+      if (command) {
+        validateInput(command);
+        if (command.seq <= actor.sourceSeq) command = undefined;
+        else {
+          actor.sourceSeq = command.seq;
+          command = { ...command, seq: actor.commandSeq++ };
+        }
+      }
       commands.set(actor.id, actor.respawning ? undefined : command);
       actor.character.prepareStep(actor.respawning ? undefined : command, {
-        ...this.combat.control(actor.id),
+        ...this.combat.control(actor.id, command),
         traction: this.arena?.traction(own.character.body.position) ?? 1,
       });
     }
     this.combat.step(this.config.fixedDelta, this.participants, commands);
     this.arena?.step(this.config.fixedDelta, this.participants);
+    this.loot?.beforeStep();
     this.world.step();
     this.tick++;
     for (const actor of this.participants) {
       actor.character.finishStep();
       if (this.arena && !actor.respawning) {
         const body = actor.character.snapshot().body;
-        const grip = arenaLedge(body.position, body.velocity);
+        const grip = (
+          this.options.arena === 'loot' ? factoryLedge : arenaLedge
+        )(body.position, body.velocity);
         if (grip) actor.character.grabLedge(grip.anchor, grip.inward);
       }
       if (
@@ -205,6 +354,8 @@ export class LocalGameSession {
           if (spawn) {
             actor.character.reset(spawn);
             actor.brain?.reset();
+            actor.sourceSeq = -1;
+            this.navigators.get(actor.id)?.reset();
             actor.generation++;
             actor.respawning = false;
             this.combat.clearActor(actor.id);
@@ -213,8 +364,22 @@ export class LocalGameSession {
         }
       }
     }
+    this.loot?.afterStep(this.config.fixedDelta, this.lootActors(), commands);
+    this.match?.step(
+      this.participants.map((actor) => ({
+        id: actor.id,
+        falls: actor.falls,
+        kos: this.kos.score(actor.id),
+        deliveries: this.loot?.deliveryCount(actor.id),
+      })),
+    );
+    if (this.match && !this.match.playing) this.loot?.endRound();
   }
   private spawnPoints(): Vector3[] {
+    if (this.options.arena === 'loot')
+      return FACTORY_SPAWNS.map((p) => ({ ...p }));
+    if (this.options.bots + (this.options.humans ?? 1) > 4)
+      return stressSpawnPoints(this.config, !!this.arena);
     if (this.arena) return ARENA_SPAWNS.map((p) => ({ ...p }));
     const d = this.config.groundHalfExtent * 0.4;
     const y = this.config.spawnHeight;
@@ -266,59 +431,123 @@ export class LocalGameSession {
               2 * (this.config.radius + this.config.halfSegment) + 0.6,
             ) &&
           (this.arena
-            ? arenaHeight(candidate.position.x, candidate.position.z) !==
+            ? this.surface(candidate.position.x, candidate.position.z) !==
                 null &&
-              arenaWalkable(
+              this.walkable(
                 candidate.position.x,
                 candidate.position.z,
-                arenaHeight(candidate.position.x, candidate.position.z)!,
-                0.8,
+                this.surface(candidate.position.x, candidate.position.z)!,
+                1.75,
               ) &&
               !this.arena.dangerous(candidate.position)
-            : this.hasGround(candidate.position.x, candidate.position.z)) &&
+            : [
+                [0, 0],
+                [1.75, 0],
+                [-1.75, 0],
+                [0, 1.75],
+                [0, -1.75],
+              ].every(([dx = 0, dz = 0]) =>
+                this.hasGround(
+                  candidate.position.x + dx,
+                  candidate.position.z + dz,
+                ),
+              )) &&
           traps.every(
             (trap) =>
               Math.hypot(
                 candidate.position.x - trap.position.x,
                 candidate.position.z - trap.position.z,
-                candidate.position.y - trap.position.y,
               ) >
               this.combat.config.trapRadius + this.config.radius + 0.5,
           ),
       )
       .sort((a, b) => b.clearance - a.clearance)[0]?.position;
   }
+  private participantSnapshots(): ParticipantSnapshot[] {
+    return this.participants.map((p, i) => ({
+      id: p.id,
+      name: !p.brain
+        ? p.id === 'player-0'
+          ? this.humanIds.size > 1
+            ? 'Anfitrión'
+            : 'Tú'
+          : `Invitado ${i}`
+        : `Bot ${i}`,
+      color: PARTICIPANT_COLORS[i % PARTICIPANT_COLORS.length]!,
+      isBot: !!p.brain,
+      character: p.character.snapshot(),
+      bot: p.brain
+        ? p.respawning
+          ? { ...p.brain.debug(), state: 'Respawning', target: null }
+          : {
+              ...p.brain.debug(),
+              ...(this.navigators.has(p.id)
+                ? { routeChanges: this.navigators.get(p.id)!.changes }
+                : {}),
+            }
+        : null,
+      generation: p.generation,
+      respawning: p.respawning,
+      respawnRemaining: p.remaining,
+      falls: p.falls,
+      kos: this.kos.score(p.id),
+      ...(this.loot ? { deliveries: this.loot.deliveryCount(p.id) } : {}),
+    }));
+  }
   snapshot(): TrainingSnapshot {
     this.assertAlive();
-    const participants: ParticipantSnapshot[] = this.participants.map(
-      (p, i) => ({
-        id: p.id,
-        name: i ? `Bot ${i}` : 'Tú',
-        color: PARTICIPANT_COLORS[i]!,
-        isBot: !!p.brain,
-        character: p.character.snapshot(),
-        bot: p.brain
-          ? p.respawning
-            ? { ...p.brain.debug(), state: 'Respawning', target: null }
-            : p.brain.debug()
-          : null,
-        generation: p.generation,
-        respawning: p.respawning,
-        respawnRemaining: p.remaining,
-        falls: p.falls,
-        kos: this.kos.score(p.id),
-      }),
-    );
+    const participants = this.participantSnapshots();
     return {
+      ...(this.match ? { match: this.match.snapshot(participants) } : {}),
       ...(this.arena
         ? { arena: { barAngle: this.arena.angle, kos: this.kos.snapshot() } }
+        : {}),
+      ...(this.loot ? { loot: this.loot.snapshot(this.lootActors()) } : {}),
+      ...(this.options.countdownSeconds
+        ? {
+            start: {
+              remainingSeconds: this.countdownTicks * this.config.fixedDelta,
+              goSeconds: this.goTicks * this.config.fixedDelta,
+            },
+          }
         : {}),
       combat: this.combat.snapshot(),
       tick: this.tick,
       seconds: this.tick * this.config.fixedDelta,
-      options: this.options,
+      options: {
+        ...this.options,
+        humans: this.humanIds.size,
+        humanIds: [...this.humanIds],
+        bots: this.participants.length - this.humanIds.size,
+      },
       participants,
     };
+  }
+  setHumanControllers(ids: readonly string[]): void {
+    if (
+      ids.length < 1 ||
+      ids.length > 10 ||
+      new Set(ids).size !== ids.length ||
+      !ids.includes('player-0') ||
+      ids.some((id) => !this.participants.some((p) => p.id === id))
+    )
+      throw new RangeError('Invalid human roster');
+    this.humanIds = new Set(ids);
+    for (const actor of this.participants) {
+      if (this.humanIds.has(actor.id)) {
+        if (actor.brain) actor.sourceSeq = -1;
+        actor.brain = null;
+      } else if (!actor.brain) {
+        actor.sourceSeq = -1;
+        actor.brain = new BotBrain(
+          actor.id,
+          this.options.botConfig,
+          this.config.fixedDelta,
+          this.combat.config,
+          Number(actor.id.slice(7)) - 1,
+        );
+      }
+    }
   }
   applyImpact(
     id = 'player-0',
@@ -334,18 +563,37 @@ export class LocalGameSession {
   }
   reset(): void {
     this.assertAlive();
+    this.match?.reset();
+    this.resetWorld();
+  }
+  nextRound(): boolean {
+    this.assertAlive();
+    if (!this.match?.nextRound()) return false;
+    this.resetWorld();
+    return true;
+  }
+  private resetWorld(): void {
     this.tick = 0;
+    this.countdownTicks = this.options.match
+      ? Math.round(
+          (this.options.countdownSeconds ?? 0) / this.config.fixedDelta,
+        )
+      : 0;
+    this.goTicks = 0;
     this.combat.reset();
     this.arena?.reset();
     this.kos.reset();
     for (const actor of this.participants) {
       actor.character.reset(actor.spawn);
       actor.brain?.reset();
+      actor.sourceSeq = -1;
+      this.navigators.get(actor.id)?.reset();
       actor.generation++;
       actor.respawning = false;
       actor.remaining = 0;
       actor.falls = 0;
     }
+    this.loot?.reset(this.lootActors());
   }
   debugRender(): { vertices: Float32Array; colors: Float32Array } {
     this.assertAlive();
@@ -357,6 +605,7 @@ export class LocalGameSession {
   dispose(): void {
     if (!this.disposed) {
       for (const actor of this.participants) actor.character.dispose();
+      this.loot?.dispose();
       this.world.free();
       this.disposed = true;
     }

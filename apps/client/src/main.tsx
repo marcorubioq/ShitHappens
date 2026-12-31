@@ -1,6 +1,9 @@
 /// <reference lib="dom" />
+import './style.css';
+import { gameSound } from './game-sound';
 import { createRoot } from 'react-dom/client';
 import { LocalGameSession, FixedStepper } from '@sh/simulation';
+import { DEFAULT_MATCH, validateRoomSettings } from '@sh/shared';
 import type {
   CharacterConfig,
   TrainingOptions,
@@ -11,7 +14,8 @@ import { interpolateTraining } from './rendering/interpolate-snapshot';
 import { createPlayerInput } from './input/player-input';
 import { App } from './ui/App';
 import type { LabController, LabMetrics } from './ui/controller';
-import './style.css';
+import { PeerGame } from './networking/peer-game';
+import { createGamepadControls } from './input/gamepad-controls';
 
 async function start() {
   const container = document.querySelector<HTMLElement>('#scene');
@@ -23,7 +27,7 @@ async function start() {
     view = createScene(
       container,
       simulation.config,
-      simulation.options.arena === 'vertical',
+      simulation.options.arena ?? 'flat',
     );
   } catch (error) {
     simulation.dispose();
@@ -32,14 +36,13 @@ async function start() {
   let stepper = new FixedStepper(simulation.config.fixedDelta);
   let currentSnapshot = simulation.snapshot();
   let previousSnapshot = currentSnapshot;
-  let humanGeneration = currentSnapshot.participants[0]!.generation;
   function syncPresentation() {
     currentSnapshot = simulation.snapshot();
     previousSnapshot = currentSnapshot;
-    humanGeneration = currentSnapshot.participants[0]!.generation;
   }
   let paused = false;
   let menu = true;
+  let hudRevision = 0;
   let debug = false;
   let colliders = false;
   let previousTime = performance.now();
@@ -55,8 +58,89 @@ async function start() {
   };
   let sampleTime = 0;
   let sampleFrames = 0;
+  let sampleFramePeakMs = 0;
+  let sampleRemoteFrames = 0;
+  let sampleRemoteGapMs = 0;
   let stepTime = 0;
   let steps = 0;
+  let skipUnlock = false,
+    wasLocked = false;
+  let windowFocused = document.hasFocus();
+  function releaseMouse() {
+    if (document.pointerLockElement) {
+      skipUnlock = true;
+      document.exitPointerLock();
+    }
+  }
+  let remoteMode = false,
+    remotePaused = false,
+    receipt = 0,
+    lastGuestSend = 0;
+  const peer = new PeerGame({
+    frame(frame, start) {
+      if (!start && !remoteMode) return;
+      if (start) {
+        hudRevision++;
+        releaseMouse();
+        const nextView = createScene(
+          container!,
+          frame.snapshot.participants[0]!.character.config,
+          frame.snapshot.options.arena ?? 'flat',
+          frame.snapshot.participants.length,
+        );
+        view.dispose();
+        view = nextView;
+        remoteMode = true;
+        menu = false;
+        paused = false;
+        input.clear();
+        previousSnapshot = frame.snapshot;
+      } else previousSnapshot = currentSnapshot;
+      currentSnapshot = frame.snapshot;
+      const receivedAt = performance.now();
+      if (start || remotePaused || frame.paused || menu || document.hidden) {
+        sampleRemoteFrames = sampleRemoteGapMs = 0;
+      } else {
+        sampleRemoteFrames++;
+        sampleRemoteGapMs = Math.max(sampleRemoteGapMs, receivedAt - receipt);
+      }
+      remotePaused = frame.paused;
+      receipt = receivedAt;
+      if (currentSnapshot.match?.phase !== 'playing') input.clear();
+    },
+    roster() {
+      if (peer.room.snapshot().role !== 'host' || menu) return;
+      simulation.setHumanControllers(
+        peer.room.snapshot().players!.map((p) => p.id),
+      );
+      syncPresentation();
+      broadcast();
+    },
+    lobby() {
+      menu = true;
+      input.clear();
+      previousSnapshot = currentSnapshot;
+    },
+    closed() {
+      remoteMode = false;
+      remotePaused = false;
+      menu = true;
+      paused = false;
+      input.clear();
+      peer.clearInputs();
+      syncPresentation();
+      stepper.reset();
+    },
+  });
+  const host = () => peer.room.snapshot().role === 'host';
+  const guest = () => peer.room.snapshot().role === 'guest';
+  const broadcast = (start = false) =>
+    peer.broadcast(
+      currentSnapshot,
+      paused || menu || document.hidden,
+      start,
+      !start,
+    );
   async function replaceSession(
     options: TrainingOptions,
     config: Readonly<CharacterConfig>,
@@ -73,7 +157,8 @@ async function start() {
       nextView = createScene(
         container!,
         next.config,
-        next.options.arena === 'vertical',
+        next.options.arena ?? 'flat',
+        (next.options.humans ?? 1) + next.options.bots,
       );
     } catch (error) {
       next.dispose();
@@ -82,119 +167,310 @@ async function start() {
     simulation.dispose();
     view.dispose();
     simulation = next;
+    hudRevision++;
     view = nextView;
     stepper = new FixedStepper(next.config.fixedDelta);
     syncPresentation();
     input.clear();
     previousTime = performance.now();
     sampleTime = sampleFrames = stepTime = steps = 0;
+    sampleFramePeakMs = sampleRemoteFrames = sampleRemoteGapMs = 0;
     return true;
   }
   const controller: LabController = {
-    snapshot: () => simulation.snapshot().participants[0]!.character,
-    training: () => simulation.snapshot(),
+    hudRevision: () => hudRevision,
+    releaseMouse,
+    network: () => peer.room.snapshot(),
+    networkDiagnostics: () => peer.room.diagnostics(),
+    async createRoom(settings) {
+      peer.reset();
+      await peer.room.open(
+        'host',
+        '',
+        settings ?? {
+          capacity: 10,
+          bots: 9,
+          arena: simulation.options.arena ?? 'vertical',
+          botConfig: { ...simulation.options.botConfig },
+          match: simulation.options.match ?? DEFAULT_MATCH,
+        },
+      );
+    },
+    async joinRoom(code) {
+      peer.reset();
+      await peer.room.open('guest', code);
+    },
+    leaveRoom() {
+      peer.room.leave();
+      peer.reset();
+      simulation.setHumanControllers(['player-0']);
+      remoteMode = false;
+      remotePaused = false;
+      menu = true;
+      paused = false;
+      input.clear();
+      syncPresentation();
+      stepper.reset();
+    },
+    configureRoom(settings) {
+      validateRoomSettings(settings);
+      if (host()) peer.room.configure(settings);
+    },
+    resumeRoom() {
+      if (guest() && peer.room.snapshot().phase === 'playing') {
+        menu = false;
+        input.clear();
+      }
+    },
+    snapshot: () => currentSnapshot.participants[0]!.character,
+    training: () => currentSnapshot,
     metrics: () => metrics,
     menuOpen: () => menu,
     openMenu() {
+      releaseMouse();
+      if (host()) {
+        peer.room.send({ type: 'lobby' }, true);
+        peer.room.lobby();
+        peer.clearInputs();
+      }
       menu = true;
       debug = false;
       colliders = false;
       input.clear();
       stepper.reset();
-      syncPresentation();
+      if (!remoteMode) syncPresentation();
       previousTime = performance.now();
     },
     async startTraining(
       bots,
       botConfig = { ...simulation.options.botConfig },
       arena = simulation.options.arena ?? 'vertical',
+      match = simulation.options.match ?? DEFAULT_MATCH,
     ) {
+      if (guest()) throw new Error('El anfitrión inicia la partida.');
+      if (host()) {
+        if (!peer.room.snapshot().connected)
+          throw new Error('Espera a que se conecte el invitado.');
+        validateRoomSettings({ bots, botConfig, arena, match });
+      }
+      const humanIds = host()
+        ? peer.room.snapshot().players!.map((p) => p.id)
+        : ['player-0'];
+      remoteMode = false;
+      remotePaused = false;
       if (
         await replaceSession(
-          { ...simulation.options, bots, botConfig, arena },
+          {
+            ...simulation.options,
+            bots,
+            botConfig,
+            arena,
+            match,
+            humans: humanIds.length,
+            humanIds,
+            respawnSeconds: arena === 'loot' ? 3 : 2,
+            countdownSeconds: arena === 'loot' ? 3 : 0,
+          },
           simulation.config,
         )
       ) {
         menu = false;
         paused = false;
+        peer.clearInputs();
+        broadcast(true);
+        view.captureMouse();
       }
     },
     reset() {
-      if (menu) return;
+      if (menu || guest()) return;
       simulation.reset();
+      hudRevision++;
       syncPresentation();
       stepper.reset();
       input.clear();
       view.resetCamera();
       previousTime = performance.now();
+      peer.clearInputs();
+      broadcast(true);
+    },
+    nextRound() {
+      if (menu || guest() || !simulation.nextRound()) return;
+      hudRevision++;
+      syncPresentation();
+      stepper.reset();
+      input.clear();
+      paused = false;
+      previousTime = performance.now();
+      peer.clearInputs();
+      broadcast(true);
+    },
+    rematch() {
+      if (menu || guest()) return;
+      simulation.reset();
+      hudRevision++;
+      syncPresentation();
+      stepper.reset();
+      input.clear();
+      paused = false;
+      debug = false;
+      colliders = false;
+      view.resetCamera();
+      previousTime = performance.now();
+      peer.clearInputs();
+      broadcast(true);
     },
     recenterCamera() {
       view.recenterCamera();
     },
     impact() {
-      if (!paused && !menu) simulation.applyImpact();
+      if (!controller.isPaused() && !guest()) simulation.applyImpact();
     },
     togglePause() {
-      if (menu) return;
+      if (
+        menu ||
+        guest() ||
+        (currentSnapshot.match && currentSnapshot.match.phase !== 'playing')
+      )
+        return;
       paused = !paused;
+      if (paused) releaseMouse();
       syncPresentation();
       stepper.reset();
       input.clear();
       previousTime = performance.now();
+      peer.clearInputs();
+      broadcast();
     },
-    isPaused: () => paused || menu,
+    isPaused: () =>
+      paused ||
+      menu ||
+      (!windowFocused && !host()) ||
+      remotePaused ||
+      !!(currentSnapshot.match && currentSnapshot.match.phase !== 'playing'),
     debugOpen: () => debug,
     toggleDebug() {
-      if (menu) return;
       debug = !debug;
+      if (debug && !menu) releaseMouse();
       if (!debug) colliders = false;
     },
     showColliders(value) {
       colliders = value;
     },
     async applyConfig(config) {
-      await replaceSession({ ...simulation.options }, config);
+      if (guest()) throw new Error('Solo el anfitrión cambia la física.');
+      await replaceSession({ ...simulation.snapshot().options }, config);
+      broadcast(true);
+    },
+    async applyLootConfig(config) {
+      if (host() || guest() || simulation.options.arena !== 'loot')
+        throw new Error('Mercancia disponible solo en El Botin local.');
+      await replaceSession(
+        { ...simulation.snapshot().options, lootConfig: config },
+        simulation.config,
+      );
     },
     async applyCombatConfig(config) {
+      if (guest()) throw new Error('Solo el anfitrión cambia el combate.');
       await replaceSession(
-        { ...simulation.options },
+        { ...simulation.snapshot().options },
         simulation.config,
         config,
       );
+      broadcast(true);
     },
     useAbility(ability) {
-      if (!paused && !menu) input.useAbility(ability);
+      if (!controller.isPaused()) input.useAbility(ability);
     },
     selectSkill(skill) {
-      if (!paused && !menu) input.selectSkill(skill);
+      if (!controller.isPaused()) input.selectSkill(skill);
     },
     selectedSkill: () => input.selectedSkill(),
+    gamepad: () => gamepad.status(),
   };
   const input = createPlayerInput({
+    gameplayEnabled: () => !menu,
     toggleDebug: controller.toggleDebug,
     reset: controller.reset,
     impact: controller.impact,
     menu: controller.openMenu,
   });
   const root = createRoot(ui);
+  const gamepad = createGamepadControls({
+    input,
+    gameplay: () =>
+      !controller.isPaused() &&
+      !view.inspecting &&
+      (currentSnapshot.start?.remainingSeconds ?? 0) <= 0 &&
+      currentSnapshot.match?.phase !== 'finished' &&
+      currentSnapshot.match?.phase !== 'round-over',
+    menuOpen: () =>
+      menu ||
+      (!!currentSnapshot.match && currentSnapshot.match.phase !== 'playing'),
+    menu: controller.openMenu,
+    look: (x, y, dt) => view.orbitStick(x, y, dt),
+    zoom: (value, dt) => view.zoomStick(value, dt),
+    recenter: controller.recenterCamera,
+  });
+  function pointerLockChanged() {
+    const locked = !!document.pointerLockElement;
+    input.clear();
+    if (
+      wasLocked &&
+      !locked &&
+      !skipUnlock &&
+      !view.inspecting &&
+      !menu &&
+      windowFocused &&
+      document.hasFocus()
+    )
+      controller.openMenu();
+    skipUnlock = false;
+    wasLocked = locked;
+  }
+  document.addEventListener('pointerlockchange', pointerLockChanged);
+  function windowBlur() {
+    windowFocused = false;
+    releaseMouse();
+    input.clear();
+    peer.clearInputs();
+    stepper.reset();
+  }
+  function windowFocus() {
+    windowFocused = true;
+    input.clear();
+    stepper.reset();
+    previousTime = performance.now();
+  }
+  window.addEventListener('blur', windowBlur);
+  window.addEventListener('focus', windowFocus);
+  const sound = gameSound(controller.network);
   root.render(<App controller={controller} />);
   function visibilityChanged() {
-    syncPresentation();
+    if (!remoteMode) syncPresentation();
     stepper.reset();
     input.clear();
     previousTime = performance.now();
     sampleTime = sampleFrames = 0;
+    sampleFramePeakMs = sampleRemoteFrames = sampleRemoteGapMs = 0;
+    peer.clearInputs();
+    broadcast();
   }
   document.addEventListener('visibilitychange', visibilityChanged);
   function animate(now: number) {
     const elapsed = Math.max(0, (now - previousTime) / 1000);
     previousTime = now;
     if (!document.hidden) {
-      if (!paused && !menu) {
+      gamepad.update(elapsed);
+      if (!controller.isPaused() && !remoteMode) {
         if (elapsed > simulation.config.fixedDelta * 8) metrics.cappedFrames++;
         stepper.advance(elapsed, () => {
           const start = performance.now();
           previousSnapshot = currentSnapshot;
+          if (
+            view.inspecting ||
+            (currentSnapshot.start?.remainingSeconds ?? 0) > 0
+          )
+            input.clear();
           const command = input.read(
             view.yaw,
             view.aim(
@@ -204,36 +480,93 @@ async function start() {
             false,
           );
           view.setMovement(command.moveX, command.moveZ);
-          simulation.step(command);
+          simulation.step(
+            command,
+            host() ? peer.consumeInputs(performance.now()) : undefined,
+          );
           stepTime += performance.now() - start;
           currentSnapshot = simulation.snapshot();
+          if (host()) peer.stepped(currentSnapshot);
+          if (
+            currentSnapshot.match &&
+            currentSnapshot.match.phase !== 'playing'
+          )
+            input.clear();
+          if (currentSnapshot.match?.phase !== 'playing') broadcast();
           steps++;
         });
       }
-      const generation = currentSnapshot.participants[0]!.generation;
-      if (generation !== humanGeneration) {
-        humanGeneration = generation;
-        view.resetCamera();
+      if (
+        remoteMode &&
+        !controller.isPaused() &&
+        now - lastGuestSend >= 1000 / 30
+      ) {
+        lastGuestSend = now;
+        const command = input.read(
+          view.yaw,
+          view.aim(
+            input.pointer(),
+            currentSnapshot.participants[0]!.character.body.position,
+          ),
+          false,
+        );
+        view.setMovement(command.moveX, command.moveZ);
+        peer.sendInput(command);
       }
-      view.draw(
-        interpolateTraining(
-          previousSnapshot,
-          currentSnapshot,
-          paused || menu ? 1 : stepper.alpha,
-        ),
-        Math.min(elapsed, 0.1),
-        debug && colliders ? simulation.debugRender() : undefined,
-        paused || menu ? 0 : Math.min(elapsed, 0.05),
-      );
+      view.setSelectedSkill(input.selectedSkill());
+      const controlsEnabled = !controller.isPaused();
+      view.setControlsEnabled(controlsEnabled);
+      if (!controlsEnabled) releaseMouse();
+      if (
+        !menu &&
+        (!currentSnapshot.match || currentSnapshot.match.phase === 'playing')
+      )
+        view.draw(
+          interpolateTraining(
+            previousSnapshot,
+            currentSnapshot,
+            controller.isPaused()
+              ? 1
+              : remoteMode
+                ? Math.min(1, (performance.now() - receipt) / 50)
+                : stepper.alpha,
+          ),
+          Math.min(elapsed, 0.1),
+          debug && colliders ? simulation.debugRender() : undefined,
+          controller.isPaused() ? 0 : Math.min(elapsed, 0.05),
+        );
+      sound.update(currentSnapshot, menu, controller.isPaused(), now);
       metrics.frames++;
       sampleFrames++;
       sampleTime += elapsed;
+      sampleFramePeakMs = Math.max(sampleFramePeakMs, elapsed * 1000);
       if (sampleTime >= 0.5) {
         metrics.fps = sampleFrames / sampleTime;
         metrics.frameMs = (sampleTime * 1000) / sampleFrames;
         metrics.stepMs = steps ? stepTime / steps : 0;
+        metrics.peakFrameMs = sampleFramePeakMs;
+        if (remoteMode && controlsEnabled) {
+          metrics.remoteFrames = {
+            perSecond: sampleRemoteFrames / sampleTime,
+            longestGapMs: Math.max(
+              sampleRemoteGapMs,
+              performance.now() - receipt,
+            ),
+          };
+        } else delete metrics.remoteFrames;
         sampleTime = sampleFrames = stepTime = steps = 0;
+        sampleFramePeakMs = sampleRemoteFrames = sampleRemoteGapMs = 0;
       }
+    }
+    if (
+      import.meta.env.DEV &&
+      new URLSearchParams(location.search).get('playtest') === '1'
+    ) {
+      window.dispatchEvent(
+        new CustomEvent('sh:playtest-frame', {
+          detail: { snapshot: currentSnapshot, metrics: { ...metrics } },
+        }),
+      );
     }
     frame = requestAnimationFrame(animate);
   }
@@ -247,10 +580,16 @@ async function start() {
     revision++;
     cancelAnimationFrame(frame);
     input.dispose();
+    sound.dispose();
+    gamepad.dispose();
     window.removeEventListener('pagehide', dispose);
     window.removeEventListener('pageshow', restore);
     document.removeEventListener('visibilitychange', visibilityChanged);
+    document.removeEventListener('pointerlockchange', pointerLockChanged);
+    window.removeEventListener('blur', windowBlur);
+    window.removeEventListener('focus', windowFocus);
     root.unmount();
+    peer.room.leave();
     view.dispose();
     simulation.dispose();
   };

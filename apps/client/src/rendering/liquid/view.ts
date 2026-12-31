@@ -10,12 +10,16 @@ export function createLiquidView(
   extent: number,
   obstacles: THREE.Object3D[] = [],
   vertical = false,
+  surface?: { floorSupport(x: number, z: number): boolean },
+  reducedEffects = false,
 ) {
-  const model = new LiquidModel();
+  const model = new LiquidModel(
+    reducedEffects ? { capacity: 448, rate: 95, splashCount: 1 } : {},
+  );
   const collision = new LiquidCollision(
     extent,
     obstacles,
-    vertical ? arenaBaseSafe : undefined,
+    surface?.floorSupport ?? (vertical ? arenaBaseSafe : undefined),
   );
   const bead = new THREE.SphereGeometry(1, 8, 6);
   const neck = new THREE.CylinderGeometry(1, 1, 1, 7, 1, true);
@@ -23,7 +27,7 @@ export function createLiquidView(
     color: '#efd56b',
     roughness: 0.18,
     metalness: 0,
-    clearcoat: 1,
+    clearcoat: reducedEffects ? 0 : 1,
     clearcoatRoughness: 0.12,
     transparent: true,
     opacity: 0.58,
@@ -118,7 +122,7 @@ export function createLiquidView(
           generation: actor.generation,
           origin: {
             x: position.x + direction.x * 0.32,
-            y: Math.max(0.12, position.y - 0.22),
+            y: surface ? position.y - 0.22 : Math.max(0.12, position.y - 0.22),
             z: position.z + direction.z * 0.32,
           },
           direction,
@@ -148,6 +152,7 @@ export function createLiquidView(
         const older = model.particles[p.link];
         const cohesive = p.age < 0.22 || p.serial % 11 < 7;
         if (
+          (!reducedEffects || p.serial % 2 === 0) &&
           cohesive &&
           older?.active &&
           older.kind === 'stream' &&
@@ -171,8 +176,8 @@ export function createLiquidView(
       }
       droplets.count = dropCount;
       bridges.count = bridgeCount;
-      droplets.instanceMatrix.needsUpdate = true;
-      bridges.instanceMatrix.needsUpdate = true;
+      if (dropCount) droplets.instanceMatrix.needsUpdate = true;
+      if (bridgeCount) bridges.instanceMatrix.needsUpdate = true;
     },
     dispose() {
       model.reset();

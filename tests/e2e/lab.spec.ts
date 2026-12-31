@@ -1,3 +1,5 @@
+import { menuStep, selectArena, selectBots, startMatch } from './menu-controls';
+import { captureMouse, freeMouse } from './camera-controls';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
@@ -8,8 +10,23 @@ async function grounded(page: Page) {
     { timeout: 12000 },
   );
 }
+async function restoreAfterReset(page: Page) {
+  const restore = page.getByRole('button', {
+    name: 'Mostrar interfaz',
+    exact: true,
+  });
+  await expect(restore).toBeVisible();
+  await restore.click();
+}
 async function reset(page: Page) {
+  await freeMouse(page);
+  const restore = page.getByRole('button', {
+    name: 'Mostrar interfaz',
+    exact: true,
+  });
+  if (await restore.isVisible()) await restore.click();
   await page.getByRole('button', { name: 'Reiniciar', exact: true }).click();
+  await restoreAfterReset(page);
   await grounded(page);
 }
 
@@ -19,13 +36,12 @@ test('character moves relative to orbit camera, jumps once per press, pauses and
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar entrenamiento' }).click();
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startMatch(page);
+  await page.keyboard.press('KeyH');
   await expect(
-    page.getByRole('dialog', { name: 'Entrenamiento' }),
+    page.getByRole('dialog', { name: 'Lobby de partida' }),
   ).not.toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Un poco de peso. Mucho caos.' }),
@@ -47,6 +63,7 @@ test('character moves relative to orbit camera, jumps once per press, pauses and
     .toBeGreaterThan(0.4);
   await reset(page);
   await page.mouse.move(700, 430);
+  await captureMouse(page);
   await page.mouse.down({ button: 'right' });
   await page.mouse.move(1000, 430, { steps: 12 });
   await page.mouse.up({ button: 'right' });
@@ -70,12 +87,14 @@ test('character moves relative to orbit camera, jumps once per press, pauses and
   await page.keyboard.press('Space');
   await expect(page.getByTestId('jumps')).toHaveText('2');
   await grounded(page);
+  await freeMouse(page);
   await page.getByRole('button', { name: 'Pausar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Reanudar' })).toBeVisible();
   await page.waitForTimeout(150);
   const tick = await page.getByTestId('tick').textContent();
   await page.waitForTimeout(200);
   await expect(page.getByTestId('tick')).toHaveText(tick!);
+  await freeMouse(page);
   await page.getByRole('button', { name: 'Reanudar' }).click();
   await reset(page);
   await page.screenshot({ path: 'test-results/h1-lab.png' });
@@ -89,13 +108,12 @@ test('impact recovers, F2 edits local physics, validates presets and releases he
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar entrenamiento' }).click();
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startMatch(page);
+  await page.keyboard.press('KeyH');
   await expect(
-    page.getByRole('dialog', { name: 'Entrenamiento' }),
+    page.getByRole('dialog', { name: 'Lobby de partida' }),
   ).not.toBeVisible();
   await grounded(page);
   await page.getByRole('button', { name: 'Probar impacto' }).click();
@@ -116,6 +134,7 @@ test('impact recovers, F2 edits local physics, validates presets and releases he
   await panel
     .getByRole('button', { name: 'Aplicar y reiniciar', exact: true })
     .click();
+  await restoreAfterReset(page);
   await expect(panel.getByRole('status')).toContainText(
     'Configuración aplicada',
   );
@@ -146,9 +165,11 @@ test('impact recovers, F2 edits local physics, validates presets and releases he
   await panel
     .getByRole('button', { name: 'Aplicar y reiniciar', exact: true })
     .click();
+  await restoreAfterReset(page);
   await expect(page.locator('.tick')).toContainText('ACTIVE');
   await grounded(page);
   await panel.getByRole('button', { name: 'Restaurar valores' }).click();
+  await restoreAfterReset(page);
   await expect(page.locator('.tick')).toContainText('HYBRID');
   await grounded(page);
   await page.keyboard.press('F2');
@@ -175,7 +196,7 @@ test('impact recovers, F2 edits local physics, validates presets and releases he
   expect(errors).toEqual([]);
 });
 
-test('training menu starts 0–3 bots, returns to menu and restarts locally', async ({
+test('training menu starts 0–12 bots, defaults to twelve, returns to menu and restarts locally', async ({
   page,
 }) => {
   test.setTimeout(60000);
@@ -184,20 +205,17 @@ test('training menu starts 0–3 bots, returns to menu and restarts locally', as
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('websocket', (socket) => sockets.push(socket.url()));
   await page.goto('/');
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  const menu = page.getByRole('dialog', { name: 'Entrenamiento' });
+  await selectArena(page, 'flat');
+  const menu = page.getByRole('dialog', { name: 'Lobby de partida' });
   await expect(menu).toBeVisible();
   await page.screenshot({ path: 'test-results/h2-menu.png' });
-  for (const bots of [0, 1, 2, 3]) {
-    await menu
-      .getByRole('radio', {
-        name: `${bots} ${bots === 1 ? 'bot' : 'bots'}`,
-        exact: true,
-      })
-      .click();
-    await menu.getByRole('button', { name: 'Empezar entrenamiento' }).click();
+  await menuStep(page, 'Jugadores');
+  await expect(
+    page.getByLabel('Bots disponibles', { exact: true }),
+  ).toHaveValue('12');
+  for (const bots of [0, 1, 2, 3, 12]) {
+    await selectBots(page, bots);
+    await startMatch(page);
     await expect(menu).not.toBeVisible();
     await expect(page.getByTestId('bot-count')).toHaveText(String(bots));
     await expect(page.getByTestId('participant')).toHaveCount(bots + 1);
@@ -206,13 +224,14 @@ test('training menu starts 0–3 bots, returns to menu and restarts locally', as
     ).toHaveCount(bots);
     await expect(page.locator('canvas')).toHaveCount(1);
     await page.waitForTimeout(1400);
-    if (bots < 3) {
+    if (bots !== 12) {
       await page.keyboard.press('Escape');
       await expect(menu).toBeVisible();
     }
   }
+  await page.keyboard.press('KeyH');
   await page.keyboard.press('F2');
-  await expect(page.getByTestId('bot-debug-row')).toHaveCount(3);
+  await expect(page.getByTestId('bot-debug-row')).toHaveCount(12);
   await expect
     .poll(
       async () =>
@@ -221,9 +240,10 @@ test('training menu starts 0–3 bots, returns to menu and restarts locally', as
     .toMatch(/Chase|Orbit|Recover/);
   await page.keyboard.press('F2');
   await page.screenshot({ path: 'test-results/h2-training.png' });
+  await freeMouse(page);
   await page.getByRole('button', { name: 'Reiniciar', exact: true }).click();
   await expect(page.getByTestId('falls')).toHaveText('0');
-  await expect(page.getByTestId('bot-count')).toHaveText('3');
+  await expect(page.getByTestId('bot-count')).toHaveText('12');
   expect(errors).toEqual([]);
   expect(sockets).toEqual([]);
 });
@@ -233,11 +253,10 @@ test('falling through the kill plane respawns the human automatically', async ({
 }) => {
   test.setTimeout(30000);
   await page.goto('/');
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar entrenamiento' }).click();
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startMatch(page);
+  await page.keyboard.press('KeyH');
   await grounded(page);
   await page.keyboard.down('KeyW');
   await expect(page.getByTestId('state')).toHaveAttribute(
@@ -264,18 +283,19 @@ test('four abilities have windup, cooldowns, traps and reset correctly', async (
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar entrenamiento' }).click();
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startMatch(page);
+  await page.keyboard.press('KeyH');
   await grounded(page);
   await page.mouse.move(780, 380);
+  await captureMouse(page);
   await page.mouse.down({ button: 'left' });
   await page.waitForTimeout(200);
   await expect(page.locator('.combat-status')).not.toContainText('Chorro');
   await page.mouse.up({ button: 'left' });
   await page.mouse.move(700, 400);
+  await captureMouse(page);
   await page.mouse.down({ button: 'right' });
   await page.mouse.move(760, 400, { steps: 5 });
   await page.mouse.up({ button: 'right' });
@@ -290,6 +310,7 @@ test('four abilities have windup, cooldowns, traps and reset correctly', async (
     'true',
   );
   await expect(page.locator('.combat-status')).not.toContainText('Chorro');
+  await captureMouse(page);
   await page.mouse.down({ button: 'left' });
   await expect(
     page
@@ -316,6 +337,7 @@ test('four abilities have windup, cooldowns, traps and reset correctly', async (
     'data-cooldown',
     '0.00',
   );
+  await captureMouse(page);
   await page.mouse.down({ button: 'right' });
   await page.mouse.move(790, 390, { steps: 3 });
   await page.mouse.up({ button: 'right' });
@@ -323,6 +345,7 @@ test('four abilities have windup, cooldowns, traps and reset correctly', async (
     'data-cooldown',
     '0.00',
   );
+  await captureMouse(page);
   await page.mouse.click(780, 380);
   await expect
     .poll(async () =>
@@ -341,6 +364,7 @@ test('four abilities have windup, cooldowns, traps and reset correctly', async (
     'data-cooldown',
     '0.00',
   );
+  await captureMouse(page);
   await page.mouse.click(780, 380);
   await expect
     .poll(async () =>
@@ -366,6 +390,7 @@ test('four abilities have windup, cooldowns, traps and reset correctly', async (
     )
     .toBeGreaterThan(2);
   await page.screenshot({ path: 'test-results/h3-combat.png' });
+  await freeMouse(page);
   await page.getByRole('button', { name: 'Reiniciar', exact: true }).click();
   for (const ability of ['pee', 'vomit', 'trap', 'dash'])
     await expect(page.getByTestId(`ability-${ability}`)).toHaveAttribute(
@@ -387,17 +412,18 @@ test('liquid stream renders its curved flow, survives turns and drains after rel
       errors.push(message.text());
   });
   await page.goto('/');
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar entrenamiento' }).click();
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startMatch(page);
+  await page.keyboard.press('KeyH');
   await grounded(page);
   await page.mouse.move(700, 420);
+  await captureMouse(page);
   await page.mouse.down({ button: 'right' });
   await page.mouse.move(1040, 420, { steps: 12 });
   await page.mouse.up({ button: 'right' });
   await page.keyboard.down('KeyQ');
+  await captureMouse(page);
   await page.mouse.down({ button: 'left' });
   await expect(page.locator('.combat-status')).toContainText('Chorro');
   await page.waitForTimeout(700);
@@ -410,6 +436,7 @@ test('liquid stream renders its curved flow, survives turns and drains after rel
   await expect(page.locator('.combat-status')).not.toContainText('Chorro');
   await page.waitForTimeout(1500);
   await page.screenshot({ path: 'test-results/h3-liquid-drained.png' });
+  await freeMouse(page);
   await page.getByRole('button', { name: 'Reiniciar', exact: true }).click();
   await expect(page.locator('canvas')).toHaveCount(1);
   expect(errors).toEqual([]);
@@ -426,17 +453,18 @@ test('vomit renders a chunky mouth burst, ground splats and clears on reset', as
       errors.push(message.text());
   });
   await page.goto('/');
-  await page
-    .getByRole('radio', { name: 'Plataforma de entrenamiento', exact: true })
-    .click();
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar entrenamiento' }).click();
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startMatch(page);
+  await page.keyboard.press('KeyH');
   await grounded(page);
   await page.mouse.move(700, 420);
+  await captureMouse(page);
   await page.mouse.down({ button: 'right' });
   await page.mouse.move(1040, 420, { steps: 12 });
   await page.mouse.up({ button: 'right' });
   await page.keyboard.press('KeyE');
+  await captureMouse(page);
   await page.mouse.click(1040, 420);
   await expect
     .poll(async () =>
@@ -453,11 +481,157 @@ test('vomit renders a chunky mouth burst, ground splats and clears on reset', as
   await page.screenshot({ path: 'test-results/h3-vomit-food-resting.png' });
   await page.waitForTimeout(3000);
   await page.screenshot({ path: 'test-results/h3-vomit-drained.png' });
+  await freeMouse(page);
   await page.getByRole('button', { name: 'Reiniciar', exact: true }).click();
   await expect(page.getByTestId('ability-vomit')).toHaveAttribute(
     'data-cooldown',
     '0.00',
   );
   await expect(page.locator('canvas')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('selecting R arms aerial head poop without clicking or spending cooldown on an empty landing', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startMatch(page);
+  await page.keyboard.press('KeyH');
+  await grounded(page);
+  await page.keyboard.press('KeyR');
+  await page.keyboard.press('Space');
+  await expect(page.locator('.combat-status')).toContainText('Mojón armado');
+  await expect(page.getByTestId('ability-trap')).toHaveAttribute(
+    'data-selected',
+    'true',
+  );
+  await expect(page.getByTestId('ability-trap')).toHaveAttribute(
+    'data-cooldown',
+    '0.00',
+  );
+  await grounded(page);
+  await expect(page.getByTestId('jumps')).toHaveText('1');
+  await expect(page.getByTestId('ability-trap')).toHaveAttribute(
+    'data-cooldown',
+    '0.00',
+  );
+  await page.keyboard.press('F2');
+  await page
+    .getByText('Combate · parámetros y cooldowns', { exact: true })
+    .click();
+  await expect(page.getByTestId('trap-count')).toHaveText('0');
+  await page.keyboard.press('F2');
+  await page.keyboard.press('KeyE');
+  await page.keyboard.press('Space');
+  await expect(page.locator('.combat-status')).not.toContainText(
+    'Mojón armado',
+  );
+  await grounded(page);
+  await page.keyboard.press('KeyR');
+  await captureMouse(page);
+  await page.mouse.click(780, 380);
+  await page.waitForTimeout(550);
+  await page.keyboard.press('F2');
+  await expect(page.getByTestId('trap-count')).toHaveText('1');
+  expect(errors).toEqual([]);
+});
+
+test('Shift renders arena fart gas, freezes the cloud while paused and clears it on restart', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await selectBots(page, 0);
+  await startMatch(page);
+  await page.keyboard.press('KeyH');
+  await grounded(page);
+  const canvas = page.locator('canvas');
+  await page.keyboard.press('Shift');
+  await expect
+    .poll(async () => Number(await canvas.getAttribute('data-fart-particles')))
+    .toBeGreaterThan(10);
+  await freeMouse(page);
+  await page.getByRole('button', { name: 'Pausar', exact: true }).click();
+  await page.getByRole('button', { name: 'Reanudar', exact: true }).waitFor();
+  const count = await canvas.getAttribute('data-fart-particles');
+  await page.waitForTimeout(250);
+  await expect(canvas).toHaveAttribute('data-fart-particles', count!);
+  await page.screenshot({ path: 'test-results/h4-arena-fart.png' });
+  await freeMouse(page);
+  await page.getByRole('button', { name: 'Reanudar', exact: true }).click();
+  await freeMouse(page);
+  await page.getByRole('button', { name: 'Reiniciar', exact: true }).click();
+  await expect(canvas).toHaveAttribute('data-fart-particles', '0');
+  expect(errors).toEqual([]);
+});
+
+test('procedural character poses follow walking, airborne motion and attacks and freeze with pause', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startMatch(page);
+  await page.keyboard.press('KeyH');
+  await grounded(page);
+  const canvas = page.locator('canvas');
+  await page.keyboard.down('KeyW');
+  await expect(canvas).toHaveAttribute('data-character-animation', 'walk');
+  await page.screenshot({ path: 'test-results/h4-anim-walk.png' });
+  await page.keyboard.up('KeyW');
+  await page.waitForTimeout(450);
+  await freeMouse(page);
+  await page.getByRole('button', { name: 'Pausar', exact: true }).click();
+  const pausedPose = await canvas.getAttribute('data-character-animation');
+  const pausedGesture = await canvas.getAttribute('data-character-gesture');
+  await page.waitForTimeout(250);
+  await expect(canvas).toHaveAttribute('data-character-animation', pausedPose!);
+  await expect(canvas).toHaveAttribute(
+    'data-character-gesture',
+    pausedGesture!,
+  );
+  await freeMouse(page);
+  await page.getByRole('button', { name: 'Reanudar', exact: true }).click();
+  await reset(page);
+  await page.keyboard.press('Space');
+  await expect(canvas).toHaveAttribute(
+    'data-character-animation',
+    /takeoff|rise/,
+  );
+  await expect(canvas).toHaveAttribute('data-character-animation', 'fall');
+  await page.screenshot({ path: 'test-results/h4-anim-fall.png' });
+  await grounded(page);
+  await page.waitForTimeout(300);
+  await page.keyboard.press('KeyQ');
+  await page.mouse.move(780, 380);
+  await captureMouse(page);
+  await page.mouse.down();
+  await expect(canvas).toHaveAttribute('data-character-animation', 'pee');
+  await page.screenshot({ path: 'test-results/h4-anim-pee.png' });
+  await page.mouse.up();
+  await expect(canvas).toHaveAttribute('data-character-gesture', 'relief');
+  await page.keyboard.press('KeyE');
+  await captureMouse(page);
+  await page.mouse.click(780, 380);
+  await expect(canvas).toHaveAttribute('data-character-animation', 'vomit');
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: 'test-results/h4-anim-vomit.png' });
+  await page.waitForTimeout(700);
+  await page.keyboard.press('KeyR');
+  await captureMouse(page);
+  await page.mouse.click(780, 380);
+  await expect(canvas).toHaveAttribute('data-character-animation', 'trap');
+  await page.screenshot({ path: 'test-results/h4-anim-trap.png' });
+  await reset(page);
+  await page.getByRole('button', { name: 'Probar impacto' }).click();
+  await expect(canvas).toHaveAttribute('data-character-animation', 'ragdoll');
+  await expect(canvas).toHaveAttribute('data-character-animation', 'recover');
   expect(errors).toEqual([]);
 });

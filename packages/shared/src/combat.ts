@@ -1,10 +1,15 @@
 import type { Vector3 } from './index';
 
+/** Reject near-apex vertical jitter; shared by authority, bots and HUD. */
+export const HEAD_POOP_MIN_FALL_SPEED = 0.1;
+
 export type Ability = 'pee' | 'vomit' | 'trap' | 'dash';
 export interface AbilityInput {
   peeHeld: boolean;
   vomitPressed: boolean;
+  vomitHeld?: boolean;
   trapPressed: boolean;
+  headPoopArmed?: boolean;
   dashPressed: boolean;
 }
 export const NO_ABILITIES: Readonly<AbilityInput> = Object.freeze({
@@ -20,6 +25,13 @@ export interface CombatConfig {
   peeCooldown: number;
   peeMobility: number;
   peeWidth: number;
+  headPoopRadius: number;
+  headPoopReach: number;
+  headPoopImpulse: number;
+  headPoopBounceHeight: number;
+  headPoopStun: number;
+  vomitChargeSeconds: number;
+  vomitMobility: number;
   vomitRange: number;
   vomitHalfAngle: number;
   vomitWindup: number;
@@ -41,18 +53,25 @@ export interface CombatConfig {
   dashKnockback: number;
 }
 export const DEFAULT_COMBAT: Readonly<CombatConfig> = Object.freeze({
-  peeRange: 4,
-  peeAcceleration: 12,
+  peeRange: 6,
+  peeAcceleration: 42,
   peeMaxSeconds: 2,
   peeCooldown: 2,
   peeMobility: 0.45,
   peeWidth: 0.45,
-  vomitRange: 2.5,
+  headPoopRadius: 0.75,
+  headPoopReach: 0.6,
+  headPoopImpulse: 160,
+  headPoopBounceHeight: 1.2,
+  headPoopStun: 0.65,
+  vomitChargeSeconds: 1.2,
+  vomitMobility: 0.35,
+  vomitRange: 3,
   vomitHalfAngle: 0.75,
   vomitWindup: 0.25,
   vomitStun: 0.8,
   vomitCooldown: 4,
-  vomitImpulse: 120,
+  vomitImpulse: 200,
   stunImmunity: 0.9,
   trapWindup: 0.4,
   trapLife: 15,
@@ -72,11 +91,18 @@ export const COMBAT_FIELDS: Record<
   readonly [string, string, number, number, number]
 > = {
   peeRange: ['Alcance chorro', 'm', 1, 8, 0.1],
-  peeAcceleration: ['Empuje chorro a 60 kg', 'm/s²', 1, 30, 0.5],
+  peeAcceleration: ['Empuje chorro a 60 kg', 'm/s²', 1, 80, 0.5],
   peeMaxSeconds: ['Canal máximo', 's', 0.1, 4, 0.1],
   peeCooldown: ['Cooldown chorro', 's', 0.05, 10, 0.05],
   peeMobility: ['Movilidad con chorro', '0–1', 0.1, 1, 0.05],
   peeWidth: ['Anchura chorro', 'm', 0.1, 1, 0.05],
+  headPoopRadius: ['Radio mojón aéreo', 'm', 0.3, 1.2, 0.05],
+  headPoopReach: ['Caída mojón aéreo', 'm', 0.3, 3, 0.1],
+  headPoopImpulse: ['Golpe mojón aéreo', 'N·s', 40, 400, 5],
+  headPoopBounceHeight: ['Altura rebote mojón', 'm', 0.4, 2, 0.1],
+  headPoopStun: ['Stun mojón aéreo', 's', 0.2, 1.2, 0.05],
+  vomitChargeSeconds: ['Carga completa vomito', 's', 0.2, 3, 0.1],
+  vomitMobility: ['Movilidad al cargar', '0o1', 0.1, 1, 0.05],
   vomitRange: ['Alcance vómito', 'm', 0.5, 5, 0.1],
   vomitHalfAngle: ['Semiángulo vómito', 'rad', 0.2, 1.5, 0.05],
   vomitWindup: ['Preparación vómito', 's', 0.01, 1, 0.01],
@@ -108,12 +134,15 @@ export function validateCombat(config: CombatConfig): void {
 }
 export interface CombatStateSnapshot {
   cooldowns: Record<Ability, number>;
+  vomitCharging?: boolean;
+  vomitCharge?: number;
   channeling: boolean;
   channelRemaining: number;
   windup: { ability: 'vomit' | 'trap'; remaining: number } | null;
   stunRemaining: number;
   immunityRemaining: number;
   airDashUsed: boolean;
+  airPoopUsed?: boolean;
 }
 export interface TrapSnapshot {
   id: number;
@@ -129,7 +158,9 @@ export interface StreamSnapshot {
 }
 export interface CombatEvent {
   id: number;
-  kind: 'vomit' | 'dash' | 'trap-trigger';
+  kind: 'vomit' | 'dash' | 'trap-trigger' | 'head-poop';
+  targetId?: string;
+  range?: number;
   actorId: string;
   position: Vector3;
   direction: Vector3;

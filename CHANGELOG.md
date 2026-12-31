@@ -1,5 +1,24 @@
 # Changelog
 
+## P2P — recorte de snapshots
+
+- La configuración, los nombres, los colores y los slots viajan solo al empezar o cuando cambian, por el canal fiable. Los demás estados se redondean a 3 decimales y omiten datos de depuración: el invitado ve "—" en esos campos del panel auxiliar.
+- La cuenta atrás envía 20 estados por segundo en lugar de 60.
+- Protocolo P2P versión 3: todos los jugadores deben usar la misma versión del juego.
+
+## Diagnóstico de rendimiento del invitado
+
+- F2 muestra FPS, tiempo medio y pico por fotograma, cadencia de estados del anfitrión y mayor intervalo entre estados.
+
+## P2P entre redes y diagnóstico F2
+
+- F2 muestra señalización, ICE, ruta WebRTC, latencia de ida y vuelta y errores en sala y partida.
+- Blueprint gratuito de Render con `/health` y soporte para su variable `PORT`. Google STUN ya era el valor predeterminado y se mantiene.
+
+## El Botín — entrega de cacas normales
+
+- Ambos inodoros reciben la caca automáticamente. La entrega libera al portador, suma 5 puntos y repone la mercancía. El marcador conserva 1 punto por KO válido.
+
 ## Unreleased — planificación
 
 - Paquete inicial de diseño, arquitectura y prompts H0–H7.
@@ -135,3 +154,251 @@ Corrección del usuario antes del cierre: Q/E/R seleccionan y clic izquierdo usa
 - Respuesta más pronta al acelerar y freno más firme al invertir, conservando inercia al soltar.
 - Salto con 100 ms de margen tras borde y 120 ms de memoria antes de aterrizar, sin doble salto.
 - Parámetros configurables en F2 y compatibilidad con presets anteriores; regresiones de borde, memoria, impactos, reset e inversión.
+
+## H4: alcance del meao
+
+- Alcance de 4 a 6 m, con chorro visual más largo y caída conservada.
+- Regresiones de empuje dentro/fuera del rango y longitud del líquido.
+
+## H4: mojón aéreo y segundo salto
+
+- R + clic en el aire golpea una cabeza cercana desde arriba: derribo, interrupción y salto de rebote físico al acertar.
+- Suelta a los colgados con impulso descendente/hacia fuera y atribuye el golpe al atacante.
+- Comparte cooldown de caca, una tentativa por vuelo y no permite obtener rebote al fallar ni sobre víctimas caídas/inmunes. La trampa en suelo se conserva.
+- Mojón cosmético adherido temporalmente a la cabeza; parámetros de combate y ayuda contextual en HUD.
+
+### Balance del mojón aéreo
+
+- Solo se activa durante descenso; subir o estar en el ápice no consume habilidad ni deja el golpe pendiente.
+- HUD indica cuándo se puede usar y los bots respetan la misma regla.
+
+### R armada y segundo salto dirigible
+
+- R seleccionada activa el mojón al caer sobre una cabeza, sin clic; cambiar de habilidad lo desarma.
+- No consume habilidad al caer sin objetivo; contacto vertical más cercano.
+- WASD permite redirigir el rebote con fuerzas; saltos normales conservan control y peso.
+
+### Restauración de efectos del peo
+
+- Arena y entrenamiento reutilizan el gas, onda 3D, estela, líneas y deformación de Fart VFX Lab al ejecutar peo.
+- Deduplicación de eventos y limpieza en pausa/reset/respawn, sin modificar dash ni caca.
+
+### Análisis de partida H4
+
+- Sesión de tres minutos en navegador contra tres bots, con vídeo y telemetría local.
+- Informe H4_PLAYTEST_3MIN.md distingue problemas observados, revisión de código y límites del control automatizado. Sin cambios de balance.
+
+### Correcciones tras el match y giro al retroceder
+
+- El movimiento vuelve a orientar al personaje; cursor persistente ya no fuerza caminar de espaldas fuera de un ataque.
+- HUD de skills comunica derribo, recuperación, respawn y Espacio para subir incluso con UI oculta.
+- Respawn conserva órbita y usa transición de seguimiento; no lleva cámara al centro ni bajo el suelo.
+- Recuperación más corta/asistida junto a paredes y corredores laterales ampliados a 2 m.
+- Bots conservan combate durante navegación y usan rangos reales; mayor cuidado en trayectos de dash.
+- Señal de cabeza para R y prioridad de Shift, conservando control del rebote con peo propio.
+- Pruebas y partida deliberadamente no ejecutadas por instrucción del usuario; validación pendiente.
+
+### Centro abierto y partida grabada
+
+- Eliminados ambos bloques centrales, colliders, agarres fantasma y rutas superiores; barra y spawns ajustados al suelo.
+- Arena abierta conserva huecos, hielo, trampolín, bordes y efectos.
+- Segunda sesión grabada de tres minutos contra tres bots e informe comparativo, sin errores de ejecución.
+- Regresiones adaptadas a geometría real y corregida precisión del campo de recuperación debug para aceptar 0,65 s.
+
+### Paquete portable Windows
+
+- ZIP de playtest con Jugar.exe, juego compilado, controles y licencias. Sin Node.js ni instalacion de dependencias.
+- Build/tipos, lint y verificacion del ZIP extraido correctos; sin solicitudes externas en el juego comprobado.
+
+### Animación procedural y dash por intención
+
+- Checkpoint local previo 57fc775, etiqueta checkpoint/h4-before-animation.
+- Dash en dirección de movimiento sin esperar giro del torso, con seguridad bot y chorro visual alineados.
+- Protección breve al levantarse y rechazo de trampas encadenadas durante derribo/recuperación.
+- Bots consideran cooldown al aproximarse para R y pueden cerrar distancia desde órbita.
+- Pasos alternados, poses de salto/caída/aterrizaje, recuperación, stun y ataques sobre malla, con ragdoll físico prioritario.
+- Gas de arena menos opaco y más breve, con desvanecimiento cerca de cámara; laboratorio conservado.
+- Sin regenerar paquetes ni ejecutar otra partida de tres minutos.
+
+### Mayor empuje del meao
+
+- Fuerza continua duplicada de 720 a 1.440 N; alcance 6 m y cooldown conservados.
+- Prueba física comparativa de velocidad/desplazamiento con frenado original.
+
+## H4 — gestos secundarios y manos de agarre
+
+- Manos separadas siguiendo el borde, palmas apoyadas y brazos dirigidos desde hombros; esfuerzo corporal sin desplazar apoyos.
+- Contrapeso de frenada/giro, equilibrio visual en bordes, golpes direccionales, subida, rebote con patada/torsión, gestos faciales y reacciones de KO/respawn.
+- Presentación interrumpible y congelable con pausa, sin cambios de collider, impulso o controles. Sin nuevo ZIP ni match de tres minutos; aceptación H4 pendiente.
+
+## H4 — prueba grabada con doce bots
+
+- Modo explícito de carga local con doce bots y un humano; opción de menú solo en desarrollo con ?stress=12.
+- Grupos de colisión para todos los actores, puntos adicionales separados y colores válidos; reglas físicas y de combate conservadas.
+- Grabación autorizada reducida a dos minutos por indicación del usuario. Sin nuevo ZIP ni publicación remota; H4 pendiente de aceptación humana.
+
+## H4 — doce bots permanentes y trampas activas
+
+- Doce bots por defecto en el menú y sesión normal, sin query de desarrollo; cantidades menores disponibles para diagnóstico.
+- Cuatro placas señalizadas lanzan hacia agujeros. Hélice de 6 m, más rápida y con golpe tangencial de derribo, limitado por actor.
+- Puntos de aparición fuera de peligros, consultas compartidas para bots/respawn, pruebas de dirección y cooldown sin teletransporte.
+- ZIP Windows actualizado autorizado, conserva las animaciones, líquidos y meao reforzado de revisiones anteriores. Balance pendiente de revisión humana; sin nueva partida grabada.
+
+## Partida local: lobby, rondas y podio
+
+- Lobby con doce bots por defecto, cantidad de rondas y tiempo por ronda; validación compartida. Marcador acumulado con Tab y reloj de simulación.
+- Resumen entre rondas, final con podio (baile/salto/idle), empate explícito y revancha que conserva configuración y reinicia progreso.
+- H muestra auxiliares, ocultos por defecto. Habilidades/tiempo/ronda permanecen visibles.
+- Respawn más rápido con vista de arena y retorno suave; enganche al borde gradual y vulnerable a ataques, sin teletransporte.
+- Pruebas de ciclo, puntuación, captura inclinada, cámara y regresiones visuales. Sin networking ni nuevo ZIP; revisión humana pendiente.
+
+## H5 — primera sala P2P
+
+- Crear/unir sala privada de dos humanos con código, señalización WebSocket y WebRTC DataChannels.
+- Autoridad de física/combate en el anfitrión, entradas remotas validadas y snapshots interpolados; dos bots opcionales en sala, doce conservados localmente.
+- Configuración de lobby, pausa del host, rondas, resultados y revancha compartidos. Invitado usa su personaje/cámara/HUD y vuelve al lobby al perder host.
+- Límites de mensajes, heartbeat, corte de controles obsoletos, deduplicación y epoch frente a paquetes atrasados.
+- STUN/TURN configurable y documentación de ejecución; primera prueba real en dos contextos de navegador. Sin publicación, cuentas, migración de host, cuarto humano ni nuevo ZIP.
+
+## Cámara libre y zoom corto
+
+- Juego: mouse libre con captura del cursor por clic, sin mantener botón derecho. WASD sigue la vista y el apuntado usa mira central.
+- Rueda entre 5–8 m, empieza a 6,5 m y cambia suavemente; sin alterar ángulo ni FOV.
+- Escape libera y abre menú; H libera para auxiliares; clic de recaptura no dispara. Pausa/resultados limpian captura y controles.
+- Laboratorio independiente conserva su cámara. Habilidades, dash y caca aérea conservados hasta su revisión específica; red en standby.
+
+## Corrección de cámara y disparos bloqueados
+
+- Solicitar captura del mouse al iniciar desde el lobby.
+- Si Pointer Lock falla, permitir cámara dentro de la ventana y disparos con selección Q/E/R, con mira central y aviso de modo alternativo.
+- Conservar clic de recaptura sin ataque accidental en modo normal. Sin cambios de balance o controles de habilidades.
+
+## Captura de mouse y Alt+Tab
+
+- Liberar mouse y controles al perder foco; recaptura por clic al volver sin disparar ni abrir lobby por el cambio de ventana.
+- Suspender avance local mientras la ventana está fuera de foco, sin acumular teclas o tiempo.
+- Escape conserva liberación del navegador. Fallback funcional cuando no se permite captura, sin prometer confinamiento nativo.
+
+### Revision de empuje y carga (pendiente de balance humano)
+
+- Meao: 24 a 42 m/s2 equivalentes a 60 kg (+75%); conserva alcance 6 m y cooldown 2 s.
+- Vomito: E selecciona, mantener clic carga en 1.2 s, soltar dispara tras 0.25 s. Alcance 3 a 6 m e impulso 200 a 500 N s; movilidad 35%, cooldown 4 s desde liberacion. Barra visible bajo el estado de habilidades. Bots conservan disparo rapido. VFX recibe alcance confirmado.
+- Mierda: derribo con impulso horizontal 160 N s en direccion del movimiento o hacia delante estando quieto; elimina impulso vertical de 40 N s.
+- Validacion: 126 tests, lint, typecheck, build y prueba dirigida Chromium de carga/liberacion correctos. Sin nueva partida humana ni pruebas de red. Bundle grande preexistente.
+
+## El Botin L0/L1 - greybox local, pendiente de revision
+
+- Auditoria y plan tecnico en docs/loot; referencia isometrica y GDD preservados como base de distribucion y funcion.
+- Segunda arena seleccionable sin sustituir la original: patio octogonal elevado, estaciones N/S, bucle exterior, atajos, cuatro vacios, coberturas y rampas de retorno desde repisas inferiores.
+- Colision y render desde vertices compartidos; consultas de suelo, navegacion, respawn y agarre por mapa. Habilidades actuales reutilizadas.
+- F6 inspeccion isometrica/superior/libre; evitar apertura accidental del lobby y transparencia global por material compartido.
+- Default nuevo mapa 3 bots, 90 s y respawn 3 s; original sin cambios geometricos. Sin mercancías, robos, doradas o peligros dinamicos; multiplayer sigue en pausa.
+
+## Respuesta de apuntado al retroceder
+
+- Giro rapido hacia reticula solo durante disparo de chorro o preparacion/carga de vomito.
+- Seleccionar Q/E conserva orientacion de locomocion, por aclaracion del usuario.
+- aimTurnSpeed=2 configurable en F2, sin snap ni cambios de velocidad.
+
+## El Botin L2 - normal recogible y transporte
+
+- F contextual recoge una normal con validacion de distancia/vision/estado y propiedad unica.
+- Transporte sobre cabeza con dos manos, sin modificar velocidad, salto o habilidades; perdida por derribo, colgado o KO.
+- Cuerpo libre Rapier con rebote, movimiento heredado, limite de velocidad y proteccion breve del antiguo portador.
+- Recuperacion de vacio/inaccesible/incrustacion y persistencia en repisas; pool de una unidad, reset y cierre de ronda limpios.
+- Aviso F y estado de portador; configuracion local F2 y recogida automatica opcional. Bots solo recogen oportunistamente con mismas reglas.
+- Mantiene arena original y modos/laboratorios; sin entregas, robo, doradas, spawns multiples ni nuevas pruebas multiplayer.
+
+## Cuenta atras y fiscalizacion de partida local
+
+- Inicio de El Botin con 3-2-1-YA: pausa fisica/reloj durante tres segundos, YA visible al habilitar juego. Reinicios repiten la cuenta.
+- Configuracion countdownSeconds validada, default 3 en lobby El Botin; otros mapas/online intactos.
+- Instrumentacion solo DEV con ?playtest=1 emite snapshots/metricas de solo lectura para registro local; script explicito scripts/playtest/loot-match.ts graba partida, capturas y muestras, sin modificar reglas.
+- Prueba unitaria verifica congelacion y reloj completo de180s. Partida observada y hallazgos se documentan por separado, sin declarar balance aprobado.
+
+## Rampas, objetivos de bots y HUD oculto
+
+- Evita derribo automatico al subir rampas mediante torque de apoyo inclinado, compartido por humano/bots. slopeBalance=2 configurable; golpes y trampa siguen derribando.
+- Bots buscan mercancia libre, persiguen portador y se defienden al transportar, sin implementar entregas o robo.
+- Rutas respetan paredes/niveles y prueban otra conexion tras falta de avance, sin teletransportes.
+- HUD auxiliar vuelve a ocultarse al iniciar/reiniciar/cambiar ronda/revancha; H lo muestra. Oculta barra de vomito durante respawn/estados bloqueados.
+- Regla de HUD persistida en AGENTS.md. Sin nueva partida larga, red o paquete.
+
+## Entrega autorizada - ZIP P2P10 sin UI V3 (2026-12-29)
+
+El usuario solicita pausar la integracion visual V3 y empaquetar la interfaz anterior para probar con amigos, maximo 10 humanos. Autoriza incluir servidor portatil. El Botin L2 debe funcionar en P2P. No se incorporan nuevas mecanicas ni cambios de fisica/combate.
+
+- Hasta 10 humanos (anfitrion + nueve invitados), slots estables, entradas solo en lobby y bot en el mismo personaje cuando se desconecta un invitado. Capacidad online inicial 10; cada humano reemplaza un bot. Local conserva hasta 12 bots.
+- Menu anterior con URL de senalizacion persistida, roster real y configuracion del anfitrion. HUD/podio conservados; auxiliares ocultos por defecto. UI V3 pendiente.
+- Protocolo 2 incompatible con ZIP anteriores: todos deben usar esta version y el mismo servidor de salas.
+- Windows: Servidor.cmd solo en un PC; todos abren Jugar.cmd (Jugar.exe alternativo), introducen ws://IP:8787/signal y comparten codigo. Incluye runtime y licencias, sin instalar Node.js. No modifica firewall/router ni despliega servicios.
+- Internet exige conectividad al servidor (VPN compartida o puerto accesible). NAT restrictivo puede requerir TURN configurado; no se incluye un relay ni se afirma prueba entre redes reales.
+- Ver docs/P2P10_PACKAGE_VALIDATION.md para resultados y limites. No marcar H5 aceptado ni continuar UI V3 sin retomar el encargo.
+
+## Tirones locales con bots - diagnostico y correccion (2026-12-29)
+
+Usuario vuelve a pausar UI V3 y reporta caidas repentinas de FPS/tirones de personajes en ZIP local con bots. No se atribuye a P2P. Se conserva menu anterior por defecto; V3 queda trabajo incompleto accesible solo con ?ui=v3 para retomarlo. ZIP/Drive anteriores conservados sin regenerar.
+
+Busqueda de rutas reemplaza barrido de todas las aristas/ordenacion repetida por adyacencia cacheada de geometria inmutable y cola de prioridad, conservando desempates y costes dinamicos. Decisiones de bots distribuidas entre ticks; mismos Hz configurados y reaccion, desfase inicial maximo 7 ticks a 8 Hz. No cambia controlador fisico, fuerzas, salto, combate ni geometria. Bounding boxes de mallas preparadas una vez para rayos cosmeticos de liquidos.
+
+Diagnostico corto con 12 bots en El Botin: p99 de step 26.47 -> 8.12 ms, maximo 34.58 -> 12.90 ms. No es garantia de FPS ni prueba humana; Chromium automatizado usa SwiftShader, no la GPU del usuario. Detalles y limites en docs/LOCAL_STUTTER_VALIDATION.md.
+
+## UI V3 - integracion autorizada (2026-12-30)
+
+Retomada desde fc4d61d sincronizado con Git; entregas normales y puntuacion conservadas. Portada y asistente de cinco pasos V3 conectados a configuracion real y salas P2P de hasta diez humanos. Configuracion solo host, bots sustituidos/restaurados por slot y entrada solo en lobby. Hasta trece participantes totales. UI V3 pasa a ser predeterminada. HUD/Tab/podio y H oculto por defecto conservados; sin cambios de fisica/combate ni mercancias.
+
+Previsualizaciones usan geometria real del juego. Audio no implementado aparece inactivo; reducir animaciones si persiste. Laboratorio Fart y diagnosticos conservados. Fuentes/paleta/arte del usuario; CSS solo .v3-menu. Referencias originales intactas. Ver docs/UI_V3_VALIDATION.md y plan actualizado. Pendiente revision humana; no ZIP, despliegue ni push nuevos.
+
+## Swarm test UI V3 (2026-12-30)
+
+Auditoria solicitada con tres agentes y reproduccion central en 92f7fec: 7/7 pruebas habituales de navegador correctas y siete defectos de borde confirmados (negociacion/heartbeat/expiracion P2P, roster tras preset, reeleccion de modo, teclado y resumen invalido). Ver docs/SWARM_UI_V3_REVIEW.md. Solo auditoria, sin correcciones de producto, ZIP, push ni aceptacion de hito.
+
+## Swarm UI V3 — correcciones
+
+- Corregidos los siete defectos reproducidos de red, roster y menús; sin cambios de físicas, combate ni mercancías.
+- Regresiones: 187 tests unitarios y 15 pruebas Chromium aprobados, incluidos diez clientes WebRTC. Ver docs/SWARM_FIX_VALIDATION.md. Pendiente revisión humana; sin ZIP ni push nuevos.
+
+## Respawns seguros
+
+- Margen de suelo aumentado de 0,8 a 1,75 m en arenas y comprobado también en plataforma plana. Los puntos cercanos a bordes/agujeros se descartan.
+- Cacas-trampa bloquean por distancia horizontal, incluso sin armar; si no hay punto seguro el personaje espera. Antes la diferencia de altura podía permitir reaparecer encima.
+- Hélice original verificada por regresión de empuje/derribo. El Botín conserva marcador estático: no gira ni golpea, pendiente de implementación autorizada.
+- 189 tests unitarios aprobados, incluidos dos casos de respawn sin puntos libres. Sin partida humana nueva.
+
+## El Botín — hélice activa
+
+- Tres aspas visibles con collider cinemático y giro sincronizado por snapshot existente, también en P2P.
+- Empuje tangencial/derribo acotados, cooldown individual, salto por encima y reset de orientación. Navegación evita entrada al área barrida y respawn la excluye.
+- 191 tests unitarios aprobados; regresiones de mercancía actualizan el recuento fijo por el nuevo cuerpo único de la hélice. Sin nuevos cuerpos por tick. Lint, typecheck y build aprobados; advertencia de bundle conservada.
+- Pendiente revisión humana de fuerza y circulación; sin ZIP, push ni partida larga nueva.
+
+## Prueba grabada de El Botín con observadores
+
+- Una ronda de 180 s simulados, 2 humanos automatizados y 11 bots. Video WebM/MP4 local, métricas rAF, step, ping/pong y tráfico; tres agentes fiscalizadores.
+- Cero errores/desconexiones, 14 entregas y desempate correctos. Detectada política de rutas que permite entrar al radio de hélice; snapshots de alto volumen. Sin modificar producto en esta tarea.
+- Medición usa SwiftShader y dos clientes grabando: no representa GPU RTX ni ping Internet. Resultados y límites en docs/loot/PLAYTEST_ROTOR_OBSERVED.md.
+
+## Entrada de mando
+
+- Gamepad API estándar con movimiento analógico y cámara, A/✕ salto, B/○ peo, X/□ recoger, LB/RB habilidades y RT/R2 usar/cargar. Zoom limitado, marcador, HUD y menús operables.
+- Zona muerta, flancos y rearme tras foco/conexión; desconectar RT no deja ataque mantenido. Etiquetas cambian al dispositivo activo. Teclado/mouse conservados.
+- Sin reglas nuevas de física/combate ni cambios de red: usa PlayerInput existente. Pruebas virtuales locales y de invitado P2P; mando físico y móvil pendientes. Ver docs/GAMEPAD_VALIDATION.md.
+
+## Audio inicial del cliente
+
+Ocho muestras originales de Sound en apps/client/public/sound. Web Audio local para menú V3, sala, rondas, movimiento, habilidades, ambiente, hélice y entregas. Mezcla persistente en Opciones. Sin cambios de simulación. El dash usa aire y el vómito usa agua. Pendientes efectos corporales específicos y revisión humana de mezcla. Prueba breve en tests/e2e/audio.spec.ts.
+
+## Audio de acción
+
+Ocho muestras de Sound para salto, carga de vómito, dash, agarre, caída al vacío, trampa, golpe y aterrizaje. El tono de carga sigue la fracción local. El impacto de dash se estima por proximidad y cambio de velocidad porque el evento no enumera víctimas. Sin cambios de física ni red. Pendiente revisión de mezcla en partida.
+
+## Mejoras del playtest con amigos
+
+- Música original para menú y partida, control independiente de volumen y nuevos efectos de sonido.
+- Cámara con mayor rango de inclinación y zoom. Mando con foco azul, A para avanzar y X para volver.
+- Se eliminaron las aspas fijas duplicadas en El Botín.
+- Partidas grandes con sombras y efectos más ligeros. Orina y vómito comparten una trayectoria de impacto por chorro.
+
+## Rendimiento de la IA en El Botín
+
+El Botín indexa el suelo y los obstáculos por celdas para acelerar las consultas de navegación de los bots.

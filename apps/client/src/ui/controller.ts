@@ -4,8 +4,14 @@ import type {
   CharacterSnapshot,
   TrainingSnapshot,
   CombatConfig,
+  LootConfig,
   Ability,
+  MatchConfig,
+  NetworkStatus,
+  RoomSettings,
 } from '@sh/shared';
+import type { GamepadStatus } from '../input/gamepad-controls';
+import type { NetworkDiagnostics } from '../networking/peer-room';
 
 export interface LabMetrics {
   fps: number;
@@ -13,8 +19,19 @@ export interface LabMetrics {
   stepMs: number;
   frames: number;
   cappedFrames: number;
+  peakFrameMs?: number;
+  remoteFrames?: { perSecond: number; longestGapMs: number };
 }
 export interface LabController {
+  gamepad(): GamepadStatus;
+  hudRevision(): number;
+  network(): NetworkStatus;
+  networkDiagnostics?(): NetworkDiagnostics;
+  createRoom(settings?: RoomSettings): Promise<void>;
+  joinRoom(code: string): Promise<void>;
+  leaveRoom(): void;
+  configureRoom(settings: RoomSettings): void;
+  resumeRoom(): void;
   snapshot(): CharacterSnapshot;
   training(): TrainingSnapshot;
   menuOpen(): boolean;
@@ -22,11 +39,15 @@ export interface LabController {
   startTraining(
     bots: number,
     config?: BotConfig,
-    arena?: 'flat' | 'vertical',
+    arena?: 'flat' | 'vertical' | 'loot',
+    match?: MatchConfig,
   ): Promise<void>;
   metrics(): LabMetrics;
   reset(): void;
+  nextRound(): void;
+  rematch(): void;
   recenterCamera(): void;
+  releaseMouse(): void;
   impact(): void;
   togglePause(): void;
   isPaused(): boolean;
@@ -35,6 +56,7 @@ export interface LabController {
   showColliders(value: boolean): void;
   applyConfig(config: CharacterConfig): Promise<void>;
   applyCombatConfig(config: CombatConfig): Promise<void>;
+  applyLootConfig(config: LootConfig): Promise<void>;
   useAbility(ability: Exclude<Ability, 'pee'>): void;
   selectSkill(skill: Exclude<Ability, 'dash'>): void;
   selectedSkill(): Exclude<Ability, 'dash'> | null;

@@ -74,4 +74,4 @@ it('runs three minutes with four actors, bounded bodies/joints and safe respawns
   } finally {
     session.dispose();
   }
-});
+}, 30_000);

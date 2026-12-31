@@ -8,6 +8,11 @@ export * from './training';
 export * from './combat';
 export * from './fart-lab';
 export * from './arena';
+export * from './factory-arena';
+export * from './loot';
+export * from './match';
+export * from './peer';
+export * from './room';
 export interface Quaternion extends Vector3 {
   w: number;
 }
@@ -71,3 +76,5 @@ export function validatePhysics(config: PhysicsConfig): void {
   if (config.spawnHeight <= config.bodyHalfExtent)
     throw new RangeError('Spawn must be above ground');
 }
+
+export { dashDirection } from './movement';

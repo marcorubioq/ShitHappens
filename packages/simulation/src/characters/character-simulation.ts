@@ -30,14 +30,19 @@ export class CharacterSimulation {
   private lastSeq = -1;
   private state: CharacterState = 'airborne';
   private grounded = false;
+  private groundNormal: Vector3 = { x: 0, y: 1, z: 0 };
   private downTime = 0;
   private recoveryTime = 0;
+  private recoveryAirTime = 0;
+  private recoveryGrace = 0;
   private impactTime = 0;
+  private selfPropelled = false;
   private jumpLock = 0;
   private jumps = 0;
   private coyoteTime = 0;
   private jumpBuffer = 0;
   private jumping = false;
+  private rebounding = false;
   private facing = 0;
   private force: Vector3 = { x: 0, y: 0, z: 0 };
   private readonly ragdoll: Ragdoll;
@@ -121,6 +126,7 @@ export class CharacterSimulation {
     input?: PlayerInput,
     modifiers: {
       stunned?: boolean;
+      aiming?: boolean;
       movementScale?: number;
       traction?: number;
     } = {},
@@ -147,6 +153,21 @@ export class CharacterSimulation {
       }
     }
     if (this.grip) {
+      // Capture at the current torso anchor, then pull the physical anchor toward the lip.
+      // Avoids a new joint snapping a tilted torso and tearing its secondary joints apart.
+      const current = this.grip.body.translation();
+      const delta = {
+        x: this.grip.anchor.x - current.x,
+        y: this.grip.anchor.y - current.y,
+        z: this.grip.anchor.z - current.z,
+      };
+      const length = Math.hypot(delta.x, delta.y, delta.z);
+      const blend = length > 0 ? Math.min(1, (3 * dt) / length) : 0;
+      this.grip.body.setNextKinematicTranslation({
+        x: current.x + delta.x * blend,
+        y: current.y + delta.y * blend,
+        z: current.z + delta.z * blend,
+      });
       this.grip.elapsed += dt;
       if (input?.jumpPressed && this.grip.elapsed >= 3) {
         const inward = this.grip.inward;
@@ -170,8 +191,12 @@ export class CharacterSimulation {
     }
     this.jumpLock = Math.max(0, this.jumpLock - dt);
     this.impactTime = Math.max(0, this.impactTime - dt);
+    this.recoveryGrace = Math.max(0, this.recoveryGrace - dt);
     this.grounded = this.detectGround();
-    if (this.grounded) this.jumping = false;
+    if (this.grounded) {
+      this.jumping = false;
+      this.rebounding = false;
+    }
     this.transition();
     const control =
       !modifiers.stunned &&
@@ -191,17 +216,28 @@ export class CharacterSimulation {
     this.body.resetForces(false);
     this.body.resetTorques(false);
     this.force = { x: 0, y: 0, z: 0 };
+    let aiming = false;
     if (control) {
       const x = input?.moveX ?? 0;
       const z = input?.moveZ ?? 0;
       const moving = Math.hypot(x, z) > 0.01;
       if (moving) this.facing = Math.atan2(x, z);
-      if (input?.aim) this.facing = Math.atan2(input.aim.x, input.aim.z);
+      aiming =
+        modifiers.aiming ??
+        !!(input?.abilities?.peeHeld || input?.abilities?.vomitPressed);
+      if (input?.aim && aiming)
+        this.facing = Math.atan2(input.aim.x, input.aim.z);
       const speed = this.config.speed * (modifiers.movementScale ?? 1);
       // Bounded acceleration, never a velocity assignment. Impacts retain priority.
       const strength =
-        (this.grounded ? 1 : this.config.airControl) *
-        (this.impactTime > 0 ? 0.1 : 1) *
+        (this.grounded
+          ? 1
+          : this.rebounding && moving
+            ? this.config.reboundAirControl
+            : this.config.airControl) *
+        (this.impactTime > 0 && !(this.selfPropelled && this.rebounding)
+          ? 0.1
+          : 1) *
         (modifiers.traction ?? 1);
       // Brake opposing momentum before accelerating into the requested direction.
       // Only ordinary grounded motion gets the boost; impacts and ice retain priority.
@@ -250,27 +286,52 @@ export class CharacterSimulation {
     }
     if (this.state !== 'downed' && this.state !== 'fallen') {
       const recovery =
-        this.state === 'recovering' ? Math.min(1, this.recoveryTime / 0.4) : 1;
+        this.state === 'recovering' ? Math.min(1, this.recoveryTime / 0.15) : 1;
+      const assistance =
+        this.state === 'recovering' || this.recoveryGrace > 0 ? 1.35 : 1;
+      const slopeSupport =
+        control &&
+        this.grounded &&
+        this.groundNormal.y < 0.98 &&
+        this.impactTime === 0
+          ? this.config.slopeBalance
+          : 1;
       const gravityLoad = -this.config.gravity / 9.81;
       const torque = balanceTorque(
         this.body.rotation(),
         this.body.angvel(),
-        this.config.balanceStrength * recovery * gravityLoad,
-        this.config.balanceDamping * Math.sqrt(gravityLoad),
-        this.config.maxTorque * gravityLoad,
+        this.config.balanceStrength *
+          recovery *
+          gravityLoad *
+          assistance *
+          slopeSupport,
+        this.config.balanceDamping *
+          Math.sqrt(gravityLoad) *
+          Math.sqrt(assistance * slopeSupport),
+        this.config.maxTorque * gravityLoad * assistance * slopeSupport,
       );
-      if ((control || this.grip) && this.impactTime === 0) {
+      if (
+        (control || this.grip) &&
+        (this.impactTime === 0 || this.selfPropelled)
+      ) {
+        const aimSpeed = aiming && input?.aim ? this.config.aimTurnSpeed : 1;
         torque.y = turnTorque(
           this.body.rotation(),
           this.body.angvel().y,
           this.facing,
-          this.config.turnStrength,
-          this.config.turnDamping,
-          this.config.maxTurnTorque,
+          this.config.turnStrength * aimSpeed * aimSpeed,
+          this.config.turnDamping * aimSpeed,
+          this.config.maxTurnTorque * aimSpeed * aimSpeed,
         );
       }
       this.body.addTorque(torque, true);
     }
+    if (
+      (this.state === 'recovering' || this.recoveryGrace > 0) &&
+      this.grounded &&
+      this.impactTime === 0
+    )
+      this.clearRecoveryWall();
     const extraGravity = this.jumping
       ? this.config.gravity * (this.config.jumpGravityScale - 1)
       : 0;
@@ -290,6 +351,7 @@ export class CharacterSimulation {
     this.grounded = this.detectGround();
   }
   private detectGround(): boolean {
+    this.groundNormal = { x: 0, y: 1, z: 0 };
     if (this.grip) return false;
     if (this.jumpLock > 0) return false;
     const p = this.body.translation();
@@ -315,13 +377,14 @@ export class CharacterSimulation {
       );
       if (!hit || hit.normal.y <= 0.65) return false;
       const v = this.body.linvel();
-      return (
+      const valid =
         v.y <= 0.7 ||
         (hit.normal.y < 0.98 &&
           Math.abs(
             v.x * hit.normal.x + v.y * hit.normal.y + v.z * hit.normal.z,
-          ) < 0.9)
-      );
+          ) < 0.9);
+      if (valid) this.groundNormal = { ...hit.normal };
+      return valid;
     });
   }
   private transition(): void {
@@ -342,25 +405,36 @@ export class CharacterSimulation {
       if (
         this.downTime >= this.config.downSeconds &&
         this.grounded &&
-        Math.hypot(...Object.values(this.body.linvel())) < 3
+        (Math.hypot(...Object.values(this.body.linvel())) < 3 ||
+          (this.downTime >= this.config.downSeconds + 0.6 &&
+            this.impactTime === 0))
       ) {
         this.state = 'recovering';
         this.recoveryTime = 0;
+        this.recoveryAirTime = 0;
       }
       return;
     }
     if (this.state === 'recovering') {
-      if (!this.grounded) {
+      this.recoveryAirTime = this.grounded ? 0 : this.recoveryAirTime + dt;
+      // A brief loss of the support ray while standing up must not restart the whole knockdown.
+      if (this.recoveryAirTime > 0.18) {
         this.state = 'downed';
-        this.downTime = 0;
+        this.downTime = this.config.downSeconds;
         return;
       }
       this.recoveryTime += dt;
-      if (this.recoveryTime >= this.config.recoverySeconds && tilt < 0.25)
-        this.state = 'grounded';
+      if (
+        this.grounded &&
+        this.recoveryTime >= this.config.recoverySeconds &&
+        (tilt < 0.45 || this.recoveryTime >= this.config.recoverySeconds + 1)
+      ) {
+        this.state = tilt < 0.4 ? 'grounded' : 'unstable';
+        this.recoveryGrace = 0.6;
+      }
       return;
     }
-    if (tilt > 1.1) {
+    if (tilt > 1.1 && this.recoveryGrace === 0) {
       this.state = 'downed';
       this.downTime = 0;
       return;
@@ -371,6 +445,31 @@ export class CharacterSimulation {
         : this.grounded
           ? 'grounded'
           : 'airborne';
+  }
+  /** Small physical clearance force so the capsule can rotate upright beside static walls. */
+  private clearRecoveryWall(): void {
+    const velocity = this.body.linvel();
+    if (Math.hypot(velocity.x, velocity.z) > 1.2) return;
+    const origin = this.body.translation();
+    const force = { x: 0, y: 0, z: 0 };
+    for (const direction of [
+      { x: 1, y: 0, z: 0 },
+      { x: -1, y: 0, z: 0 },
+      { x: 0, y: 0, z: 1 },
+      { x: 0, y: 0, z: -1 },
+    ]) {
+      const hit = this.world.castRayAndGetNormal(
+        new RAPIER.Ray(origin, direction),
+        this.config.radius + this.config.halfSegment + 0.12,
+        true,
+        RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC,
+      );
+      if (hit && Math.abs(hit.normal.y) < 0.4) {
+        force.x += hit.normal.x * 4 * this.config.mass;
+        force.z += hit.normal.z * 4 * this.config.mass;
+      }
+    }
+    this.body.addForce(clampVector(force, this.config.mass * 6), true);
   }
   /** Debug-only external momentum, N·s and N·m·s. Never a movement input. */
   applyImpact(
@@ -389,17 +488,52 @@ export class CharacterSimulation {
       throw new RangeError('Invalid debug impact');
     if (Math.hypot(impulse.x, impulse.y, impulse.z) > 0.01) this.releaseLedge();
     this.climb = null;
+    this.selfPropelled = false;
     this.coyoteTime = 0;
     this.jumpBuffer = 0;
     this.body.applyImpulse(impulse, true);
     // External impacts keep their own gravity arc instead of inheriting jump assistance.
     this.jumping = false;
+    this.rebounding = false;
     this.body.applyTorqueImpulse(torque, true);
     this.impactTime = this.config.impactGrace;
     if (knockdown) {
+      this.recoveryGrace = 0;
+      this.recoveryAirTime = 0;
       this.state = 'downed';
       this.downTime = 0;
     }
+  }
+  /** Own dash preserves jump/rebound steering; enemy impacts still cancel both. */
+  applyPropulsion(impulse: Vector3): void {
+    const jumping = this.jumping;
+    const rebounding = this.rebounding;
+    this.applyImpact(impulse, { x: 0, y: 0, z: 0 }, false);
+    this.jumping = jumping;
+    this.rebounding = rebounding;
+    this.selfPropelled = true;
+  }
+  /** A confirmed aerial hit grants one physical jump impulse, without resetting air abilities. */
+  rebound(height: number): void {
+    this.assertAlive();
+    if (!Number.isFinite(height) || height < 0.1 || height > 3)
+      throw new RangeError('Invalid rebound height');
+    const speed = Math.sqrt(
+      2 * -this.config.gravity * this.config.jumpGravityScale * height,
+    );
+    const impulse = Math.max(
+      0,
+      Math.min(1600, (speed - this.body.linvel().y) * (this.config.mass + 4)),
+    );
+    this.body.applyImpulse({ x: 0, y: impulse, z: 0 }, true);
+    this.coyoteTime = 0;
+    this.jumpBuffer = 0;
+    this.jumpLock = 0.2;
+    this.grounded = false;
+    this.jumping = true;
+    this.state = 'airborne';
+    this.rebounding = true;
+    this.jumps++;
   }
   snapshot(): CharacterSnapshot {
     this.assertAlive();
@@ -418,6 +552,7 @@ export class CharacterSimulation {
           }
         : {}),
       tick: this.tick,
+      rebounding: this.rebounding,
       body: {
         id: this.id,
         position: { ...this.body.translation() },
@@ -468,12 +603,16 @@ export class CharacterSimulation {
     this.grounded = false;
     this.downTime = 0;
     this.recoveryTime = 0;
+    this.recoveryAirTime = 0;
+    this.recoveryGrace = 0;
     this.impactTime = 0;
+    this.selfPropelled = false;
     this.jumpLock = 0;
     this.jumps = 0;
     this.coyoteTime = 0;
     this.jumpBuffer = 0;
     this.jumping = false;
+    this.rebounding = false;
     this.facing = this.spawnHeading;
     this.force = { x: 0, y: 0, z: 0 };
   }
@@ -509,11 +648,21 @@ export class CharacterSimulation {
       this.grip ||
       this.grabLock > 0 ||
       this.body.linvel().y > -0.1 ||
+      Math.hypot(
+        this.body.linvel().x,
+        this.body.linvel().y,
+        this.body.linvel().z,
+      ) > 12 ||
       this.state === 'fallen'
     )
       return false;
+    const top = rotate(this.body.rotation(), { x: 0, y: 0.58, z: 0 });
     const body = this.world.createRigidBody(
-      RAPIER.RigidBodyDesc.fixed().setTranslation(anchor.x, anchor.y, anchor.z),
+      RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(
+        position.x + top.x,
+        position.y + top.y,
+        position.z + top.z,
+      ),
     );
     const joint = this.world.createImpulseJoint(
       RAPIER.JointData.spherical({ x: 0, y: 0, z: 0 }, { x: 0, y: 0.58, z: 0 }),
@@ -531,6 +680,7 @@ export class CharacterSimulation {
     this.state = 'hanging';
     this.facing = Math.atan2(inward.x, inward.z);
     this.jumping = false;
+    this.rebounding = false;
     return true;
   }
   releaseLedge(): void {
