@@ -1,24 +1,69 @@
-const names = [
-  'spring',
-  'charge',
-  'boost',
-  'grab',
-  'fall',
-  'splat',
-  'punch',
-  'land',
-  'tick',
-  'ok',
-  'hit',
-  'jump',
-  'sweep',
-  'harbor',
-  'water',
-  'flush',
-  'music-menu',
-  'music-arena',
-] as const;
-export type Clip = (typeof names)[number];
+const names = ['spring', 'music-menu', 'music-arena'] as const;
+/** Sonidos por evento; el número indica cuántas tomas alternar. */
+const takes = {
+  bar_sweep: 2,
+  body_hit: 4,
+  body_land: 3,
+  count_go: 1,
+  count_tick: 1,
+  deliver_win: 1,
+  fart: 6,
+  hang_ready: 1,
+  head_poop: 3,
+  knockdown: 3,
+  ko: 3,
+  launcher: 2,
+  ledge_grab: 2,
+  loot_drop: 2,
+  loot_pickup: 1,
+  loot_rival: 1,
+  loot_spawn: 1,
+  lose: 1,
+  pee_end: 2,
+  pee_hit_loop: 1,
+  pee_loop: 1,
+  ready_fart: 1,
+  ready_pee: 1,
+  ready_poop: 1,
+  ready_vomit: 1,
+  respawn: 2,
+  room_closed: 1,
+  room_join: 2,
+  room_leave: 1,
+  room_ready: 1,
+  rotor_blade: 3,
+  round_end: 1,
+  sewer_loop: 1,
+  step: 6,
+  stun: 2,
+  time_low: 1,
+  toilet_flush: 2,
+  trampoline: 2,
+  trap_place: 3,
+  trap_step: 3,
+  ui_back: 1,
+  ui_click: 2,
+  ui_denied: 1,
+  ui_hover: 3,
+  ui_start: 1,
+  void_fall: 3,
+  vomit_charge: 1,
+  vomit_hit: 3,
+  vomit_release: 3,
+  win: 1,
+  wind_loop: 1,
+  wobble: 4,
+} as const;
+export type Clip = (typeof names)[number] | keyof typeof takes;
+export const files: [Clip, string][] = [
+  ...names.map((n): [Clip, string] => [n, n]),
+  ...(Object.keys(takes) as (keyof typeof takes)[]).flatMap((n) =>
+    Array.from({ length: takes[n] }, (_, i): [Clip, string] => [
+      n,
+      takes[n] === 1 ? n : `${n}_0${i + 1}`,
+    ]),
+  ),
+];
 export const channels = {
   master: 'Volumen general',
   ui: 'Interfaz',
@@ -56,7 +101,7 @@ export function volume(key: Channel, v: number) {
 }
 export function createMixer() {
   const ctx = typeof AudioContext === 'undefined' ? null : new AudioContext();
-  const samples = new Map<Clip, AudioBuffer>();
+  const samples = new Map<Clip, AudioBuffer[]>();
   const abort = new AbortController();
   const signal = abort.signal;
   if (ctx) {
@@ -66,11 +111,11 @@ export function createMixer() {
       node.connect(key === 'master' ? ctx.destination : mixer.master!);
       mixer[key] = node;
     }
-    for (const n of names)
-      void fetch('/sound/' + n + '.wav', { signal })
+    for (const [n, file] of files)
+      void fetch('/sound/' + file + '.wav', { signal })
         .then((r) => r.arrayBuffer())
         .then((b) => ctx.decodeAudioData(b))
-        .then((b) => samples.set(n, b))
+        .then((b) => samples.set(n, [...(samples.get(n) ?? []), b]))
         .catch(() => {});
   }
   let muted = document.hidden;
@@ -97,6 +142,19 @@ export function createMixer() {
     { signal },
   );
   let active = 0;
+  const lastTake = new Map<Clip, number>();
+  /** Alterna tomas al azar sin repetir la anterior. */
+  function pick(n: Clip) {
+    const list = samples.get(n);
+    if (!list || list.length < 2) return list?.[0];
+    const before = lastTake.get(n);
+    let i = Math.floor(
+      Math.random() * (list.length - (before === undefined ? 0 : 1)),
+    );
+    if (before !== undefined && i >= before) i++;
+    lastTake.set(n, i);
+    return list[i];
+  }
   function play(
     n: Clip,
     level = 0.5,
@@ -106,7 +164,7 @@ export function createMixer() {
     delay = 0,
     duration = 0,
   ) {
-    const b = samples.get(n);
+    const b = pick(n);
     if (
       !ctx ||
       !b ||
@@ -158,13 +216,19 @@ export function createMixer() {
       event.type === 'click' ||
       (event.type === 'pointerdown' && el.matches(':disabled'))
     ) {
-      if (el.matches(':disabled')) play('hit', 0.32, 0.75, 'ui');
+      if (el.matches(':disabled')) play('ui_denied', 0.45, 1, 'ui');
+      else if (
+        /a jugar|revancha|siguiente ronda|volver a la partida/i.test(
+          el.textContent ?? '',
+        )
+      )
+        play('ui_start', 0.6, 1, 'ui');
       else if (/atrás|volver|cerrar|salir|cancelar/i.test(el.textContent ?? ''))
-        play('ok', 0.45, 0.76, 'ui');
-      else play('tick', 0.44, 1.14, 'ui');
+        play('ui_back', 0.55, 1, 'ui');
+      else play('ui_click', 0.5, 1, 'ui');
     } else if (event.type !== 'pointerdown' && performance.now() - last > 85) {
       last = performance.now();
-      play('tick', 0.18, 1.65, 'ui');
+      play('ui_hover', 0.3, 1, 'ui');
     }
   }
   for (const event of [

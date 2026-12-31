@@ -1,9 +1,21 @@
 import {
+  ARENA_BAR as bar,
+  ARENA_LAUNCHERS as launchers,
+  ARENA_LAUNCHER_CONFIG as launcher,
+  ARENA_SPRING as spring,
   FACTORY_ROTOR as rotor,
   type TrainingSnapshot,
   type NetworkStatus,
 } from '@sh/shared';
 import { createMixer } from './mixer';
+const ready = [
+  ['pee', 'ready_pee'],
+  ['vomit', 'ready_vomit'],
+  ['trap', 'ready_poop'],
+  ['dash', 'ready_fart'],
+] as const;
+const fresh = (e: { id: number }, old?: TrainingSnapshot) =>
+  !old?.combat.events.some((v) => v.id === e.id);
 export function gameSound(network: () => NetworkStatus) {
   const { play, dispose } = createMixer();
   let prev: TrainingSnapshot | undefined;
@@ -12,7 +24,7 @@ export function gameSound(network: () => NetworkStatus) {
     step = 0,
     blade = 0;
   type Voice = ReturnType<typeof play>;
-  let ambient: Voice, stream: Voice, charge: Voice;
+  let ambient: Voice, stream: Voice, charge: Voice, soak: Voice;
   let music: Voice;
   let track: 'music-menu' | 'music-arena' | undefined;
   const lastImpact = new Map<string, number>();
@@ -47,11 +59,12 @@ export function gameSound(network: () => NetworkStatus) {
         before = room.players ?? [],
         after = r.players ?? [];
       if (r.phase === 'closed' && room.phase !== 'closed')
-        play('hit', 0.55, 0.72, 'ui');
+        play('room_closed', 0.6, 1, 'ui');
+      else if (after.length > before.length) play('room_join', 0.6, 1, 'ui');
       else if (after.length !== before.length || r.connected !== room.connected)
-        play('ok', 0.5, after.length > before.length ? 1.22 : 0.78, 'ui');
+        play('room_leave', 0.55, 1, 'ui');
       else if (after.some((p, i) => p.ready && !before[i]?.ready))
-        play('tick', 0.5, 1.4, 'ui');
+        play('room_ready', 0.6, 1, 'ui');
       room = r;
     }
     if (menu || paused || (s.match && s.match.phase !== 'playing')) {
@@ -62,6 +75,8 @@ export function gameSound(network: () => NetworkStatus) {
       ambient = undefined;
       stream?.stop();
       stream = undefined;
+      soak?.stop();
+      soak = undefined;
       if (
         !menu &&
         prev?.match?.phase === 'playing' &&
@@ -71,13 +86,23 @@ export function gameSound(network: () => NetworkStatus) {
         const win =
           s.match.standings[0]?.id ===
           (s.match.viewerId ?? s.participants[0]?.id);
-        play('ok', 0.65, win ? 1 : 0.8, 'ui');
-        play('tick', 0.65, win ? 1.5 : 0.6, 'ui', false, 0.42);
+        play(
+          s.match.phase === 'round-over' ? 'round_end' : win ? 'win' : 'lose',
+          0.7,
+          1,
+          'ui',
+        );
       }
       prev = undefined;
       return;
     }
-    ambient ??= play('harbor', 0.7, 1, 'ambient', true);
+    ambient ??= play(
+      s.options.arena === 'loot' ? 'sewer_loop' : 'wind_loop',
+      0.3,
+      1,
+      'ambient',
+      true,
+    );
     if (prev === s) return;
     const old = prev && prev.tick <= s.tick ? prev : undefined;
     prev = s;
@@ -88,7 +113,7 @@ export function gameSound(network: () => NetworkStatus) {
     const pos = self.character.body.position;
     const count = Math.ceil(s.start?.remainingSeconds ?? 0);
     if (count !== Math.ceil(old?.start?.remainingSeconds ?? 0))
-      play(count ? 'tick' : 'ok', 0.65, count ? 1 : 1.35, 'ui');
+      play(count ? 'count_tick' : 'count_go', 0.65, 1, 'ui');
     const time = Math.ceil(s.match?.remainingSeconds ?? 0);
     if (
       time > 0 &&
@@ -96,9 +121,15 @@ export function gameSound(network: () => NetworkStatus) {
       old &&
       time !== Math.ceil(old.match?.remainingSeconds ?? 0)
     )
-      play('tick', 0.48, 1.3, 'ui');
-    let jet = 0;
+      play('time_low', 0.6, 1, 'ui');
+    let jet = 0,
+      wet = 0;
     const mine = s.combat.actors[self.id];
+    const was = old?.combat.actors[self.id];
+    if (mine && was)
+      for (const [ability, clip] of ready)
+        if (was.cooldowns[ability] > 0 && !mine.cooldowns[ability])
+          play(clip, 0.32, 1, 'ui');
     if (
       mine?.vomitCharging &&
       mine.windup?.ability === 'vomit' &&
@@ -107,7 +138,7 @@ export function gameSound(network: () => NetworkStatus) {
       self.character.state !== 'downed'
     ) {
       const fraction = mine.vomitCharge ?? 0;
-      charge ??= play('charge', 0.38, 0.8, 'fx', true);
+      charge ??= play('vomit_charge', 0.26, 0.8, 'fx', true);
       if (charge) {
         const t = charge.source.context.currentTime;
         charge.source.playbackRate.setTargetAtTime(
@@ -115,7 +146,7 @@ export function gameSound(network: () => NetworkStatus) {
           t,
           0.045,
         );
-        charge.gain.gain.setTargetAtTime(0.38 + 0.23 * fraction, t, 0.04);
+        charge.gain.gain.setTargetAtTime(0.26 + 0.15 * fraction, t, 0.04);
       }
     } else if (charge) {
       charge.stop();
@@ -135,15 +166,25 @@ export function gameSound(network: () => NetworkStatus) {
       if (!strength) continue;
       const actor = s.combat.actors[p.id];
       if (actor?.channeling) jet = Math.max(jet, strength);
+      if (
+        !p.respawning &&
+        s.combat.streams.some(
+          (v) =>
+            v.actorId !== p.id &&
+            Math.hypot(
+              v.end.x - b.position.x,
+              v.end.y - b.position.y,
+              v.end.z - b.position.z,
+            ) < 0.7,
+        )
+      )
+        wet = Math.max(wet, strength);
       const prior = old?.participants.find((q) => q.id === p.id);
       if (!prior) continue;
       const a = prior.character;
+      if ((p.kos ?? 0) > (prior.kos ?? 0)) play('ko', 0.75 * strength);
       if (p.respawning !== prior.respawning)
-        play(
-          p.respawning ? 'fall' : 'jump',
-          0.55 * strength,
-          p.respawning ? 1 : 1.55,
-        );
+        play(p.respawning ? 'void_fall' : 'respawn', 0.75 * strength);
       else if (!p.respawning) {
         if (c.jumps > a.jumps)
           play('spring', 0.51 * strength, 1.1 + Math.random() * 0.08);
@@ -153,6 +194,11 @@ export function gameSound(network: () => NetworkStatus) {
         const stunned =
           (actor?.stunRemaining ?? 0) > 0 &&
           !old?.combat.actors[p.id]?.stunRemaining;
+        const splashed =
+          stunned &&
+          s.combat.events.some(
+            (e) => e.kind === 'vomit' && e.actorId !== p.id && fresh(e, old),
+          );
         const knocked = c.state === 'downed' && a.state !== 'downed';
         const pushed =
           Math.hypot(
@@ -175,7 +221,11 @@ export function gameSound(network: () => NetworkStatus) {
           (stunned || knocked || pushed) &&
           now - (lastImpact.get(p.id) ?? -Infinity) > 240
         ) {
-          play('punch', 0.74 * strength, 0.94 + Math.random() * 0.12);
+          if (splashed) play('vomit_hit', 0.74 * strength);
+          else if (knocked) play('knockdown', 0.74 * strength);
+          else if (pushed)
+            play('body_hit', 0.74 * strength, 0.94 + Math.random() * 0.12);
+          if (stunned) play('stun', 0.5 * strength, 1, 'fx', false, 0.08);
           lastImpact.set(p.id, now);
         }
         if (
@@ -186,48 +236,87 @@ export function gameSound(network: () => NetworkStatus) {
           a.body.velocity.y < -0.8
         )
           play(
-            'land',
-            strength * Math.min(0.6, -a.body.velocity.y * 0.065),
+            'body_land',
+            strength * Math.min(0.8, -a.body.velocity.y * 0.08),
             0.94,
           );
         if (c.state !== a.state) {
-          if (c.state === 'hanging') play('grab', 0.62 * strength);
+          if (c.state === 'hanging') play('ledge_grab', 0.62 * strength);
           if (
             c.state === 'recovering' ||
             (a.state === 'hanging' && b.velocity.y > 0)
           )
-            play('jump', 0.24 * strength, 1.4);
+            play('wobble', 0.4 * strength);
+        }
+        if (c.grip?.ready && !a.grip?.ready && local) play('hang_ready', 0.6);
+        // El resorte y las placas solo existen en Combate libre.
+        if (
+          s.arena &&
+          c.jumps === a.jumps &&
+          b.velocity.y - a.body.velocity.y > 2.5
+        ) {
+          const near = (x: number, z: number, radius: number) =>
+            Math.hypot(b.position.x - x, b.position.z - z) < radius + 0.6;
+          if (near(spring.x, spring.z, spring.radius))
+            play('trampoline', 0.7 * strength);
+          else if (launchers.some((v) => near(v.x, v.z, launcher.radius)))
+            play('launcher', 0.7 * strength);
         }
         const speed = Math.hypot(b.velocity.x, b.velocity.z);
         if (local && !trapped && c.grounded && speed > 1 && now >= step) {
           step = now + Math.max(210, 1100 / speed);
-          play('hit', 0.12, 1.85 + Math.random() * 0.22);
+          play('step', 0.3, 0.96 + Math.random() * 0.08);
         }
         if (
           !local &&
           actor?.vomitCharging &&
           !old?.combat.actors[p.id]?.vomitCharging
         )
-          play('charge', 0.48 * strength, 1, 'fx', false, 0, 0.45);
+          play('vomit_charge', 0.36 * strength, 1, 'fx', false, 0, 0.45);
       }
     }
     if (jet) {
-      stream ??= play('water', jet * 0.52, 1, 'fx', true);
+      stream ??= play('pee_loop', jet * 0.24, 1, 'fx', true);
       if (stream)
         stream.gain.gain.setTargetAtTime(
-          jet * 0.52,
+          jet * 0.24,
           stream.gain.context.currentTime,
           0.04,
         );
     } else if (stream) {
       stream.stop();
       stream = undefined;
-      play('water', 0.13, 2, 'fx', false, 0, 0.09);
+      play('pee_end', 0.4);
+    }
+    if (wet) {
+      soak ??= play('pee_hit_loop', wet * 0.45, 1, 'fx', true);
+      soak?.gain.gain.setTargetAtTime(
+        wet * 0.45,
+        soak.gain.context.currentTime,
+        0.04,
+      );
+    } else if (soak) {
+      soak.stop();
+      soak = undefined;
+    }
+    if (s.arena && old?.arena) {
+      const d = Math.hypot(pos.x - bar.x, pos.z - bar.z);
+      // Cada media vuelta un brazo de la barra apunta hacia el jugador.
+      const side = (angle: number) =>
+        Math.sin(angle - Math.atan2(bar.z - pos.z, pos.x - bar.x)) >= 0;
+      if (
+        d < 7 &&
+        now >= blade &&
+        side(s.arena.barAngle) !== side(old.arena.barAngle)
+      ) {
+        play('bar_sweep', 0.5 * (1 - d / 7));
+        blade = now + 400;
+      }
     }
     if (s.options.arena === 'loot' && now >= blade) {
       const d = Math.hypot(pos.x - rotor.x, pos.z - rotor.z);
       if (d < 7) {
-        play('sweep', 0.4 * (1 - d / 7), 0.87);
+        play('rotor_blade', 0.5 * (1 - d / 7));
         blade = now + (2000 * Math.PI) / (rotor.speed * rotor.blades);
       }
     }
@@ -244,27 +333,33 @@ export function gameSound(network: () => NetworkStatus) {
             );
       if (!k) continue;
       if (e.kind === 'dash') {
-        play('boost', 0.73 * k);
-        play('sweep', 0.22 * k, 1.45, 'fx', false, 0.08);
-      } else if (e.kind === 'trap-trigger') play('splat', 0.76 * k);
-      else if (e.kind === 'vomit')
-        play('water', 0.28 * k, 1.8, 'fx', false, 0, 0.58);
+        play('fart', 0.7 * k);
+      } else if (e.kind === 'trap-trigger') play('trap_step', 0.76 * k);
+      else if (e.kind === 'vomit') play('vomit_release', 0.7 * k);
+      else if (e.kind === 'head-poop') play('head_poop', 0.76 * k);
     }
     for (const trap of s.combat.traps)
       if (
         trap.ownerId === self.id &&
         !old.combat.traps.some((t) => t.id === trap.id)
       )
-        play('hit', 0.45, 0.82);
+        play('trap_place', 0.55);
     for (const e of s.loot?.events ?? []) {
       if (old.loot?.events.some((v) => v.id === e.id)) continue;
       const k = e.actorId === self.id ? 1 : 0.28;
       if (e.kind === 'delivered') {
-        play('flush', 0.65 * k);
-        play('ok', 0.65 * k, 1.45, 'ui', false, 0.18);
-      } else if (e.kind === 'picked-up') play('tick', 0.55 * k, 1.3);
-      else if (e.kind === 'dropped') play('hit', 0.42 * k, 0.88);
-      else if (e.kind === 'respawned') play('tick', 0.12, 1.65);
+        play('toilet_flush', 0.65 * k);
+        play(
+          e.actorId === self.id ? 'deliver_win' : 'loot_rival',
+          e.actorId === self.id ? 0.65 : 0.35,
+          1,
+          'ui',
+          false,
+          0.18,
+        );
+      } else if (e.kind === 'picked-up') play('loot_pickup', 0.6 * k);
+      else if (e.kind === 'dropped') play('loot_drop', 0.55 * k);
+      else if (e.kind === 'respawned') play('loot_spawn', 0.2);
     }
   }
   return { update, dispose };
