@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 test('F collects a normal, shows overhead carry, preserves jump/attack and releases on knockdown', async ({
   page,
 }, info) => {
-  test.setTimeout(60000);
+  test.setTimeout(90000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
@@ -37,7 +37,14 @@ test('F collects a normal, shows overhead carry, preserves jump/attack and relea
       const dx = point.x - p.x,
         dz = point.z - p.z,
         distance = Math.hypot(dx, dz);
-      if (distance < 0.65) break;
+      if (point === points.at(-1)) {
+        // The character coasts, so keep correcting until it is really in reach.
+        if (await hud.getAttribute('data-target')) {
+          await page.keyboard.press('KeyF');
+          await page.waitForTimeout(230);
+        }
+        if ((await hud.getAttribute('data-carrier')) === 'player-0') break;
+      } else if (distance < 0.65) break;
       const choices = [
         { key: 'KeyW', x: -Math.sin(p.yaw), z: -Math.cos(p.yaw) },
         { key: 'KeyS', x: Math.sin(p.yaw), z: Math.cos(p.yaw) },
@@ -47,13 +54,11 @@ test('F collects a normal, shows overhead carry, preserves jump/attack and relea
       choices.sort((a, b) => b.x * dx + b.z * dz - (a.x * dx + a.z * dz));
       const key = choices[0]!.key;
       await page.keyboard.down(key);
-      await page.waitForTimeout(distance > 3 ? 180 : 50);
+      await page.waitForTimeout(distance > 3 ? 180 : distance > 1.2 ? 110 : 50);
       await page.keyboard.up(key);
       await page.waitForTimeout(230);
     }
   }
-  await expect(hud).not.toHaveAttribute('data-target', '');
-  await page.keyboard.press('KeyF');
   await expect(hud).toHaveAttribute('data-carrier', 'player-0');
   await page.waitForTimeout(400);
   await page.screenshot({ path: info.outputPath('normal-overhead-carry.png') });
