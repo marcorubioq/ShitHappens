@@ -80,6 +80,10 @@ test('ten real WebRTC clients play El Botin L2, reject late joins and replace a 
     contexts.push(lateContext);
     const late = await lateContext.newPage();
     await late.goto('/');
+    // Nine running games share the CPU with this page, so it can take longer to load.
+    await expect(
+      late.getByRole('dialog', { name: 'Lobby de partida' }),
+    ).toBeVisible({ timeout: 20000 });
     await readyPlayers(late);
     await late.getByLabel('Código de sala', { exact: true }).fill(roomCode);
     await late.getByRole('button', { name: 'UNIRSE', exact: true }).click();
