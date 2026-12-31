@@ -681,11 +681,18 @@
   box-shadow: none !important;
 }
 
-.v3-menu button[data-pad-focus='true']:focus,
-.v3-menu button:not(:disabled):hover {
+.v3-menu button[data-pad-focus='true']:focus {
   color: white;
   background: #124a85;
   border-color: #50b7ff;
+}
+/* A finger leaves :hover behind after each tap. */
+@media (hover: hover) {
+  .v3-menu button:not(:disabled):hover {
+    color: white;
+    background: #124a85;
+    border-color: #50b7ff;
+  }
 }
 
 .v3-menu button.btn[data-pad-focus='true']:focus {
@@ -701,5 +708,134 @@
 
   .v3-menu:not(.reduced) button.card[data-pad-focus='true']:focus {
     scale: 1.025;
+  }
+}
+
+/* Phones held sideways: one screen per step, with the footer always at hand. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .v3-menu .shell {
+    gap: 10px;
+    padding: 12px max(20px, env(safe-area-inset-right)) 0
+      max(20px, env(safe-area-inset-left));
+    overflow: visible;
+  }
+  .v3-menu .gamepad-hint {
+    display: none;
+  }
+  .v3-menu header {
+    padding-bottom: 8px;
+  }
+  .v3-menu .brand {
+    font-size: 16px;
+  }
+  .v3-menu .steps button {
+    height: 12px;
+  }
+  .v3-menu footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 6;
+    flex-wrap: nowrap;
+    padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+    background: var(--bg);
+  }
+  .v3-menu .btn {
+    font-size: 19px;
+    min-height: 44px;
+    padding: 8px 28px;
+  }
+  .v3-menu h1 {
+    font-size: 28px;
+    margin-bottom: 6px;
+  }
+  .v3-menu h2,
+  .v3-menu .maplist h2 {
+    font-size: 19px;
+  }
+  .v3-menu p {
+    font-size: 13px;
+    line-height: 1.3;
+    margin: 4px 0 8px;
+  }
+  .v3-menu .main,
+  .v3-menu .controls {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .v3-menu .hero h1 {
+    font-size: 58px;
+    margin: 4px 0 12px;
+  }
+  .v3-menu .hero .actions {
+    max-width: 300px;
+    gap: 8px;
+  }
+  .v3-menu .hero-art img {
+    max-height: 68vh;
+    object-fit: contain;
+  }
+  .v3-menu .cards {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .v3-menu .card {
+    padding: 10px 14px;
+  }
+  .v3-menu .card > img {
+    height: 74px;
+    margin-bottom: 6px;
+  }
+  .v3-menu .maplist {
+    gap: 8px;
+  }
+  .v3-menu .preview {
+    min-height: 0;
+    padding: 8px;
+  }
+  .v3-menu .preview img {
+    max-height: 170px;
+  }
+  .v3-menu .slots {
+    grid-template-columns: repeat(13, minmax(0, 1fr));
+    gap: 5px;
+    margin: 6px 0;
+    max-width: none;
+  }
+  .v3-menu .slot {
+    padding: 5px 2px;
+  }
+  .v3-menu .slot img {
+    height: 38px;
+  }
+  .v3-menu .slot span {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+  .v3-menu .selector {
+    padding: 6px 14px;
+  }
+  .v3-menu .selector button {
+    height: 44px;
+  }
+  .v3-menu .num,
+  .v3-menu .capacity-number {
+    font-size: 30px;
+  }
+  .v3-menu .invite-inline {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .v3-menu .invite-actions {
+    flex-wrap: nowrap;
+  }
+  .v3-menu .summary div {
+    flex-wrap: nowrap;
+    padding: 0 12px;
+  }
+  .v3-menu .summary button {
+    min-height: 40px;
+    padding: 0 8px;
   }
 }

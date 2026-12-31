@@ -1,3 +1,4 @@
+import { asset } from './asset';
 const names = ['spring', 'music-arena'] as const;
 const songs = [
   'music-menu-1',
@@ -122,7 +123,7 @@ export function createMixer() {
       mixer[key] = node;
     }
     for (const [n, file] of files)
-      void fetch('/sound/' + file, { signal })
+      void fetch(asset('/sound/' + file), { signal })
         .then((r) => r.arrayBuffer())
         .then((b) => ctx.decodeAudioData(b))
         .then((b) => samples.set(n, [...(samples.get(n) ?? []), b]))

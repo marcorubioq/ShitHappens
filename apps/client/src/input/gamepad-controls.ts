@@ -136,8 +136,8 @@ export function createGamepadControls(actions: {
       if (pressed[15]) actions.input.selectSkill('vomit');
       if (pressed[13]) actions.input.selectSkill('trap');
       if (pressed[14]) ui({ toggleHud: true });
-      if (pressed[0]) actions.input.gamepadJump();
-      if (pressed[2]) actions.input.gamepadInteract();
+      if (pressed[0]) actions.input.pressJump();
+      if (pressed[2]) actions.input.pressInteract();
       if (pressed[1]) actions.input.useAbility('dash');
       if (pressed[11]) actions.recenter();
       const selected = actions.input.selectedSkill();

@@ -11,6 +11,7 @@ import type {
   RoomSettings,
 } from '@sh/shared';
 import type { GamepadStatus } from '../input/gamepad-controls';
+import type { TouchControls } from '../input/touch-controls';
 import type { NetworkDiagnostics } from '../networking/peer-room';
 
 export interface LabMetrics {
@@ -24,6 +25,7 @@ export interface LabMetrics {
 }
 export interface LabController {
   gamepad(): GamepadStatus;
+  touch: TouchControls;
   hudRevision(): number;
   network(): NetworkStatus;
   networkDiagnostics?(): NetworkDiagnostics;

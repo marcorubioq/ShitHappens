@@ -1,3 +1,4 @@
+import { asset } from '../../asset';
 import { levels, channels, volume } from '../../mixer';
 import { useEffect, useState } from 'react';
 import { NORMAL_LOOT_POINTS } from '@sh/shared';
@@ -152,7 +153,7 @@ export function MenuV3({ controller }: { controller: LabController }) {
   const preview = (
     <div className="preview">
       <img
-        src={`/ui-v3/map-${active.arena}.png`}
+        src={asset(`/ui-v3/map-${active.arena}.png`)}
         alt={`Vista real de ${mode.map}`}
       />
     </div>
@@ -232,7 +233,7 @@ export function MenuV3({ controller }: { controller: LabController }) {
               </div>
             </div>
             <div className="hero-art">
-              <img src="/ui-v3/hero.svg" alt="" />
+              <img src={asset('/ui-v3/hero.svg')} alt="" />
             </div>
           </main>
         ) : (
@@ -293,7 +294,7 @@ export function MenuV3({ controller }: { controller: LabController }) {
                       }}
                       onClick={() => choose(m.arena)}
                     >
-                      <img src={`/ui-v3/${m.art}.svg`} alt="" />
+                      <img src={asset(`/ui-v3/${m.art}.svg`)} alt="" />
                       <h2>{m.name}</h2>
                       <p>{m.description}</p>
                     </button>
@@ -486,6 +487,11 @@ export function MenuV3({ controller }: { controller: LabController }) {
                     seleccionan · clic izquierdo usa · Shift dash · F recoge · H
                     auxiliares · Tab marcador.
                   </p>
+                  <p className="note">
+                    En el celular: palanca izquierda mueve · arrastra a la
+                    derecha para girar · mantén Mear o Vomitar y arrastra para
+                    apuntar · suelta para vomitar.
+                  </p>
                   <a href="/?lab=fart">Abrir Fart VFX Lab ↗</a>
                   <p className="note">
                     Durante la partida: F2 abre diagnóstico físico; F6 cambia
@@ -518,7 +524,7 @@ export function MenuV3({ controller }: { controller: LabController }) {
         <footer>
           {screen === 'home' ? (
             <>
-              <span className="eyebrow">SHIT HAPPENS / PRE-ALPHA</span>
+              <span className="eyebrow">PRE-ALPHA / VERSIÓN {__BUILD__}</span>
               <span className="note">
                 {network.role ? `SALA P2P · ${network.code}` : 'PARTIDA LOCAL'}
               </span>

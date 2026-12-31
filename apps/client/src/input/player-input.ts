@@ -26,6 +26,14 @@ export function createPlayerInput(
   let selected: Exclude<Ability, 'dash'> | null = null;
   let fireHeld = false;
   let pad = { right: 0, forward: 0, fire: false, active: false };
+  let touch = {
+    right: 0,
+    forward: 0,
+    fire: false,
+    active: false,
+    /** Direction the stick is read in, relative to the camera. */
+    offset: 0,
+  };
   let cursor: { x: number; y: number } | null = null;
   let pressed = { vomitPressed: false, trapPressed: false, dashPressed: false };
   function clear() {
@@ -34,6 +42,7 @@ export function createPlayerInput(
     interact = false;
     fireHeld = false;
     pad = { right: 0, forward: 0, fire: false, active: false };
+    touch = { ...pad, offset: 0 };
     cursor = null;
     movementChord = '';
     pressed = { vomitPressed: false, trapPressed: false, dashPressed: false };
@@ -96,6 +105,7 @@ export function createPlayerInput(
   }
   function pointerDown(event: PointerEvent) {
     if (actions.gameplayEnabled && !actions.gameplayEnabled()) return;
+    if (event.pointerType === 'touch') return;
     if (!(event.target instanceof HTMLCanvasElement)) return;
     if (
       event.target.dataset.inspection &&
@@ -125,6 +135,7 @@ export function createPlayerInput(
     }
   }
   function pointerMove(event: PointerEvent) {
+    if (event.pointerType === 'touch') return;
     if (!(event.target instanceof HTMLCanvasElement)) return;
     if (document.pointerLockElement === event.target) {
       cursor = null;
@@ -148,10 +159,13 @@ export function createPlayerInput(
     setGamepad(value: typeof pad) {
       pad = value;
     },
-    gamepadJump() {
+    setTouch(value: typeof touch) {
+      touch = value;
+    },
+    pressJump() {
       jump = true;
     },
-    gamepadInteract() {
+    pressInteract() {
       interact = true;
     },
     clear,
@@ -166,19 +180,22 @@ export function createPlayerInput(
     ): PlayerInput {
       const right =
         pad.right ||
+        touch.right ||
         Number(held.has('KeyD') || held.has('ArrowRight')) -
           Number(held.has('KeyA') || held.has('ArrowLeft'));
       const forward =
         pad.forward ||
+        touch.forward ||
         Number(held.has('KeyW') || held.has('ArrowUp')) -
           Number(held.has('KeyS') || held.has('ArrowDown'));
+      const fire = fireHeld || pad.fire || touch.fire;
       const length = Math.max(1, Math.hypot(right, forward));
       const chord = `${right}:${forward}`;
       if (chord !== movementChord) {
         movementYaw = yaw;
         movementChord = chord;
       }
-      const inputYaw = stableMovement ? movementYaw : yaw;
+      const inputYaw = (stableMovement ? movementYaw : yaw) + touch.offset;
       const result: PlayerInput = {
         seq: seq++,
         moveX:
@@ -190,11 +207,11 @@ export function createPlayerInput(
         abilities: {
           ...NO_ABILITIES,
           ...pressed,
-          peeHeld: (fireHeld || pad.fire) && selected === 'pee',
-          vomitHeld: (fireHeld || pad.fire) && selected === 'vomit',
+          peeHeld: fire && selected === 'pee',
+          vomitHeld: fire && selected === 'vomit',
           headPoopArmed: selected === 'trap',
         },
-        ...(pad.active
+        ...(pad.active || touch.active
           ? { aim: { x: -Math.sin(yaw), z: -Math.cos(yaw) } }
           : aim
             ? { aim }

@@ -3,6 +3,7 @@ import { DebugPanel } from './DebugPanel';
 import { NetworkDebug } from './NetworkDebug';
 import { MenuV3 } from './v3/MenuV3';
 import { LootHud } from './LootHud';
+import { TouchHud } from './TouchHud';
 import { CombatHud } from './CombatHud';
 import type { LabController } from './controller';
 import { isEditing } from '../input/player-input';
@@ -32,6 +33,9 @@ export function App({ controller }: { controller: LabController }) {
   const [mouseFallback, setMouseFallback] = useState(false);
   const [inspection, setInspection] = useState('gameplay');
   const [pad, setPad] = useState(() => controller.gamepad());
+  const [touchActive, setTouchActive] = useState(() =>
+    controller.touch.active(),
+  );
   useEffect(() => {
     const gamepadUi = (event: Event) => {
       const detail = (
@@ -119,6 +123,7 @@ export function App({ controller }: { controller: LabController }) {
       );
       setNetwork(controller.network());
       setPad(controller.gamepad());
+      setTouchActive(controller.touch.active());
       setMetrics({ ...controller.metrics() });
       setPaused(controller.isPaused());
       setDebug(controller.debugOpen());
@@ -154,6 +159,7 @@ export function App({ controller }: { controller: LabController }) {
         {networkOverlay}
       </>
     );
+  const touch = touchActive && !pad.active;
   const human = session.participants[0]!;
   const state = human.character;
   if (!menu && session.match && session.match.phase !== 'playing')
@@ -165,7 +171,9 @@ export function App({ controller }: { controller: LabController }) {
       />
     );
   return (
-    <div className={hidden && !menu ? 'game-ui ui-hidden' : 'game-ui'}>
+    <div
+      className={`game-ui${hidden || touch ? ' ui-hidden' : ''}${touch ? ' touch-ui' : ''}`}
+    >
       {(network.role === 'guest' || hidden) && networkOverlay}
       <header>
         <a className="wordmark" href="/">
@@ -200,7 +208,7 @@ export function App({ controller }: { controller: LabController }) {
           </div>
         )}
       </header>
-      {!menu && hidden && (
+      {!menu && hidden && !touch && (
         <button
           className="ui-restore secondary"
           onClick={() => setHidden(false)}
@@ -211,18 +219,20 @@ export function App({ controller }: { controller: LabController }) {
       )}
       {!menu && (
         <>
-          <div className="mouse-camera-hint">
-            {pad.active
-              ? 'Mando · sticks: mover / mirar · A/✕: saltar · X/□: recoger · Start: menú'
-              : session.options.arena === 'loot' && inspection !== 'gameplay'
-                ? `Inspeccion: ${inspection} - F6 siguiente vista`
-                : mouseFallback
-                  ? 'Mouse libre dentro de la ventana · Rueda: zoom · Esc: menú'
-                  : mouseCaptured
-                    ? 'Mouse: mirar · Rueda: zoom · Esc: menú'
-                    : 'Clic en el escenario para controlar la cámara'}
-          </div>
-          {(mouseCaptured || mouseFallback || pad.active) && (
+          {!touch && (
+            <div className="mouse-camera-hint">
+              {pad.active
+                ? 'Mando · sticks: mover / mirar · A/✕: saltar · X/□: recoger · Start: menú'
+                : session.options.arena === 'loot' && inspection !== 'gameplay'
+                  ? `Inspeccion: ${inspection} - F6 siguiente vista`
+                  : mouseFallback
+                    ? 'Mouse libre dentro de la ventana · Rueda: zoom · Esc: menú'
+                    : mouseCaptured
+                      ? 'Mouse: mirar · Rueda: zoom · Esc: menú'
+                      : 'Clic en el escenario para controlar la cámara'}
+            </div>
+          )}
+          {(mouseCaptured || mouseFallback || pad.active || touch) && (
             <div className="camera-reticle" aria-hidden="true" />
           )}
           {session.start &&
@@ -238,16 +248,18 @@ export function App({ controller }: { controller: LabController }) {
                   : '¡YA!'}
               </div>
             )}
-          <LootHud session={session} gamepad={pad.active} />
+          <LootHud session={session} gamepad={pad.active} touch={touch} />
           {session.match && (
             <MatchHud
               match={session.match}
+              touch={touch}
               showScoreboard={() => setScoreboard((v) => !v)}
             />
           )}
           {scoreboard && session.match && (
             <Scoreboard
               match={session.match}
+              touch={touch}
               close={() => setScoreboard(false)}
             />
           )}
@@ -391,7 +403,16 @@ export function App({ controller }: { controller: LabController }) {
             controller={controller}
             combat={session.combat}
             respawning={human.respawning}
+            touch={touch}
           />
+          {touch && (
+            <TouchHud
+              controller={controller}
+              combat={session.combat}
+              respawning={human.respawning}
+              loot={!!session.loot}
+            />
+          )}
           {session.arena && (
             <div className="arena-score" aria-label="KOs de la arena">
               {session.participants.map((p) => (
