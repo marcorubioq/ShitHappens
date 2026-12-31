@@ -3,6 +3,9 @@
 ## Peo con más empuje
 
 - El peo empuja a los enemigos cercanos con 500 N·s en lugar de 240: en suelo plano salen a unos 3,6 m en lugar de 1,3 m. El radio (2 m), la recarga y el impulso propio no cambian. El control de F2 llega ahora a 900.
+## Correr como Naruto
+
+- Al correr hacia delante a buena velocidad, el personaje inclina el torso y lleva los dos brazos estirados hacia atrás. Vale para jugadores y bots. Andando despacio, de lado, hacia atrás, atacando o cargando una caca se ve como antes. Es solo visual: la velocidad, los choques y la red no cambian.
 
 ## Controles táctiles
 
