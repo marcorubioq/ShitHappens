@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest';
-import { decodePeerMessage, encodePeerMessage, NO_ABILITIES } from '@sh/shared';
+import {
+  decodePeerMessage,
+  encodePeerMessage,
+  fixedDataKey,
+  NO_ABILITIES,
+  PEER_VERSION,
+} from '@sh/shared';
 import { LocalGameSession } from './local-game-session';
 
 it.each([0, 2])(
@@ -16,7 +22,14 @@ it.each([0, 2])(
         decodePeerMessage(
           encodePeerMessage({
             type: 'start',
-            frame: { seq: 0, epoch: 1, paused: false, snapshot: initial },
+            frame: {
+              seq: 0,
+              epoch: 1,
+              paused: false,
+              revision: 1,
+              full: true,
+              snapshot: initial,
+            },
           }),
         )?.type,
       ).toBe('start');
@@ -42,7 +55,14 @@ it.each([0, 2])(
       expect(snapshot.participants[1]!.character.jumps).toBe(1);
       const text = encodePeerMessage({
         type: 'start',
-        frame: { seq: 0, epoch: 1, paused: false, snapshot },
+        frame: {
+          seq: 0,
+          epoch: 1,
+          paused: false,
+          revision: 1,
+          full: true,
+          snapshot,
+        },
       });
       const result = decodePeerMessage(text);
       expect(result?.type).toBe('start');
@@ -63,14 +83,18 @@ it.each([0, 2])(
       expect(decodePeerMessage('{bad')).toBeNull();
       expect(
         decodePeerMessage(
-          JSON.stringify({ version: 2, type: 'ping', time: Date.now() }),
+          JSON.stringify({
+            version: PEER_VERSION,
+            type: 'ping',
+            time: Date.now(),
+          }),
         )?.type,
       ).toBe('ping');
       expect(decodePeerMessage('x'.repeat(60_001))).toBeNull();
       expect(
         decodePeerMessage(
           JSON.stringify({
-            version: 2,
+            version: PEER_VERSION,
             type: 'input',
             epoch: 1,
             input: { seq: 1, moveX: 10, moveZ: 0, jumpPressed: false },
@@ -80,7 +104,7 @@ it.each([0, 2])(
       expect(
         decodePeerMessage(
           JSON.stringify({
-            version: 2,
+            version: PEER_VERSION,
             type: 'input',
             epoch: 1,
             input: { seq: 1, moveX: 0, moveZ: 0, jumpPressed: false },
@@ -113,7 +137,14 @@ it.each(['flat', 'vertical', 'loot'] as const)(
       const snapshot = game.snapshot();
       const wire = encodePeerMessage({
         type: 'start',
-        frame: { seq: 1, epoch: 1, paused: false, snapshot },
+        frame: {
+          seq: 1,
+          epoch: 1,
+          paused: false,
+          revision: 1,
+          full: true,
+          snapshot,
+        },
       });
       expect(decodePeerMessage(wire)?.type).toBe('start');
       expect(wire.length).toBeLessThan(120000);
@@ -129,3 +160,77 @@ it.each(['flat', 'vertical', 'loot'] as const)(
     }
   },
 );
+
+it('trims a full loot room, restores it from the last full frame and ignores unknown revisions', async () => {
+  const game = await LocalGameSession.create({
+    arena: 'loot',
+    humans: 10,
+    bots: 3,
+    countdownSeconds: 1,
+    match: { rounds: 1, roundSeconds: 60 },
+  });
+  try {
+    const frame = {
+      seq: 0,
+      epoch: 1,
+      paused: false,
+      revision: 1,
+      full: true,
+      snapshot: game.snapshot(),
+    };
+    const start = decodePeerMessage(
+      encodePeerMessage({ type: 'start', frame }),
+    );
+    if (start?.type !== 'start') throw new Error('start rejected');
+    for (let tick = 0; tick < 600; tick++) game.step();
+    const snapshot = game.snapshot();
+    expect(fixedDataKey(snapshot)).toBe(fixedDataKey(frame.snapshot));
+    const next = { ...frame, seq: 1, full: false, snapshot };
+    const wire = encodePeerMessage({ type: 'frame', frame: next });
+    const whole = encodePeerMessage({
+      type: 'frame',
+      frame: { ...next, full: true },
+    });
+    console.log(JSON.stringify({ full: whole.length, trimmed: wire.length }));
+    expect(wire.length).toBeLessThan(whole.length * 0.55);
+    const result = decodePeerMessage(wire, start.frame);
+    if (result?.type !== 'frame') throw new Error('frame rejected');
+    const got = result.frame.snapshot;
+    expect(got.options).toEqual(snapshot.options);
+    expect(got.combat.config).toEqual(snapshot.combat.config);
+    expect(got.loot!.config).toEqual(snapshot.loot!.config);
+    expect(got.match!.standings).toEqual(snapshot.match!.standings);
+    got.participants.forEach((p, i) => {
+      const source = snapshot.participants[i]!;
+      expect([p.id, p.name, p.color, p.isBot, p.character.state]).toEqual([
+        source.id,
+        source.name,
+        source.color,
+        source.isBot,
+        source.character.state,
+      ]);
+      expect(p.character.config).toEqual(source.character.config);
+      p.character.limbs.forEach((limb, j) => {
+        const own = source.character.limbs[j]!;
+        expect(limb.id).toBe(own.id);
+        for (const axis of ['x', 'y', 'z'] as const)
+          expect(
+            Math.abs(limb.position[axis] - own.position[axis]),
+          ).toBeLessThan(0.00051);
+      });
+    });
+    expect(decodePeerMessage(wire)).toEqual({ type: 'stale' });
+    expect(decodePeerMessage(wire, { ...start.frame, revision: 2 })).toEqual({
+      type: 'stale',
+    });
+    const broken = JSON.parse(wire);
+    broken.frame.snapshot.participants[0].id = 'player-99';
+    expect(decodePeerMessage(JSON.stringify(broken), start.frame)).toBeNull();
+    game.setHumanControllers(
+      snapshot.options.humanIds!.filter((id) => id !== 'player-7'),
+    );
+    expect(fixedDataKey(game.snapshot())).not.toBe(fixedDataKey(snapshot));
+  } finally {
+    game.dispose();
+  }
+});

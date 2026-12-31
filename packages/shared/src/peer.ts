@@ -10,10 +10,15 @@ import type {
   CharacterConfig,
   CharacterSnapshot,
 } from './character';
-import type { BotConfig, TrainingSnapshot } from './training';
+import type {
+  BotConfig,
+  ParticipantSnapshot,
+  TrainingSnapshot,
+} from './training';
+import type { BodySnapshot } from './index';
 import type { MatchConfig } from './match';
 
-export const PEER_VERSION = 2;
+export const PEER_VERSION = 3;
 export const MAX_PEER_MESSAGE = 120_000;
 export interface RoomSettings {
   capacity?: number;
@@ -44,6 +49,10 @@ export interface PeerFrame {
   seq: number;
   epoch: number;
   paused: boolean;
+  /** Identifies the fixed data (configs, names, colors, slots) in use. */
+  revision: number;
+  /** Full frames carry the fixed data; the others rely on the last full one. */
+  full: boolean;
   snapshot: TrainingSnapshot;
 }
 export type PeerMessage =
@@ -69,8 +78,128 @@ export function validateRoomSettings(settings: RoomSettings) {
   validateMatch(settings.match);
 }
 
-/** Character config is sent once per frame, instead of once for every articulated body. */
+/** Changes whenever guests need a new full frame. */
+export function fixedDataKey(s: TrainingSnapshot): string {
+  return JSON.stringify([
+    s.options,
+    s.participants[0]!.character.config,
+    s.combat.config,
+    s.loot?.config,
+    s.match?.config,
+    s.participants.map((p) => [p.id, p.name, p.color, p.isBot]),
+  ]);
+}
+const rounded = (_key: string, value: unknown) =>
+  typeof value === 'number' && !Number.isInteger(value)
+    ? Math.round(value * 1000) / 1000
+    : value;
+
+/** Drops fixed and debug-only data; JSON.stringify omits undefined fields. */
+function trimSnapshot(s: TrainingSnapshot) {
+  return {
+    ...s,
+    options: undefined,
+    combat: { ...s.combat, config: undefined, uses: undefined },
+    loot: s.loot && { ...s.loot, config: undefined },
+    match: s.match && {
+      ...s.match,
+      config: undefined,
+      standings: s.match.standings.map((p) => ({
+        ...p,
+        name: undefined,
+        color: undefined,
+      })),
+    },
+    participants: s.participants.map((p) => ({
+      ...p,
+      name: undefined,
+      color: undefined,
+      isBot: undefined,
+      bot: undefined,
+      character: {
+        ...p.character,
+        config: undefined,
+        tilt: undefined,
+        force: undefined,
+        jointError: undefined,
+        bodies: undefined,
+        joints: undefined,
+        body: { ...p.character.body, id: undefined },
+        limbs: p.character.limbs.map(({ position, rotation }) => ({
+          position,
+          rotation,
+        })),
+      },
+    })),
+  };
+}
+type TrimmedSnapshot = ReturnType<typeof trimSnapshot>;
+
+/** Rebuilds a trimmed snapshot. Debug-only values are neutral on guests. */
+function restoreSnapshot(
+  s: TrimmedSnapshot,
+  base: TrainingSnapshot,
+): TrainingSnapshot {
+  const known = new Map(base.participants.map((p) => [p.id, p]));
+  const zero = () => ({ x: 0, y: 0, z: 0 });
+  return {
+    ...s,
+    options: base.options,
+    combat: { ...s.combat, config: base.combat.config, uses: {} },
+    loot: s.loot && { ...s.loot, config: base.loot!.config },
+    match: s.match && {
+      ...s.match,
+      config: base.match!.config,
+      standings: s.match.standings.map((p) => {
+        const { name, color } = known.get(p.id)!;
+        return { ...p, name, color };
+      }),
+    },
+    participants: s.participants.map((p): ParticipantSnapshot => {
+      const { name, color, isBot, character } = known.get(p.id)!;
+      return {
+        ...p,
+        name,
+        color,
+        isBot,
+        bot: null,
+        character: {
+          ...p.character,
+          config: character.config,
+          tilt: 0,
+          force: zero(),
+          jointError: 0,
+          bodies: character.bodies,
+          joints: character.joints,
+          body: { ...p.character.body, id: character.body.id },
+          limbs: p.character.limbs.map((limb, i): BodySnapshot => ({
+            ...limb,
+            id: character.limbs[i]!.id,
+            velocity: zero(),
+          })),
+        },
+      };
+    }),
+  } as TrainingSnapshot;
+}
+
+/** Character config is sent once per full frame, instead of once for every articulated body. */
 export function encodePeerMessage(message: PeerMessage): string {
+  if (
+    (message.type === 'start' || message.type === 'frame') &&
+    !message.frame.full
+  )
+    return JSON.stringify(
+      {
+        version: PEER_VERSION,
+        ...message,
+        frame: {
+          ...message.frame,
+          snapshot: trimSnapshot(message.frame.snapshot),
+        },
+      },
+      rounded,
+    );
   if (message.type === 'start' || message.type === 'frame') {
     const snapshot = message.frame.snapshot,
       config = snapshot.participants[0]!.character.config;
@@ -145,7 +274,11 @@ function validCharacter(body: CharacterSnapshot) {
       Object.values(b.velocity).every(finite),
   );
 }
-export function decodePeerMessage(text: string): PeerMessage | null {
+/** 'stale' is a valid trimmed frame whose full frame has not arrived yet. */
+export function decodePeerMessage(
+  text: string,
+  base: PeerFrame | null = null,
+): PeerMessage | { type: 'stale' } | null {
   if (text.length > MAX_PEER_MESSAGE) return null;
   try {
     const m = JSON.parse(text);
@@ -168,9 +301,22 @@ export function decodePeerMessage(text: string): PeerMessage | null {
     )
       return m;
     if (m.type !== 'frame' && m.type !== 'start') return null;
-    const frame = m.frame,
-      s: TrainingSnapshot = frame?.snapshot,
-      config: CharacterConfig = frame?.config;
+    const frame = m.frame;
+    if (
+      !Number.isSafeInteger(frame?.revision) ||
+      frame.revision < 0 ||
+      typeof frame.full !== 'boolean' ||
+      (m.type === 'start' && !frame.full)
+    )
+      return null;
+    if (!frame.full && base?.revision !== frame.revision)
+      return { type: 'stale' };
+    const s: TrainingSnapshot = frame.full
+        ? frame.snapshot
+        : restoreSnapshot(frame.snapshot, base!.snapshot),
+      config: CharacterConfig = frame.full
+        ? frame.config
+        : base!.snapshot.participants[0]!.character.config;
     validateCharacter(config);
     if (
       !s ||
@@ -401,6 +547,8 @@ export function decodePeerMessage(text: string): PeerMessage | null {
         seq: frame.seq,
         epoch: frame.epoch,
         paused: frame.paused,
+        revision: frame.revision,
+        full: frame.full,
         snapshot: s,
       },
     };

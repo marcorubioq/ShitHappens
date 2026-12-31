@@ -64,6 +64,8 @@ export function DebugPanel({
   const [preset, setPreset] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  // Guests do not receive these debug-only values.
+  const guest = controller.network().role === 'guest';
   async function apply(config: CharacterConfig) {
     setBusy(true);
     try {
@@ -115,7 +117,7 @@ export function DebugPanel({
           <dt>Suelo / inclinación</dt>
           <dd>
             {snapshot.grounded ? 'sí' : 'no'} /{' '}
-            {((snapshot.tilt * 180) / Math.PI).toFixed(1)}°
+            {guest ? '—' : `${((snapshot.tilt * 180) / Math.PI).toFixed(1)}°`}
           </dd>
         </div>
         <div>
@@ -129,7 +131,9 @@ export function DebugPanel({
         <div>
           <dt>Fuerza XZ · N</dt>
           <dd>
-            {snapshot.force.x.toFixed(0)} / {snapshot.force.z.toFixed(0)}
+            {guest
+              ? '—'
+              : `${snapshot.force.x.toFixed(0)} / ${snapshot.force.z.toFixed(0)}`}
           </dd>
         </div>
         <div>
@@ -140,7 +144,7 @@ export function DebugPanel({
         </div>
         <div>
           <dt>Error articulación · m</dt>
-          <dd>{snapshot.jointError.toFixed(4)}</dd>
+          <dd>{guest ? '—' : snapshot.jointError.toFixed(4)}</dd>
         </div>
       </dl>
       <label className="check">

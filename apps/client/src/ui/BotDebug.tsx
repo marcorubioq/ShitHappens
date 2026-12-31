@@ -47,7 +47,7 @@ export function BotDebug({
             .map((p) => (
               <tr key={p.id} data-testid="bot-debug-row">
                 <td style={{ color: p.color }}>{p.name}</td>
-                <td>{p.bot?.state}</td>
+                <td>{p.bot?.state ?? '—'}</td>
                 <td>
                   {session.participants.find(
                     (other) => other.id === p.bot?.target,
@@ -56,7 +56,7 @@ export function BotDebug({
                       ? 'Caca normal'
                       : '—')}
                 </td>
-                <td>{p.bot?.routeChanges ?? 0}</td>
+                <td>{p.bot ? (p.bot.routeChanges ?? 0) : '—'}</td>
               </tr>
             ))}
         </tbody>
