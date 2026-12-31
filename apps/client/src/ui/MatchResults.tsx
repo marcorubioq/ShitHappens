@@ -1,19 +1,21 @@
 import { useState } from 'react';
-import type { MatchSnapshot } from '@sh/shared';
+import type { LookChoices, MatchSnapshot } from '@sh/shared';
 import type { LabController } from './controller';
 import { ScoreTable } from './Scoreboard';
 import { Podium } from './Podium';
 
 export function MatchResults({
   match,
+  looks,
   controller,
 }: {
   match: MatchSnapshot;
+  looks: LookChoices | undefined;
   controller: LabController;
 }) {
   const [error, setError] = useState('');
   const scoresLoot = match.standings.some((p) => p.lootPoints !== undefined);
-  const tie = scoresLoot ? 'puntos y entregas' : 'KOs y caídas';
+  const tie = scoresLoot ? 'puntos y entregas' : 'puntos y caídas';
   const finished = match.phase === 'finished';
   const winners = match.standings.filter((p) => p.place === 1);
   return (
@@ -35,13 +37,13 @@ export function MatchResults({
                 : `${winners[0]?.name ?? 'Fin'} gana.`
             : 'Un respiro. Y seguimos.'}
         </h1>
-        {finished && <Podium leaders={match.standings.slice(0, 3)} />}
+        {finished && (
+          <Podium leaders={match.standings.slice(0, 3)} looks={looks} />
+        )}
         {!finished && (
           <p>
-            Ronda {match.round} de {match.config.rounds}.{' '}
-            {scoresLoot
-              ? 'Los puntos se acumulan hasta el final.'
-              : 'Los KOs se acumulan hasta el final.'}
+            Ronda {match.round} de {match.config.rounds}. Los puntos se acumulan
+            hasta el final.
           </p>
         )}
         {finished && winners.length > 1 && (

@@ -188,11 +188,16 @@ export function TouchHud({
     };
   }, [touch]);
   const look = useFinger({ move: (_event, dx, dy) => touch.look(dx, dy) });
-  const state = combat.actors[controller.training().participants[0]!.id];
+  const { participants, loot } = controller.training();
+  const human = participants[0]!.id;
+  const state = combat.actors[human];
   const body = controller.snapshot();
+  const held = !!state?.grabbedBy;
   const blocked =
     respawning ||
     (state?.stunRemaining ?? 0) > 0 ||
+    held ||
+    !!state?.grabMiss ||
     ['downed', 'recovering', 'fallen'].includes(body.state);
   const hanging = body.state === 'hanging';
   const selected = controller.selectedSkill();
@@ -202,7 +207,7 @@ export function TouchHud({
     id,
     cooldown: state?.cooldowns[id] ?? 0,
     recharge,
-    dimmed: blocked || hanging,
+    dimmed: blocked || hanging || !!state?.grab,
     selected: selected === id,
   });
   return (
@@ -260,8 +265,29 @@ export function TouchHud({
           down={() => touch.press('trap')}
         />
         <ActionButton
+          touch={touch}
+          id="grab"
+          name={held ? '¡Suéltate!' : 'Agarrar'}
+          icon="✊"
+          cooldown={state?.grab || held ? 0 : (state?.grabCooldown ?? 0)}
+          recharge={config.grabCooldown}
+          gauge={
+            held
+              ? (state?.grabEscape ?? 0)
+              : state?.grab
+                ? state.grab.remaining / config.grabSeconds
+                : undefined
+          }
+          dimmed={
+            !state?.grab &&
+            !held &&
+            (blocked || hanging || loot?.items[0]?.carrierId === human)
+          }
+          down={touch.grab}
+        />
+        <ActionButton
           {...ability('dash', config.dashCooldown)}
-          dimmed={blocked || hanging || !!state?.airDashUsed}
+          dimmed={blocked || hanging || !!state?.grab || !!state?.airDashUsed}
           name="Peo"
           icon="💨"
           down={touch.dash}

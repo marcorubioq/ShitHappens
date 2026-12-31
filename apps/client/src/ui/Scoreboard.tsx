@@ -10,9 +10,9 @@ export function ScoreTable({ match }: { match: MatchSnapshot }) {
           <th>Jugador</th>
           {scoresLoot && <th>Puntos</th>}
           {scoresLoot && <th>Entregas</th>}
-          <th>KOs totales</th>
+          <th>{scoresLoot ? 'KOs y cabezas' : 'Puntos'}</th>
           <th>Caídas</th>
-          <th>KOs ronda</th>
+          <th>{scoresLoot ? 'En la ronda' : 'Puntos ronda'}</th>
         </tr>
       </thead>
       <tbody>
@@ -85,7 +85,7 @@ export function Scoreboard({
         <p>
           {match.standings.some((p) => p.lootPoints !== undefined)
             ? 'Gana el mayor puntaje. Las entregas desempatan.'
-            : 'Más KOs, menos caídas.'}{' '}
+            : 'Más puntos, menos caídas.'}{' '}
           {touch ? 'Toca × para volver.' : 'Suelta Tab para volver.'}
         </p>
       </section>

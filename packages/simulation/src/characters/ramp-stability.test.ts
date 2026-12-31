@@ -67,7 +67,7 @@ for (const part of FACTORY_SURFACES.filter((p) => p.role === 'ramp'))
       }
     });
 
-it('poop on a station ramp still knocks down and slides despite ordinary slope support', async () => {
+it('poop on a station ramp holds the victim in place without knocking it down', async () => {
   const world = await createLabWorld(DEFAULT_CHARACTER, false);
   new FactoryArenaPhysics(world);
   const x = 5.25,
@@ -103,7 +103,7 @@ it('poop on a station ramp still knocks down and slides despite ordinary slope s
       },
     };
     owner.prepareStep(command);
-    victim.prepareStep();
+    victim.prepareStep(undefined, combat.control('victim'));
     combat.step(1 / 60, actors, new Map([['owner', command]]));
     world.step();
     owner.finishStep();
@@ -120,13 +120,13 @@ it('poop on a station ramp still knocks down and slides despite ordinary slope s
     expect(
       combat.snapshot().events.some((e) => e.kind === 'trap-trigger'),
     ).toBe(true);
-    expect(victim.snapshot().state).toBe('downed');
-    expect(
-      Math.hypot(
-        victim.snapshot().body.velocity.x,
-        victim.snapshot().body.velocity.z,
-      ),
-    ).toBeGreaterThan(1);
+    const start = victim.snapshot().body.position;
+    for (let n = 0; n < 110; n++) {
+      step();
+      expect(victim.snapshot().state).not.toBe('downed');
+    }
+    const end = victim.snapshot().body.position;
+    expect(Math.hypot(end.x - start.x, end.z - start.z)).toBeLessThan(0.3);
   } finally {
     owner.dispose();
     victim.dispose();

@@ -1,10 +1,18 @@
 import * as THREE from 'three';
-import type { CombatSnapshot, ParticipantSnapshot } from '@sh/shared';
+import type {
+  CombatSnapshot,
+  Look,
+  LookChoices,
+  ParticipantSnapshot,
+} from '@sh/shared';
 import { LiquidCollision } from './collision';
 import { LiquidModel } from './model';
 import { FoodModel } from './food-model';
-import { arenaHeight, arenaBaseSafe } from '@sh/shared';
+import { arenaHeight, arenaBaseSafe, lookOf } from '@sh/shared';
 import type { LiquidEmitter, LiquidHit, LiquidParticle } from './model';
+
+/** Metres above the centre of the capsule. */
+const MOUTH_HEIGHT: Record<Look, number> = { cat: 0.44, snowman: 0.3 };
 
 interface Burst {
   range: number;
@@ -184,6 +192,7 @@ export function createVomitView(
       participants: readonly ParticipantSnapshot[],
       dt: number,
       tick: number,
+      looks?: LookChoices,
     ) {
       if (tick < lastTick) clear();
       lastTick = tick;
@@ -229,10 +238,11 @@ export function createVomitView(
         emitters.push({
           id: burst.owner,
           generation: burst.generation,
+          // The character's open mouth.
           origin: {
-            x: p.x + direction.x * 0.36,
-            y: surface ? p.y + 0.13 : Math.max(0.25, p.y + 0.13),
-            z: p.z + direction.z * 0.36,
+            x: p.x + direction.x * 0.24,
+            y: p.y + MOUTH_HEIGHT[lookOf(looks, actor.id)],
+            z: p.z + direction.z * 0.24,
           },
           direction,
           velocity,

@@ -1,3 +1,4 @@
+import { KICK_WINDUP } from '@sh/shared';
 import type {
   CharacterSnapshot,
   CombatEvent,
@@ -7,8 +8,12 @@ import type {
 export interface CharacterPose {
   mode:
     | 'stun'
+    | 'grabbed'
+    | 'grab-miss'
+    | 'kick'
     | 'idle'
     | 'walk'
+    | 'run'
     | 'takeoff'
     | 'rise'
     | 'fall'
@@ -28,6 +33,12 @@ export interface CharacterPose {
   spread: number;
   mouth: number;
   gait: number;
+  /** 0 walks normally; 1 sprints leaning forward with both arms trailing behind. */
+  run: number;
+  /** Height in metres of the left and right foot during a step. */
+  lift: number[];
+  /** Right leg: -1 drawn back, 1 kicked out in front, 0 walking. */
+  kick: number;
 }
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value));
@@ -43,6 +54,9 @@ export class CharacterAnimation {
   private landing = 0;
   private impact = 0;
   private burst = 0;
+  private kick = 0;
+  private missing = false;
+  private missedAt = 0;
   private eventId = -1;
   private previousVy = 0;
   private pose: CharacterPose = this.neutral();
@@ -58,6 +72,9 @@ export class CharacterAnimation {
       spread: 0,
       mouth: 1,
       gait: 0,
+      run: 0,
+      lift: [0, 0],
+      kick: 0,
     };
   }
   reset() {
@@ -67,11 +84,13 @@ export class CharacterAnimation {
       this.landing =
       this.impact =
       this.burst =
+      this.kick =
         0;
     this.lastTick = this.eventId = -1;
     this.grounded = null;
     this.lastJumps = 0;
     this.previousVy = 0;
+    this.missing = false;
     this.pose = this.neutral();
   }
   update(
@@ -92,7 +111,12 @@ export class CharacterAnimation {
       this.eventId = event.id;
       if (event.kind === 'vomit') this.burst = 1;
       if (event.kind === 'head-poop') this.impact = 1;
+      if (event.kind === 'kick') this.kick = 1;
     }
+    if (combat?.grabMiss) {
+      if (!this.missing) this.missedAt = this.clock;
+    }
+    this.missing = !!combat?.grabMiss;
     this.grounded = body.grounded;
     this.lastJumps = body.jumps;
     this.previousVy = body.body.velocity.y;
@@ -101,6 +125,7 @@ export class CharacterAnimation {
     this.landing = Math.max(0, this.landing - dt * 4);
     this.burst = Math.max(0, this.burst - dt * 3);
     this.impact = Math.max(0, this.impact - dt * 4);
+    this.kick = Math.max(0, this.kick - dt * 2.4);
     const desired = this.neutral();
     const passive = body.state === 'downed' || body.state === 'fallen';
     if (passive) {
@@ -123,6 +148,13 @@ export class CharacterAnimation {
         this.phase += Math.min(speed, 8) * dt * 3.6;
         desired.gait = gait;
         desired.mode = gait > 0.08 ? 'walk' : 'idle';
+        const forward =
+          body.body.velocity.x * Math.sin(body.facing) +
+          body.body.velocity.z * Math.cos(body.facing);
+        // Strafing, backing up and slow walking keep the ordinary steps.
+        const busy = !!combat?.channeling || !!combat?.windup || this.burst > 0;
+        desired.run = busy || gait === 0 ? 0 : clamp((forward - 3) / 2, 0, 1);
+        if (desired.run > 0.5) desired.mode = 'run';
         const stride = Math.sin(this.phase) * gait;
         desired.swing = [
           -stride * 0.6,
@@ -130,6 +162,9 @@ export class CharacterAnimation {
           stride * 0.85,
           -stride * 0.85,
         ];
+        // A foot leaves the floor on its way forward and plants on its way back.
+        const step = Math.cos(this.phase) * (0.09 * gait + 0.1 * desired.run);
+        desired.lift = [Math.max(0, -step), Math.max(0, step)];
         desired.bob = Math.abs(Math.sin(this.phase)) * 0.045 * gait;
         desired.roll = Math.sin(this.phase) * 0.055 * gait;
         desired.lean = 0.06 * gait;
@@ -182,6 +217,36 @@ export class CharacterAnimation {
         desired.spread = 0.55;
       }
     }
+    if (!passive && !body.grip && body.state !== 'recovering') {
+      const windup = combat?.grab
+        ? 1 - Math.min(1, combat.grab.remaining / KICK_WINDUP)
+        : 0;
+      if (this.kick > 0) {
+        desired.mode = 'kick';
+        desired.kick = Math.min(1, this.kick * 2);
+        desired.lean = -0.32 * desired.kick;
+        desired.swing[0] = 0.5;
+        desired.swing[1] = -0.9;
+        desired.spread = 0.6;
+      } else if (windup > 0) {
+        // The foot is already on its way when the enemy flies off.
+        desired.kick = combat!.grab!.remaining < 0.07 ? 1 : -windup;
+        desired.lean = 0.12 * windup;
+      } else if (combat?.grabMiss) {
+        // Hugs the air, then stumbles forward with the arms hanging.
+        const reaching = this.clock - this.missedAt < 0.25;
+        desired.mode = 'grab-miss';
+        desired.gait = desired.run = 0;
+        desired.lift = [0, 0];
+        desired.lean = reaching ? 0.3 : 0.42;
+        desired.swing = reaching
+          ? [-1.6, -1.6, 0.3, -0.3]
+          : [-0.5, -0.5, 0.3, -0.3];
+        desired.roll = reaching ? 0 : Math.sin(this.clock * 13) * 0.1;
+        desired.spread = reaching ? 0 : 0.35;
+        desired.mouth = reaching ? 1.6 : 2.4;
+      }
+    }
     if (
       !passive &&
       !body.grip &&
@@ -190,10 +255,29 @@ export class CharacterAnimation {
     ) {
       desired.mode = 'stun';
       desired.gait = 0;
+      desired.run = 0;
+      desired.lift = [0, 0];
       desired.spread = 0.5;
       desired.mouth = 2.5;
       desired.swing = [-0.45, -0.45, 0, 0];
       desired.roll = Math.sin(this.clock * 26) * 0.025;
+    }
+    if (!passive && !body.grip && combat?.grabbedBy) {
+      const flail = Math.sin(this.clock * 17);
+      desired.mode = 'grabbed';
+      desired.gait = 0;
+      desired.stretch = 1.04;
+      desired.lift = [0, 0];
+      desired.lean = -0.12;
+      desired.roll = Math.sin(this.clock * 9) * 0.12;
+      desired.spread = 0.6;
+      desired.mouth = 2.8;
+      desired.swing = [
+        -1.6 + flail * 0.5,
+        -1.6 - flail * 0.5,
+        flail * 0.9,
+        -flail * 0.9,
+      ];
     }
     const alpha = 1 - Math.exp(-18 * dt);
     for (const key of [
@@ -204,10 +288,15 @@ export class CharacterAnimation {
       'spread',
       'mouth',
       'gait',
+      'run',
     ] as const)
       this.pose[key] += (desired[key] - this.pose[key]) * alpha;
+    this.pose.kick +=
+      (desired.kick - this.pose.kick) * (1 - Math.exp(-40 * dt));
     for (let i = 0; i < 4; i++)
       this.pose.swing[i]! += (desired.swing[i]! - this.pose.swing[i]!) * alpha;
+    for (let i = 0; i < 2; i++)
+      this.pose.lift[i]! += (desired.lift[i]! - this.pose.lift[i]!) * alpha;
     this.pose.mode = desired.mode;
     return this.pose;
   }

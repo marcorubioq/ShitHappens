@@ -1,5 +1,59 @@
 # Changelog
 
+## Agarre justo: fallar, soltarse y patada
+
+- El botón de agarrar funciona siempre, haya o no alguien cerca, y ya no se ilumina cuando hay un enemigo al alcance. Fallar deja al jugador quieto y sin poder actuar 0,8 s, y gasta la recarga de 4 s.
+- El agarrado se suelta apretando rápido el mismo botón (F, X/□ o ✊). Ocho toques llenan la barra, que baja si se afloja. Al soltarse, los dos salen separados.
+- Si no se suelta, el agarre termina con una patada en el trasero: el agarrado queda de espaldas y quien lo sujeta echa la pierna atrás antes de patear.
+- Los bots ahora agarran, fallan y tratan de soltarse, con las mismas reglas.
+- Protocolo P2P versión 7: todos los jugadores deben usar la misma versión del juego.
+
+## Muñeco de nieve
+
+- Segundo personaje, a partir del dibujo que pasó Adrian: sombrero negro, ojos grandes, nariz de zanahoria, bufanda, brazos de rama y piernas cortas con rodillas. El gato morado sigue igual.
+- En la pantalla de jugadores cada uno elige su personaje, también los invitados, y el juego lo recuerda. Los bots alternan entre los dos.
+- La bufanda es roja para el primer jugador, como en el dibujo; los demás la llevan de su color.
+- Solo cambia lo visual: choques, velocidad y alcance son los mismos. Protocolo P2P versión 6: todos los jugadores deben usar la misma versión del juego.
+
+## Personaje principal
+
+- El personaje provisorio pasa a ser el del dibujo que pasó Adrian: gato morado de peluche con ojos de botón arcoíris, chasquilla arcoíris, panza lila con arcoíris y nubes, brazos lila, piernas moradas oscuras con garras y cola enroscada.
+- Lo usan jugadores, bots, podio y Fart Lab. El primer jugador es morado; los demás llevan coral, celeste o lima para distinguirse. El lima reemplaza al lila de antes, que se confundía con el morado.
+- Conserva todas las animaciones. Las piernas tienen rodillas y los pies pisan el suelo y apuntan hacia donde corre, sin torcerse, la boca se abre al vomitar o caer y la cola se mueve. El vómito sale de la boca nueva.
+- Solo cambia lo visual: choques, velocidad, alcance y red siguen igual.
+
+## Peo con más empuje
+
+- El peo empuja a los enemigos cercanos con 500 N·s en lugar de 240: en suelo plano salen a unos 3,6 m en lugar de 1,3 m. El radio (2 m), la recarga y el impulso propio no cambian. El control de F2 llega ahora a 900.
+
+## Correr como Naruto
+
+- Al correr hacia delante a buena velocidad, el personaje inclina el torso y lleva los dos brazos estirados hacia atrás. Vale para jugadores y bots. Andando despacio, de lado, hacia atrás, atacando o cargando una caca se ve como antes. Es solo visual: la velocidad, los choques y la red no cambian.
+
+## Gritos al caer
+
+- Tres gritos nuevos, hechos en ElevenLabs, se alternan al caer al vacío y se van apagando durante la caída.
+- El grito y el sonido de caída parten apenas la caída no tiene vuelta (sin piso ni borde al alcance), no al llegar al fondo. Si el jugador se salva, se cortan. Sin cambios de simulación ni de red.
+
+## Colgarse más fácil
+
+- Al caer cerca de un borde, el personaje se agarra desde más lejos, también en las esquinas. En El Botín también se cuelga de rampas, barandas y muros.
+- Estando colgado se puede subir a los 0,5 s, antes 3 s. Si se pulsa saltar antes, sube al cumplirse ese tiempo.
+
+## Puntos y trampas de caca
+
+- Un mojón en la cabeza de un rival da 1 punto al instante. Si además cae, el KO suma otro.
+- La trampa de caca atrapa 2 segundos de pie en vez de derribar. A quien está colgado de un borde lo sigue soltando.
+- Si alguien pisa una trampa y después cae, el punto es de quien la puso, aunque otro lo empuje.
+- El marcador dice "Puntos" donde antes decía "KOs". Protocolo P2P versión 5: todos los jugadores deben usar la misma versión del juego.
+
+## Agarrar y lanzar enemigos
+
+- Agarrar (F, X/□ o el botón ✊ del celular) toma al enemigo que tienes delante durante 2 s y luego lo lanza hacia donde miras. Al que agarran no puede moverse ni atacar. Si derriban o aturden a quien agarra, lo suelta sin lanzarlo.
+- Caer al vacío después de un agarre o un lanzamiento cuenta como KO de quien agarró. Un portador agarrado suelta la caca al ser lanzado.
+- En El Botín, F y X/□ siguen recogiendo la caca cuando está al alcance. Con la caca encima no se puede agarrar. Los bots todavía no agarran.
+- Protocolo P2P versión 5: todos los jugadores deben usar la misma versión del juego.
+
 ## Controles táctiles
 
 - En un celular aparecen una palanca, los botones de las habilidades y el de saltar. En El Botín la caca se recoge sola al pasar sobre ella. Arrastrar el lado derecho, o un botón apretado, gira la cámara. Cada botón muestra su recarga, y la carga del vómito o la orina que queda.

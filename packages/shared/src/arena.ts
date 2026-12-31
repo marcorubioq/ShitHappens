@@ -198,36 +198,59 @@ export const ARENA_LINKS: readonly (readonly [number, number])[] = links;
 export interface LedgeGrip {
   anchor: Vector3;
   inward: Vector3;
+  /** Metres that the climb must clear above the lip, such as a rail behind it. */
+  clear?: number;
+}
+/** Metres from the torso centre to the lip. Near applies when the grab was not asked for. */
+export const LEDGE_REACH = Object.freeze({
+  minOut: 0.12,
+  nearOut: 0.48,
+  out: 1.2,
+  above: 0.25,
+  nearBelow: 1,
+  below: 1.4,
+  /** Share of a hole's width covered from each side, so its middle stays deadly. */
+  holeShare: 0.3,
+  /** Hands stay this far from a corner; a body just past it still catches. */
+  corner: 0.3,
+  pastCorner: 0.5,
+  /** Lower ground at least this far down counts as a fall worth saving. */
+  deepDrop: 1.6,
+  /** Lower walls standing on ground are stepped around, not hung from. */
+  wall: 1.1,
+});
+/** Slides a position along an edge onto its graspable part, or null when it is past it. */
+export function ledgeAlong(along: number, length: number): number | null {
+  const { corner, pastCorner } = LEDGE_REACH;
+  if (length < corner * 2 || along < -pastCorner || along > length + pastCorner)
+    return null;
+  return Math.max(corner, Math.min(length - corner, along));
 }
 export function arenaLedge(
   position: Vector3,
   velocity: Vector3,
 ): LedgeGrip | null {
-  if (velocity.y > -0.1) return null;
-  for (const [half, y] of [[ARENA_EXTENT, 0]]) {
-    if (position.y < y! - 1 || position.y > y! + 0.25) continue;
-    for (const axis of ['x', 'z'] as const) {
-      const other = axis === 'x' ? 'z' : 'x',
-        distance = Math.abs(position[axis]) - half!;
-      if (
-        distance < 0.12 ||
-        distance > 0.48 ||
-        Math.abs(position[other]) > half! - 0.45
-      )
-        continue;
-      const sign = Math.sign(position[axis]),
-        anchor = { ...position, y: y! },
-        inward = { x: 0, y: 0, z: 0 };
-      anchor[axis] = sign * (half! + 0.38);
-      inward[axis] = -sign;
-      return { anchor, inward };
-    }
-  }
-  if (position.y < -1 || position.y > 0.25) return null;
-  for (const hole of ARENA_HOLES)
-    for (const face of [
+  const R = LEDGE_REACH;
+  // Every edge of this arena drops into the void, so grabbing never needs a push.
+  if (velocity.y > -0.1 || position.y < -R.below || position.y > R.above)
+    return null;
+  let best: LedgeGrip | null = null,
+    nearest = Infinity;
+  const faces = [
+    ...(['x', 'z'] as const).flatMap((axis) =>
+      [-1, 1].map((sign) => ({
+        axis,
+        edge: sign * ARENA_EXTENT,
+        sign,
+        min: -ARENA_EXTENT,
+        max: ARENA_EXTENT,
+        gap: Infinity,
+      })),
+    ),
+    ...ARENA_HOLES.flatMap((hole) => [
       {
         axis: 'x' as const,
+        gap: hole.maxX - hole.minX,
         edge: hole.minX,
         sign: 1,
         min: hole.minZ,
@@ -235,6 +258,7 @@ export function arenaLedge(
       },
       {
         axis: 'x' as const,
+        gap: hole.maxX - hole.minX,
         edge: hole.maxX,
         sign: -1,
         min: hole.minZ,
@@ -242,6 +266,7 @@ export function arenaLedge(
       },
       {
         axis: 'z' as const,
+        gap: hole.maxZ - hole.minZ,
         edge: hole.minZ,
         sign: 1,
         min: hole.minX,
@@ -249,26 +274,28 @@ export function arenaLedge(
       },
       {
         axis: 'z' as const,
+        gap: hole.maxZ - hole.minZ,
         edge: hole.maxZ,
         sign: -1,
         min: hole.minX,
         max: hole.maxX,
       },
-    ]) {
-      const other = face.axis === 'x' ? 'z' : 'x',
-        distance = (position[face.axis] - face.edge) * face.sign;
-      if (
-        distance < 0.12 ||
-        distance > 0.48 ||
-        position[other] < face.min + 0.45 ||
-        position[other] > face.max - 0.45
-      )
-        continue;
-      const anchor = { ...position, y: 0 },
-        inward = { x: 0, y: 0, z: 0 };
-      anchor[face.axis] = face.edge + face.sign * 0.38;
-      inward[face.axis] = -face.sign;
-      return { anchor, inward };
-    }
-  return null;
+    ]),
+  ];
+  for (const face of faces) {
+    const other = face.axis === 'x' ? 'z' : 'x',
+      distance = (position[face.axis] - face.edge) * face.sign;
+    const out = Math.min(R.out, face.gap * R.holeShare);
+    if (distance < R.minOut || distance > out || distance >= nearest) continue;
+    const along = ledgeAlong(position[other] - face.min, face.max - face.min);
+    if (along === null) continue;
+    const anchor = { x: 0, y: 0, z: 0 },
+      inward = { x: 0, y: 0, z: 0 };
+    anchor[face.axis] = face.edge + face.sign * 0.38;
+    anchor[other] = face.min + along;
+    inward[face.axis] = -face.sign;
+    nearest = distance;
+    best = { anchor, inward };
+  }
+  return best;
 }

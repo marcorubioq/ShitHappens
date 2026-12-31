@@ -4,6 +4,7 @@ import {
   factoryHeight,
   factoryWalkable,
   arenaBaseSafe,
+  lookOf,
 } from '@sh/shared';
 import { headPoopContact } from '@sh/simulation';
 import type {
@@ -333,7 +334,12 @@ export function createScene(
       for (const participant of snapshot.participants) {
         let view = characters.get(participant.id);
         if (!view) {
-          view = createCharacterView(scene, participant.color);
+          view = createCharacterView(
+            scene,
+            participant.color,
+            participant.id === human.id ? 'full' : 'light',
+            lookOf(snapshot.options.looks, participant.id),
+          );
           characters.set(participant.id, view);
         }
         if (
@@ -343,14 +349,15 @@ export function createScene(
           characterGenerations.set(participant.id, participant.generation);
         }
         view.setVisible(!participant.respawning);
-        view.setSimpleShadows(manyParticipants && participant.id !== human.id);
         const cue = snapshot.combat.events
           .slice()
           .reverse()
           .find(
             (e) =>
               e.actorId === participant.id &&
-              (e.kind === 'vomit' || e.kind === 'head-poop'),
+              (e.kind === 'vomit' ||
+                e.kind === 'head-poop' ||
+                e.kind === 'kick'),
           );
         view.update(
           participant.character,
@@ -387,6 +394,10 @@ export function createScene(
           snapshot.loot?.items.some((i) => i.carrierId === participant.id)
             ? lootCarryPosition(participant.character, snapshot.loot.config)
             : undefined,
+          snapshot.participants.find(
+            (p) =>
+              p.id === snapshot.combat.actors[participant.id]?.grab?.targetId,
+          )?.character.body.position,
         );
         if (participant.id === human.id) {
           const q = participant.character.body.rotation;
@@ -411,6 +422,7 @@ export function createScene(
         snapshot.participants,
         effectsDelta,
         snapshot.tick,
+        snapshot.options.looks,
       );
       loot?.update(snapshot, effectsDelta);
       renderer.domElement.dataset.lootState =

@@ -95,15 +95,23 @@ export class LocalGameSession {
     this.combat = new CombatSystem(
       new CombatGeometry(world),
       combatConfig,
-      (victim, attacker) => {
+      (victim, attacker, kind) => {
         const actor = this.participants.find((p) => p.id === victim);
-        if (actor && !actor.respawning)
-          this.kos.hit(
+        if (!actor || actor.respawning) return;
+        const now = this.tick * this.config.fixedDelta;
+        if (kind === 'trap')
+          this.kos.trapped(
             victim,
             attacker,
             actor.generation,
-            this.tick * this.config.fixedDelta,
+            now + this.combat.config.trapHoldSeconds,
           );
+        else this.kos.hit(victim, attacker, actor.generation, now);
+        if (kind === 'head-poop') this.kos.point(attacker);
+      },
+      (id) => {
+        const actor = this.participants.find((p) => p.id === id);
+        return !actor || !this.loot?.occupies(actor);
       },
     );
     const pads = this.spawnPoints();
@@ -159,7 +167,7 @@ export class LocalGameSession {
   private lootActors(): LootActor[] {
     return this.participants.map((p) => ({
       ...p,
-      stunned: this.combat.actorState(p.id).stunRemaining > 0,
+      stunned: this.combat.control(p.id).stunned,
     }));
   }
   static async create(
@@ -301,7 +309,7 @@ export class LocalGameSession {
         command &&
         this.loot?.target({
           ...actor,
-          stunned: this.combat.actorState(actor.id).stunRemaining > 0,
+          stunned: this.combat.control(actor.id).stunned,
         })
       )
         command = { ...command, interactPressed: true };
@@ -326,12 +334,27 @@ export class LocalGameSession {
     this.tick++;
     for (const actor of this.participants) {
       actor.character.finishStep();
-      if (this.arena && !actor.respawning) {
-        const body = actor.character.snapshot().body;
-        const grip = (
-          this.options.arena === 'loot' ? factoryLedge : arenaLedge
-        )(body.position, body.velocity);
-        if (grip) actor.character.grabLedge(grip.anchor, grip.inward);
+      if (
+        this.arena &&
+        !actor.respawning &&
+        !this.combat.actorState(actor.id).grabbedBy
+      ) {
+        const { body, grounded, state } = actor.character.snapshot();
+        const command = commands.get(actor.id);
+        // Hanging drops the cargo, so a carrier only catches real falls near a wall.
+        const push =
+          command &&
+          !grounded &&
+          !['downed', 'recovering'].includes(state) &&
+          !this.loot?.carrying(actor.id)
+            ? { x: command.moveX, z: command.moveZ }
+            : undefined;
+        const grip =
+          this.options.arena === 'loot'
+            ? factoryLedge(body.position, body.velocity, push)
+            : arenaLedge(body.position, body.velocity);
+        if (grip)
+          actor.character.grabLedge(grip.anchor, grip.inward, grip.clear);
       }
       if (
         !actor.respawning &&

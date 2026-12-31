@@ -188,13 +188,28 @@ test('walking over the loot picks it up without a button', async ({ page }) => {
   await fingers(cdp, 'touchEnd', []);
 });
 
+test('the grab button always works, and a miss spends the recharge', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startByTouch(page);
+  const grab = state(page, 'grab');
+  // Nobody is near, and the button says nothing about it.
+  await expect(grab).toHaveAttribute('data-dimmed', 'false');
+  await grab.tap();
+  await expect(grab).toHaveAttribute('data-state', 'cooling');
+  await expect(grab).toHaveAttribute('data-state', 'ready', { timeout: 20000 });
+});
+
 test('the landscape controls fit the screen without covering each other', async ({
   page,
 }) => {
   await page.goto('/');
   await selectArena(page, 'loot');
   await startByTouch(page);
-  const ids = ['pee', 'vomit', 'trap', 'dash', 'jump'];
+  const ids = ['pee', 'vomit', 'trap', 'grab', 'dash', 'jump'];
   const circles: { x: number; y: number; r: number }[] = [];
   for (const id of ids) {
     const box = (await state(page, id).boundingBox())!;

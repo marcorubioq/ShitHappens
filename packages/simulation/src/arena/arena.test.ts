@@ -117,14 +117,15 @@ it('holds a ledge physically, unlocks climbing after three seconds and releases 
     expect(c.grabLedge({ x: 16.38, y: 0, z: 3 }, { x: -1, y: 0, z: 0 })).toBe(
       true,
     );
-    for (let i = 0; i < 120; i++) step();
+    for (let i = 0; i < 20; i++) step();
     expect(c.snapshot().state).toBe('hanging');
     expect(c.snapshot().grip?.ready).toBe(false);
+    // An early press waits for the half second instead of being lost.
     step(true);
     expect(c.snapshot().grip).toBeDefined();
-    for (let i = 0; i < 65; i++) step();
-    expect(c.snapshot().grip?.ready).toBe(true);
-    step(true);
+    for (let i = 0; i < 8; i++) step();
+    expect(c.snapshot().grip).toBeDefined();
+    for (let i = 0; i < 2; i++) step();
     expect(c.snapshot().grip).toBeUndefined();
     let highest = 0;
     for (let i = 0; i < 90; i++) {
@@ -314,6 +315,26 @@ it('a bot can enter the former central block footprint on the real base floor', 
     world.free();
   }
 });
+it('catches a lip from a full arm away and just past a corner, but not beyond', () => {
+  const down = { x: 0, y: -2, z: 0 };
+  expect(arenaLedge({ x: 17.1, y: -1.3, z: 0 }, down)).not.toBeNull();
+  expect(arenaLedge({ x: 17.3, y: -0.4, z: 0 }, down)).toBeNull();
+  expect(arenaLedge({ x: 16.5, y: -1.5, z: 0 }, down)).toBeNull();
+  const corner = arenaLedge({ x: 16.4, y: -0.4, z: 16.3 }, down);
+  expect(corner).not.toBeNull();
+  expect(
+    Math.max(Math.abs(corner!.anchor.x), Math.abs(corner!.anchor.z)),
+  ).toBeCloseTo(16.38);
+  expect(
+    Math.min(Math.abs(corner!.anchor.x), Math.abs(corner!.anchor.z)),
+  ).toBeCloseTo(15.7);
+});
+it('lets a fall through the middle of a hole kill', () => {
+  const down = { x: 0, y: -2, z: 0 };
+  expect(arenaLedge({ x: -8.5, y: -0.4, z: 0 }, down)).toBeNull();
+  expect(arenaLedge({ x: -9.05, y: -0.4, z: 0 }, down)).toBeNull();
+  expect(arenaLedge({ x: -9.2, y: -0.4, z: 0 }, down)).not.toBeNull();
+});
 it('grips interior hole lips toward solid ground and keeps spawns away from holes', () => {
   for (const h of ARENA_HOLES) {
     const grip = arenaLedge(
@@ -325,6 +346,25 @@ it('grips interior hole lips toward solid ground and keeps spawns away from hole
   }
   for (const p of ARENA_SPAWNS)
     expect(arenaWalkable(p.x, p.z, arenaHeight(p.x, p.z)!, 0.8)).toBe(true);
+});
+it('keeps a fall for the trap owner over later hits, until the window after getting loose ends', () => {
+  const kos = new KoTracker();
+  kos.hit('b', 'c', 0, 0);
+  kos.trapped('b', 'a', 0, 3);
+  kos.hit('b', 'c', 0, 2);
+  kos.fall('b', 0, 8.9);
+  expect([kos.score('a'), kos.score('c')]).toEqual([1, 0]);
+  kos.clearLife('b');
+  kos.trapped('b', 'a', 1, 12);
+  kos.hit('b', 'c', 1, 18.5);
+  kos.fall('b', 1, 19);
+  expect([kos.score('a'), kos.score('c')]).toEqual([1, 1]);
+  // Your own trap earns nothing and does not erase the rival who pushed you.
+  kos.clearLife('b');
+  kos.hit('b', 'c', 2, 20);
+  kos.trapped('b', 'b', 2, 22);
+  kos.fall('b', 2, 23);
+  expect([kos.score('b'), kos.score('c')]).toEqual([0, 2]);
 });
 it('awards one KO to the last hostile hit only within the current life and six-second window', () => {
   const kos = new KoTracker();

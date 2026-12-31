@@ -201,8 +201,8 @@ export function TrainingMenu({ controller }: { controller: LabController }) {
               </p>
             )}
             <p className="menu-hint">
-              Gana quien sume más KOs. Desempate por menos caídas; igualdad
-              completa comparte puesto.
+              Gana quien sume más puntos: 1 por KO y 1 por caca en la cabeza.
+              Desempate por menos caídas; igualdad completa comparte puesto.
             </p>
             <details>
               <summary>Opciones de bots</summary>

@@ -85,6 +85,27 @@ test('V3 options persist reduced motion and expose audio controls', async ({
   ).toHaveAttribute('href', '/?lab=fart');
   await page.screenshot({ path: info.outputPath('settings.png') });
 });
+test('V3 lets the player choose a character and remembers it', async ({
+  page,
+}, info) => {
+  await page.goto('/');
+  await menuStep(page, 'Jugadores');
+  const cat = page.getByRole('button', { name: 'Gato', exact: true });
+  const snowman = page.getByRole('button', {
+    name: 'Muñeco de nieve',
+    exact: true,
+  });
+  await expect(cat).toHaveAttribute('aria-pressed', 'true');
+  await snowman.click();
+  await expect(snowman).toHaveAttribute('aria-pressed', 'true');
+  await expect(cat).toHaveAttribute('aria-pressed', 'false');
+  await page.screenshot({ path: info.outputPath('characters.png') });
+  await page.reload();
+  await menuStep(page, 'Jugadores');
+  await expect(snowman).toHaveAttribute('aria-pressed', 'true');
+  await startMatch(page);
+  await expect(page.getByLabel('Habilidades', { exact: true })).toBeVisible();
+});
 test('V3 stays usable at a narrow desktop window without horizontal overflow', async ({
   page,
 }, info) => {

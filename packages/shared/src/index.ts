@@ -4,8 +4,10 @@ export interface Vector3 {
   z: number;
 }
 export * from './character';
+export * from './look';
 export * from './training';
 export * from './combat';
+export * from './grab';
 export * from './fart-lab';
 export * from './arena';
 export * from './factory-arena';
