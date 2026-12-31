@@ -45,6 +45,13 @@ test('two WebRTC peers share authority, controls, rounds, rematch and host disco
     await expect(
       guest.getByLabel('Estado de partida', { exact: true }),
     ).toBeVisible({ timeout: 15000 });
+    await guest.keyboard.press('F2');
+    const diagnostics = guest.getByRole('region', { name: 'Diagnóstico P2P' });
+    await expect(diagnostics).toContainText(/FPS de esta ventana: [1-9]\d*/);
+    await expect(diagnostics).toContainText(
+      /Estados del anfitrión: [1-9]\d*\.\d\/s/,
+    );
+    await guest.keyboard.press('F2');
     await host.keyboard.press('KeyH');
     await guest.keyboard.press('KeyH');
     await expect(guest.getByTestId('participant')).toHaveCount(2);

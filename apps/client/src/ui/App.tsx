@@ -130,7 +130,7 @@ export function App({ controller }: { controller: LabController }) {
   }, [controller]);
   const diagnostics = debug ? controller.networkDiagnostics?.() : undefined;
   const networkDebug = diagnostics && (
-    <NetworkDebug diagnostics={diagnostics} />
+    <NetworkDebug diagnostics={diagnostics} metrics={metrics} />
   );
   const networkOverlay = networkDebug && (
     <aside className="debug-panel network-debug-overlay">
@@ -166,9 +166,7 @@ export function App({ controller }: { controller: LabController }) {
     );
   return (
     <div className={hidden && !menu ? 'game-ui ui-hidden' : 'game-ui'}>
-      {(network.role === 'guest' || hidden) &&
-        diagnostics?.signaling !== 'idle' &&
-        networkOverlay}
+      {(network.role === 'guest' || hidden) && networkOverlay}
       <header>
         <a className="wordmark" href="/">
           SHIT HAPPENS<span>PHYSICS FIRST.</span>

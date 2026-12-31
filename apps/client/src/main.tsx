@@ -58,6 +58,9 @@ async function start() {
   };
   let sampleTime = 0;
   let sampleFrames = 0;
+  let sampleFramePeakMs = 0;
+  let sampleRemoteFrames = 0;
+  let sampleRemoteGapMs = 0;
   let stepTime = 0;
   let steps = 0;
   let skipUnlock = false,
@@ -94,8 +97,15 @@ async function start() {
         previousSnapshot = frame.snapshot;
       } else previousSnapshot = currentSnapshot;
       currentSnapshot = frame.snapshot;
+      const receivedAt = performance.now();
+      if (start || remotePaused || frame.paused || menu || document.hidden) {
+        sampleRemoteFrames = sampleRemoteGapMs = 0;
+      } else {
+        sampleRemoteFrames++;
+        sampleRemoteGapMs = Math.max(sampleRemoteGapMs, receivedAt - receipt);
+      }
       remotePaused = frame.paused;
-      receipt = performance.now();
+      receipt = receivedAt;
       if (currentSnapshot.match?.phase !== 'playing') input.clear();
     },
     roster() {
@@ -164,6 +174,7 @@ async function start() {
     input.clear();
     previousTime = performance.now();
     sampleTime = sampleFrames = stepTime = steps = 0;
+    sampleFramePeakMs = sampleRemoteFrames = sampleRemoteGapMs = 0;
     return true;
   }
   const controller: LabController = {
@@ -440,6 +451,7 @@ async function start() {
     input.clear();
     previousTime = performance.now();
     sampleTime = sampleFrames = 0;
+    sampleFramePeakMs = sampleRemoteFrames = sampleRemoteGapMs = 0;
     peer.clearInputs();
     broadcast();
   }
@@ -528,11 +540,23 @@ async function start() {
       metrics.frames++;
       sampleFrames++;
       sampleTime += elapsed;
+      sampleFramePeakMs = Math.max(sampleFramePeakMs, elapsed * 1000);
       if (sampleTime >= 0.5) {
         metrics.fps = sampleFrames / sampleTime;
         metrics.frameMs = (sampleTime * 1000) / sampleFrames;
         metrics.stepMs = steps ? stepTime / steps : 0;
+        metrics.peakFrameMs = sampleFramePeakMs;
+        if (remoteMode && controlsEnabled) {
+          metrics.remoteFrames = {
+            perSecond: sampleRemoteFrames / sampleTime,
+            longestGapMs: Math.max(
+              sampleRemoteGapMs,
+              performance.now() - receipt,
+            ),
+          };
+        } else delete metrics.remoteFrames;
         sampleTime = sampleFrames = stepTime = steps = 0;
+        sampleFramePeakMs = sampleRemoteFrames = sampleRemoteGapMs = 0;
       }
     }
     if (

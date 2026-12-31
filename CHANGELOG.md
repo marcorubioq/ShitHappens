@@ -1,5 +1,9 @@
 # Changelog
 
+## Diagnóstico de rendimiento del invitado
+
+- F2 muestra FPS, tiempo medio y pico por fotograma, cadencia de estados del anfitrión y mayor intervalo entre estados.
+
 ## P2P entre redes y diagnóstico F2
 
 - F2 muestra señalización, ICE, ruta WebRTC, latencia de ida y vuelta y errores en sala y partida.

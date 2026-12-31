@@ -19,6 +19,8 @@ export interface LabMetrics {
   stepMs: number;
   frames: number;
   cappedFrames: number;
+  peakFrameMs?: number;
+  remoteFrames?: { perSecond: number; longestGapMs: number };
 }
 export interface LabController {
   gamepad(): GamepadStatus;

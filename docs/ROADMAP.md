@@ -337,3 +337,7 @@ Se perfiló El Botín con 12 bots y se optimizaron las consultas geométricas de
 ## H5 — Diagnóstico de conexión y señalización en Render
 
 Google STUN confirmado como valor predeterminado. F2 expone estado ICE, RTT y fallos por par, incluso desde la sala. Blueprint gratuito de Render preparado. Queda pendiente desplegarlo en una cuenta de Render y probar desde redes de Internet distintas.
+
+## H5 — Rendimiento del invitado
+
+F2 mide los FPS de la ventana y la cadencia de recepción de estados en el invitado. Queda pendiente contrastar los valores en el PC que reportó tirones.
