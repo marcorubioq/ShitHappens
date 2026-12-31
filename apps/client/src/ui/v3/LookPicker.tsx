@@ -6,6 +6,7 @@ import type { LabController } from '../controller';
 const NAMES: readonly (readonly [Look, string])[] = [
   ['cat', 'Gato'],
   ['snowman', 'Muñeco de nieve'],
+  ['dog', 'Perro'],
 ];
 /** Every player picks their own, guests included. */
 export function LookPicker({

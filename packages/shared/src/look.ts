@@ -1,7 +1,7 @@
 import { validPlayerId } from './room';
 
 /** Which character a participant wears. Cosmetic: same body, speed and reach. */
-export const LOOKS = ['cat', 'snowman'] as const;
+export const LOOKS = ['cat', 'snowman', 'dog'] as const;
 export type Look = (typeof LOOKS)[number];
 /** Chosen characters by participant id. */
 export type LookChoices = Readonly<Record<string, Look>>;

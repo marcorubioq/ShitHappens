@@ -24,6 +24,7 @@ import {
   SNOWMAN_REST,
   SNOWMAN_RIG,
 } from './snowman';
+import { buildDog, buildDogShadow, DOG_REST, DOG_RIG } from './dog';
 
 /**
  * The main character, modelled from the front, side and back views Adrian provided.
@@ -426,6 +427,12 @@ const LOOKS = {
     rig: SNOWMAN_RIG,
     rest: SNOWMAN_REST,
     shadow: buildSnowmanShadow,
+  },
+  dog: {
+    build: buildDog,
+    rig: DOG_RIG,
+    rest: DOG_REST,
+    shadow: buildDogShadow,
   },
 } as const;
 const geometries = new Map<string, THREE.BufferGeometry>();
