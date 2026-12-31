@@ -7,6 +7,7 @@ import {
   type TrainingSnapshot,
   type NetworkStatus,
 } from '@sh/shared';
+import { doomedFall } from './doomed-fall';
 import { createMixer, type Clip } from './mixer';
 const ready = [
   ['pee', 'ready_pee'],
@@ -47,6 +48,12 @@ export function gameSound(network: () => NetworkStatus) {
   let track: keyof typeof playlists | undefined;
   const turn = { menu: 0, flat: 0, vertical: 0, loot: 0 };
   const lastImpact = new Map<string, number>();
+  /** Caídas que ya sonaron, para cortarlas si el jugador se salva. */
+  const falls = new Map<string, Voice[]>();
+  const hush = (id: string) => {
+    for (const voice of falls.get(id) ?? []) voice?.stop();
+    falls.delete(id);
+  };
   function update(
     s: TrainingSnapshot,
     menu: boolean,
@@ -96,6 +103,7 @@ export function gameSound(network: () => NetworkStatus) {
       charge?.stop();
       charge = undefined;
       lastImpact.clear();
+      for (const id of [...falls.keys()]) hush(id);
       ambient?.stop();
       ambient = undefined;
       stream?.stop();
@@ -188,7 +196,10 @@ export function gameSound(network: () => NetworkStatus) {
             0,
             1 - Math.hypot(pos.x - b.position.x, pos.z - b.position.z) / 10,
           );
-      if (!strength) continue;
+      if (!strength) {
+        falls.delete(p.id);
+        continue;
+      }
       const actor = s.combat.actors[p.id];
       if (actor?.channeling) jet = Math.max(jet, strength);
       if (
@@ -208,9 +219,24 @@ export function gameSound(network: () => NetworkStatus) {
       if (!prior) continue;
       const a = prior.character;
       if ((p.kos ?? 0) > (prior.kos ?? 0)) play('ko', 0.75 * strength);
-      if (p.respawning !== prior.respawning)
-        play(p.respawning ? 'void_fall' : 'respawn', 0.75 * strength);
-      else if (!p.respawning) {
+      if (prior.respawning && !p.respawning) {
+        falls.delete(p.id);
+        play('respawn', 0.75 * strength);
+      } else if (
+        !falls.has(p.id) &&
+        (p.respawning ? !prior.respawning : doomedFall(p, s.options))
+      )
+        falls.set(p.id, [
+          play('void_fall', 0.75 * strength),
+          play('fall_scream', 0.6 * strength),
+        ]);
+      else if (
+        !p.respawning &&
+        (c.grounded || c.state === 'hanging' || b.velocity.y > 0) &&
+        falls.has(p.id)
+      )
+        hush(p.id);
+      if (!p.respawning && !prior.respawning) {
         if (c.jumps > a.jumps)
           play('spring', 0.51 * strength, 1.1 + Math.random() * 0.08);
         const trapped = s.combat.events.some(

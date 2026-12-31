@@ -1,5 +1,10 @@
 # Changelog
 
+## Gritos al caer
+
+- Tres gritos nuevos, hechos en ElevenLabs, se alternan al caer al vacío y se van apagando durante la caída.
+- El grito y el sonido de caída parten apenas la caída no tiene vuelta (sin piso ni borde al alcance), no al llegar al fondo. Si el jugador se salva, se cortan. Sin cambios de simulación ni de red.
+
 ## Controles táctiles
 
 - En un celular aparecen una palanca, los botones de las habilidades y el de saltar. En El Botín la caca se recoge sola al pasar sobre ella. Arrastrar el lado derecho, o un botón apretado, gira la cámara. Cada botón muestra su recarga, y la carga del vómito o la orina que queda.
