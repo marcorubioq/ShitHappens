@@ -1,5 +1,10 @@
 # Changelog
 
+## P2P entre redes y diagnóstico F2
+
+- F2 muestra señalización, ICE, ruta WebRTC, latencia de ida y vuelta y errores en sala y partida.
+- Blueprint gratuito de Render con `/health` y soporte para su variable `PORT`. Google STUN ya era el valor predeterminado y se mantiene.
+
 ## El Botín — entrega de cacas normales
 
 - Ambos inodoros reciben la caca automáticamente. La entrega libera al portador, suma 5 puntos y repone la mercancía. El marcador conserva 1 punto por KO válido.

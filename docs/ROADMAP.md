@@ -333,3 +333,7 @@ Se sustituyeron las colisiones individuales de los efectos liquidos por muestras
 ## Rendimiento de la IA en El Botín
 
 Se perfiló El Botín con 12 bots y se optimizaron las consultas geométricas de navegación identificadas durante la prueba.
+
+## H5 — Diagnóstico de conexión y señalización en Render
+
+Google STUN confirmado como valor predeterminado. F2 expone estado ICE, RTT y fallos por par, incluso desde la sala. Blueprint gratuito de Render preparado. Queda pendiente desplegarlo en una cuenta de Render y probar desde redes de Internet distintas.

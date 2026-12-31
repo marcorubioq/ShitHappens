@@ -12,6 +12,24 @@ import type {
   RoomSettings,
   RoomPlayer,
 } from '@sh/shared';
+interface PeerDiagnostics {
+  id: string;
+  ice: RTCIceConnectionState;
+  gathering: RTCIceGatheringState;
+  connection: RTCPeerConnectionState;
+  route: string | null;
+  rttMs: number | null;
+  iceWarning: string | null;
+}
+
+export interface NetworkDiagnostics {
+  signaling: 'idle' | 'connecting' | 'open' | 'closed';
+  services: string[] | null;
+  peers: PeerDiagnostics[];
+  lastPeerFailure: (PeerDiagnostics & { error: string }) | null;
+  signalingError: string | null;
+}
+
 interface Link {
   rtc: RTCPeerConnection;
   control: RTCDataChannel | null;
@@ -23,6 +41,9 @@ interface Link {
   inputPeriod: number;
   inputCount: number;
   timeout: ReturnType<typeof setTimeout> | null;
+  ping: { token: number; sentAt: number } | null;
+  rttMs: number | null;
+  iceWarning: string | null;
 }
 const idle = (): NetworkStatus => ({
   role: null,
@@ -38,8 +59,11 @@ export class PeerRoom {
   private readonly links = new Map<string, Link>();
   private status: NetworkStatus = idle();
   private iceServers: RTCIceServer[] = [];
+  private iceServices: string[] | null = null;
+  private signalingError: string | null = null;
+  private lastPeerFailure: NetworkDiagnostics['lastPeerFailure'] = null;
   private timer: ReturnType<typeof setInterval> | null = null;
-  private cancelOpen: (() => void) | null = null;
+  private cancelOpen: ((message?: string) => void) | null = null;
   private opening: ReturnType<typeof setTimeout> | null = null;
   constructor(
     private readonly hooks: {
@@ -50,6 +74,42 @@ export class PeerRoom {
   ) {}
   snapshot(): NetworkStatus {
     return structuredClone(this.status);
+  }
+  diagnostics(): NetworkDiagnostics {
+    return {
+      signaling:
+        this.ws?.readyState === WebSocket.OPEN
+          ? 'open'
+          : this.status.phase === 'signaling'
+            ? 'connecting'
+            : this.status.phase === 'closed'
+              ? 'closed'
+              : 'idle',
+      services: this.iceServices,
+      peers: [...this.links].map(([id, link]) =>
+        this.peerDiagnostics(id, link),
+      ),
+      lastPeerFailure: this.lastPeerFailure,
+      signalingError: this.signalingError,
+    };
+  }
+  private peerDiagnostics(id: string, link: Link): PeerDiagnostics {
+    const { rtc } = link;
+    const pair = rtc.sctp?.transport.iceTransport?.getSelectedCandidatePair?.();
+    return {
+      id,
+      ice: rtc.iceConnectionState,
+      gathering: rtc.iceGatheringState,
+      connection: rtc.connectionState,
+      route: pair ? [pair.local.type, pair.remote.type].join(' / ') : null,
+      rttMs: link.rttMs,
+      iceWarning: link.iceWarning,
+    };
+  }
+  private clearDiagnostics() {
+    this.iceServices = null;
+    this.signalingError = null;
+    this.lastPeerFailure = null;
   }
   configure(settings: RoomSettings) {
     validateRoomSettings(settings);
@@ -88,6 +148,7 @@ export class PeerRoom {
     settings?: RoomSettings,
   ): Promise<void> {
     this.dispose();
+    this.clearDiagnostics();
     this.status = {
       ...idle(),
       role,
@@ -96,13 +157,21 @@ export class PeerRoom {
       settings: settings ?? null,
     };
     const url = signalUrl();
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(url);
+    } catch {
+      const message = 'Dirección del servidor de salas inválida.';
+      this.signalingError = message;
+      this.fail(message);
+      throw new Error(message);
+    }
     return new Promise((resolve, reject) => {
-      const ws = new WebSocket(url);
       this.ws = ws;
-      this.cancelOpen = () => reject(new Error('Conexion de sala cancelada.'));
+      this.cancelOpen = (message = 'Conexión de sala cancelada.') =>
+        reject(new Error(message));
       this.opening = setTimeout(() => {
-        reject(new Error('No responde el servidor de salas.'));
-        this.fail('No responde el servidor de salas.');
+        this.signalFailure('No responde el servidor de salas.');
       }, 10000);
       ws.onopen = () =>
         this.signal({
@@ -112,24 +181,27 @@ export class PeerRoom {
         });
       ws.onerror = () => {
         if (this.ws === ws)
-          this.fail('No se pudo conectar al servidor de salas.');
+          this.signalFailure('No se pudo conectar al servidor de salas.');
       };
       ws.onclose = () => {
-        if (this.ws === ws) this.fail('Se cerro el servicio de salas.');
+        if (this.ws === ws)
+          this.signalFailure('Se cerró el servicio de salas.');
       };
       ws.onmessage = (e) => {
         if (this.ws !== ws) return;
         void (async () => {
           const m = JSON.parse(String(e.data));
           if (m.type === 'error') {
-            if (this.opening) {
-              reject(new Error(String(m.message)));
-              this.fail(String(m.message));
-            } else this.status.message = String(m.message);
+            const message = String(m.message);
+            if (this.opening) this.signalFailure(message);
+            else {
+              this.signalingError = message;
+              this.status.message = message;
+            }
             return;
           }
           if (m.type === 'left') {
-            this.fail(String(m.message));
+            this.signalFailure(String(m.message));
             return;
           }
           if (m.type === 'joined') {
@@ -151,13 +223,29 @@ export class PeerRoom {
                 ? 'Comparte el codigo.'
                 : 'Conectando con el anfitrion...';
             this.iceServers = m.iceServers;
+            this.iceServices = [
+              ...new Set(
+                this.iceServers.flatMap(({ urls }) =>
+                  [urls].flat().map((url) => {
+                    if (url === 'stun:stun.l.google.com:19302')
+                      return 'Google STUN';
+                    return /^(turns?):/i.test(url) ? 'TURN' : 'STUN';
+                  }),
+                ),
+              ),
+            ];
             if (role === 'guest') this.makePeer('player-0', false);
             this.timer = setInterval(() => {
+              const now = performance.now();
               for (const [id, link] of this.links) {
-                if (link.ready && performance.now() - link.seen > 10000)
+                if (link.ready && now - link.seen > 10000)
                   this.drop(id, 'El jugador dejo de responder.');
-                else if (link.ready)
-                  this.send({ type: 'ping', time: Date.now() }, true, id);
+                else if (link.ready) {
+                  const token = Date.now();
+                  if (!link.ping || now - link.ping.sentAt > 10000)
+                    link.ping = { token, sentAt: now };
+                  this.send({ type: 'ping', time: token }, true, id);
+                }
               }
             }, 1000);
             resolve();
@@ -223,7 +311,8 @@ export class PeerRoom {
             }
           }
         })().catch(() => {
-          if (this.ws === ws) this.fail('No se pudo negociar la conexión.');
+          if (this.ws === ws)
+            this.signalFailure('No se pudo negociar la conexión.');
         });
       };
     });
@@ -261,6 +350,9 @@ export class PeerRoom {
       inputPeriod: 0,
       inputCount: 0,
       timeout: null,
+      ping: null,
+      rttMs: null,
+      iceWarning: null,
     };
     this.links.set(id, link);
     link.timeout = setTimeout(
@@ -274,6 +366,12 @@ export class PeerRoom {
     rtc.onicecandidate = (e) => {
       if (e.candidate && this.links.get(id) === link)
         this.signal({ type: 'ice', to: id, candidate: e.candidate.toJSON() });
+    };
+    rtc.onicecandidateerror = ({ errorCode }) => {
+      link.iceWarning =
+        errorCode === 701
+          ? 'ICE 701: un servidor STUN/TURN no respondió en una ruta.'
+          : 'Error al recopilar candidatos ICE (' + errorCode + ').';
     };
     rtc.ondatachannel = (e) => this.attach(id, link, e.channel);
     rtc.onconnectionstatechange = () => {
@@ -347,7 +445,13 @@ export class PeerRoom {
         this.send({ type: 'pong', time: m.time }, true, id);
         return;
       }
-      if (m.type === 'pong') return;
+      if (m.type === 'pong') {
+        if (link.ping?.token === m.time) {
+          link.rttMs = performance.now() - link.ping.sentAt;
+          link.ping = null;
+        }
+        return;
+      }
       if (this.status.role === 'host') {
         if (m.type !== 'input' && m.type !== 'action') return;
         const now = performance.now();
@@ -394,10 +498,17 @@ export class PeerRoom {
         c.onerror = null;
         c.close();
       }
+    link.rtc.onicecandidateerror = null;
     link.rtc.onconnectionstatechange = null;
     link.rtc.close();
   }
   private drop(id: string, message: string) {
+    const link = this.links.get(id);
+    if (!link) return;
+    this.lastPeerFailure = {
+      ...this.peerDiagnostics(id, link),
+      error: message,
+    };
     if (this.status.role === 'guest') {
       this.fail(message);
       return;
@@ -410,9 +521,16 @@ export class PeerRoom {
   leave() {
     this.dispose();
     this.status = idle();
+    this.clearDiagnostics();
+  }
+  private signalFailure(message: string) {
+    this.signalingError = message;
+    this.fail(message);
   }
   private fail(message: string) {
     if (this.status.phase === 'closed' || this.status.phase === 'idle') return;
+    this.cancelOpen?.(message);
+    this.cancelOpen = null;
     this.dispose();
     this.status = { ...idle(), phase: 'closed', message };
     this.hooks.closed();

@@ -1,6 +1,6 @@
 # Shit Happens
 
-Prototipo de arena física 3D para navegador. **H4 Arena implementada, pendiente de playtest y aceptación humana.** Mapa de 32 × 32 m con cuatro agujeros, centro abierto sin cubos ni rampas, peligros, agarre de bordes y KOs con atribución. Entrenamiento con 12 bots por defecto (0–12 disponibles) que usan las cuatro habilidades. Primera sala P2P de dos humanos disponible para pruebas locales; conexión entre redes pendiente de hosting y TURN.
+Prototipo de arena física 3D para navegador. **H4 Arena implementada, pendiente de playtest y aceptación humana.** Mapa de 32 × 32 m con cuatro agujeros, centro abierto sin cubos ni rampas, peligros, agarre de bordes y KOs con atribución. Entrenamiento con 12 bots por defecto (0–12 disponibles) que usan las cuatro habilidades. Primera sala P2P de dos humanos disponible para pruebas locales; señalización para pruebas entre redes preparada para Render.
 
 ## Inicio local
 
@@ -127,9 +127,18 @@ Animación procedural de pasos, salto/caída/aterrizaje y ataques disponible en 
 
 El lobby configura bots, cantidad de rondas y segundos por ronda. Valores iniciales: doce bots, tres rondas de 120 segundos. KOs acumulados, desempate por menos caidas e igualdad completa compartida. Entre rondas, Siguiente ronda; al final, podio animado, clasificacion y Revancha con la misma configuracion. H muestra auxiliares, ocultos por defecto; Tab mantiene el marcador abierto. Ver docs/LOCAL_MATCH_VALIDATION.md para pruebas y limites. El ZIP anterior no se actualiza en esta tarea.
 
+## Señalización para jugar entre redes
+
+1. En [Render](https://dashboard.render.com/), abre **New → Blueprint**, autoriza el acceso al repositorio y elige la rama `feat/ui-v3-ten-player-lobby`. Aplica el `render.yaml` incluido, que crea el Web Service gratuito de señalización. Render proporciona `PORT` y TLS. El juego sigue corriendo en el PC del anfitrión.
+2. Abre `https://<servicio>.onrender.com/health` y espera el JSON de Shit Happens. El plan gratuito se suspende después de 15 minutos sin tráfico entrante y puede tardar cerca de un minuto en arrancar.
+3. Todos extraen el mismo ZIP de Windows y abren `Jugar.cmd`. En **Jugadores y bots → Servidor de salas**, todos ingresan `wss://<servicio>.onrender.com/signal`. El anfitrión crea la sala y comparte el código para que entren los invitados.
+4. Pulsa **F2** en la sala o durante la partida para ver señalización, estado ICE y recopilación de candidatos, ruta WebRTC, RTT y errores. Una ruta `host` usa un candidato local, `srflx` o `prflx` indican una dirección descubierta por ICE y `relay` indica TURN.
+
+El servidor entrega Google STUN (`stun:stun.l.google.com:19302`) por defecto. ICE sigue intentando rutas LAN directas, así que en la misma red pueden usar `Servidor.cmd` y su dirección `ws://` como siempre. Si ICE falla entre redes, algunas variantes de NAT, CGNAT o firewall requieren TURN. Para incorporarlo, configura `P2P_ICE_SERVERS_JSON` en el servicio con la lista de servidores ICE y credenciales TURN de corta duración. La variable reemplaza la lista predeterminada, así que incluye Google STUN si quieres mantenerlo.
+
 ## Primera sala P2P
 
-Para probar dos jugadores aquí, mantener `npm run signal` y `npm run dev` en dos terminales y abrir dos pestañas de http://127.0.0.1:5173/. En una, Crear sala; en otra, introducir el código y Unirse. El anfitrión inicia y configura la partida. Sala inicial de dos humanos con hasta dos bots; local conserva doce. Las pruebas entre redes reales necesitan señalización accesible y TURN configurado: no hay despliegue público todavía. Ver [P2P_VALIDATION.md](docs/P2P_VALIDATION.md).
+Para probar dos jugadores aquí, mantener `npm run signal` y `npm run dev` en dos terminales y abrir dos pestañas de http://127.0.0.1:5173/. En una, Crear sala; en otra, introducir el código y Unirse. El anfitrión inicia y configura la partida. Sala inicial de dos humanos con hasta dos bots; local conserva doce. Para probar entre redes, despliega la señalización en Render con los pasos de abajo. Algunas redes también requieren TURN. Ver [P2P_VALIDATION.md](docs/P2P_VALIDATION.md).
 
 Cámara vigente: mouse libre y apuntado de mira central durante captura. Escape libera cursor/abre menú; H y F2 permiten acceder a auxiliares. Al volver, clic en escenario recaptura sin disparar. Las habilidades mantienen sus controles previos en esta primera revisión; el vómito cargado, la retirada de caca aérea y el balance nuevo del dash aún no se implementan. Ver docs/FREE_CAMERA_VALIDATION.md.
 

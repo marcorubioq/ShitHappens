@@ -6,7 +6,6 @@ import { createSignalingServer } from './signaling-server';
 it('routes ten humans, rejects overflow and late joins, restores free slots and closes on host exit', async () => {
   const service = createSignalingServer({
     origins: ['http://allowed.test'],
-    iceServers: [],
   });
   await new Promise<void>((resolve) =>
     service.server.listen(0, '127.0.0.1', resolve),
@@ -49,12 +48,16 @@ it('routes ten humans, rejects overflow and late joins, restores free slots and 
     const host = await connect();
     host.send({ type: 'create', capacity: 10 });
     const room = await host.next('joined');
-    expect(room.id).toBe('player-0');
+    const iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
+    expect(room).toMatchObject({ id: 'player-0', iceServers });
     const guests = [];
     for (let i = 1; i <= 9; i++) {
       const guest = await connect();
       guest.send({ type: 'join', code: room.code });
-      expect((await guest.next('joined')).id).toBe(`player-${i}`);
+      expect(await guest.next('joined')).toMatchObject({
+        id: `player-${i}`,
+        iceServers,
+      });
       guests.push(guest);
     }
     const extra = await connect();
@@ -129,7 +132,7 @@ it('never expires active bot-filled matches and grants a fresh idle interval whe
   try {
     await new Promise<void>((resolve) => ws.once('open', resolve));
     send({ type: 'create', capacity: 4 });
-    await next('joined');
+    expect(await next('joined')).toMatchObject({ iceServers: [] });
     send({ type: 'phase', playing: true });
     await next('phase');
     const heartbeat = pulse as (() => void) | undefined;

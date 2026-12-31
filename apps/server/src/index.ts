@@ -1,9 +1,9 @@
 import { createSignalingServer } from './signaling-server';
 
-const port = Number(process.env.P2P_PORT ?? 8787),
+const port = Number(process.env.P2P_PORT ?? process.env.PORT ?? 8787),
   host = process.env.P2P_HOST ?? '127.0.0.1';
 if (!Number.isInteger(port) || port < 1 || port > 65535)
-  throw new RangeError('Invalid P2P_PORT');
+  throw new RangeError('Invalid P2P_PORT or PORT');
 const iceServers = process.env.P2P_ICE_SERVERS_JSON
   ? JSON.parse(process.env.P2P_ICE_SERVERS_JSON)
   : undefined;

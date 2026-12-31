@@ -303,6 +303,14 @@ footer {
   z-index: 5;
   box-shadow: 0 12px 40px #0006;
 }
+.ui-hidden .network-debug-overlay {
+  display: block;
+}
+.network-debug-overlay {
+  position: fixed;
+  z-index: 1100;
+  overflow-wrap: anywhere;
+}
 .debug-panel .close {
   padding: 2px 6px;
   font-size: 18px;

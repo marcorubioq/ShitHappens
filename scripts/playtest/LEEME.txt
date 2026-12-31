@@ -3,6 +3,7 @@ SHIT HAPPENS - PLAYTEST P2P HASTA 10 HUMANOS - UI V3
 Todos deben extraer TODO el ZIP. Windows 10/11, Edge o Chrome con WebGL2.
 No necesitan instalar Node.js ni dependencias. No abrir juego/index.html directamente.
 
+EN LA MISMA RED (LAN)
 1. SOLO UNA PERSONA abre Servidor.cmd y deja esa ventana abierta.
    El servidor muestra las direcciones LAN/VPN disponibles (puerto TCP 8787).
 2. TODOS abren Jugar.cmd y dejan esa ventana abierta.
@@ -25,16 +26,21 @@ La entrega es automatica al entrar a pie al circulo de cualquier bano: 5 puntos.
 No hay cacas doradas. La arena original sigue disponible. Interfaz UI V3.
 
 SI ESTAN EN REDES DISTINTAS
-La direccion 127.0.0.1 solo sirve en el mismo PC. Una IP privada de LAN no es
-accesible por Internet. Usen una VPN compartida o la IP publica del servidor
-con redireccion del puerto TCP 8787 en el router y permiso de firewall.
-Este paquete no modifica el firewall/router ni publica servidores automaticamente.
-La señalizacion se incluye; no se incluye un relay TURN. Algunas redes/NAT
-pueden impedir la conexion directa incluso cuando el codigo funciona.
-Para configurar TURN, copiar servidor/config.example.json como config.json
-junto a salas.cjs y agregar los servidores ICE autorizados. No compartan
-credenciales privadas al reenviar el ZIP. No hay garantia de Internet sin probar
-la red real. El rendimiento de diez PCs depende del anfitrion y su subida.
+1. La persona que organiza despliega el servidor de salas en Render (ver README
+   del repositorio) y comparte su URL. Abran https://SU-SERVIDOR.onrender.com/health
+   y esperen el JSON de Shit Happens signaling si el servicio estaba dormido.
+2. Todos abren Jugar.cmd. En JUGAR > JUGADORES Y BOTS > Servidor de salas,
+   todos ponen la misma direccion: wss://SU-SERVIDOR.onrender.com/signal
+3. El anfitrion crea una sala y manda el codigo. Los demas entran con ese codigo.
+   Con Render, pueden dejar cerrado Servidor.cmd.
+4. F2 muestra el estado de senalizacion, ICE, ruta seleccionada, RTT y errores
+   desde la sala o en partida. host indica candidato local, srflx o prflx una
+   direccion descubierta por ICE, y relay indica TURN. Un aviso ICE puede
+   coexistir con una conexion valida por otra ruta.
+
+Google STUN viene configurado por defecto. Algunas redes requieren un relay TURN.
+Si ambos llegan a la sala, pero ICE falla, prueben desde otra red o configuren
+TURN en el servidor de salas. Compartan los estados de F2 y VERSION.txt si falla.
 
 CONTROLES
 Menu con mando: analogico o cruceta para mover el foco azul, A para avanzar o activar, X para volver.

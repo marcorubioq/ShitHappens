@@ -170,6 +170,7 @@ async function start() {
     hudRevision: () => hudRevision,
     releaseMouse,
     network: () => peer.room.snapshot(),
+    networkDiagnostics: () => peer.room.diagnostics(),
     async createRoom(settings) {
       peer.reset();
       await peer.room.open(
@@ -337,9 +338,8 @@ async function start() {
       !!(currentSnapshot.match && currentSnapshot.match.phase !== 'playing'),
     debugOpen: () => debug,
     toggleDebug() {
-      if (menu) return;
       debug = !debug;
-      if (debug) releaseMouse();
+      if (debug && !menu) releaseMouse();
       if (!debug) colliders = false;
     },
     showColliders(value) {

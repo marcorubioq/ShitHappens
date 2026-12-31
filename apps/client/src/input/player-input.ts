@@ -48,12 +48,12 @@ export function createPlayerInput(
     fireHeld = false;
   }
   function down(event: KeyboardEvent) {
-    if (actions.gameplayEnabled && !actions.gameplayEnabled()) return;
     if (event.code === 'F2') {
       event.preventDefault();
       if (!event.repeat) actions.toggleDebug();
       return;
     }
+    if (actions.gameplayEnabled && !actions.gameplayEnabled()) return;
     if (isEditing(event.target)) return;
     if (event.code === 'Escape' && !event.repeat) actions.menu?.();
     if (

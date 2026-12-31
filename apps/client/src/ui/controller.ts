@@ -11,6 +11,7 @@ import type {
   RoomSettings,
 } from '@sh/shared';
 import type { GamepadStatus } from '../input/gamepad-controls';
+import type { NetworkDiagnostics } from '../networking/peer-room';
 
 export interface LabMetrics {
   fps: number;
@@ -23,6 +24,7 @@ export interface LabController {
   gamepad(): GamepadStatus;
   hudRevision(): number;
   network(): NetworkStatus;
+  networkDiagnostics?(): NetworkDiagnostics;
   createRoom(settings?: RoomSettings): Promise<void>;
   joinRoom(code: string): Promise<void>;
   leaveRoom(): void;

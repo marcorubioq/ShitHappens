@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DebugPanel } from './DebugPanel';
+import { NetworkDebug } from './NetworkDebug';
 import { MenuV3 } from './v3/MenuV3';
 import { LootHud } from './LootHud';
 import { CombatHud } from './CombatHud';
@@ -127,7 +128,32 @@ export function App({ controller }: { controller: LabController }) {
     }, 100);
     return () => window.clearInterval(timer);
   }, [controller]);
-  if (menu) return <MenuV3 controller={controller} />;
+  const diagnostics = debug ? controller.networkDiagnostics?.() : undefined;
+  const networkDebug = diagnostics && (
+    <NetworkDebug diagnostics={diagnostics} />
+  );
+  const networkOverlay = networkDebug && (
+    <aside className="debug-panel network-debug-overlay">
+      <div className="panel-heading">
+        F2
+        <button
+          className="close"
+          onClick={() => controller.toggleDebug()}
+          aria-label="Cerrar diagnóstico P2P"
+        >
+          ×
+        </button>
+      </div>
+      {networkDebug}
+    </aside>
+  );
+  if (menu)
+    return (
+      <>
+        <MenuV3 controller={controller} />
+        {networkOverlay}
+      </>
+    );
   const human = session.participants[0]!;
   const state = human.character;
   if (!menu && session.match && session.match.phase !== 'playing')
@@ -140,6 +166,9 @@ export function App({ controller }: { controller: LabController }) {
     );
   return (
     <div className={hidden && !menu ? 'game-ui ui-hidden' : 'game-ui'}>
+      {(network.role === 'guest' || hidden) &&
+        diagnostics?.signaling !== 'idle' &&
+        networkOverlay}
       <header>
         <a className="wordmark" href="/">
           SHIT HAPPENS<span>PHYSICS FIRST.</span>
@@ -387,7 +416,9 @@ export function App({ controller }: { controller: LabController }) {
               snapshot={state}
               metrics={metrics}
               session={session}
-            />
+            >
+              {networkDebug}
+            </DebugPanel>
           )}
           <footer>
             <span>

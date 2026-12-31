@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { CHARACTER_RANGES, DEFAULT_CHARACTER, parsePreset } from '@sh/shared';
 import type {
   CharacterConfig,
@@ -51,7 +52,9 @@ export function DebugPanel({
   snapshot,
   metrics,
   session,
+  children,
 }: {
+  children?: ReactNode;
   controller: LabController;
   snapshot: CharacterSnapshot;
   metrics: LabMetrics;
@@ -87,6 +90,7 @@ export function DebugPanel({
           ×
         </button>
       </div>
+      {children}
       <div className="metrics">
         <span>
           FPS <b data-testid="fps">{metrics.fps.toFixed(0)}</b>
