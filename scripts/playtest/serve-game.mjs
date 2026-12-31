@@ -15,6 +15,7 @@ const types = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.wav': 'audio/wav',
+  '.mp3': 'audio/mpeg',
 };
 let origin = '';
 const server = http.createServer((req, res) => {

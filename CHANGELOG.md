@@ -414,3 +414,11 @@ Ocho muestras de Sound para salto, carga de vómito, dash, agarre, caída al vac
 ## Rendimiento de la IA en El Botín
 
 El Botín indexa el suelo y los obstáculos por celdas para acelerar las consultas de navegación de los bots.
+
+## Sonidos de ElevenLabs
+
+- 101 archivos elegidos en ElevenLabs para menú, sala, cuenta atrás, habilidades, golpes, KO, trampas, resorte, placas, barra, hélice, botín y final de ronda o partida. Varias tomas alternan al azar sin repetir la anterior.
+- Sonidos nuevos: pasos, habilidad lista, KO, aturdimiento, orina sobre un rival, mojón en la cabeza, resorte, placas, borde listo para subir, entrega de un rival, victoria y derrota.
+- Ambiente propio para El Botín (alcantarilla) y para las demás arenas (viento).
+- Música elegida por el usuario: una canción para el menú, la anterior en Entrenamiento, tres que se turnan en Combate libre y tres en El Botín.
+- El salto sigue igual. Los archivos anteriores se conservan en apps/client/public/sound hasta elegir la versión definitiva. Sin cambios de simulación ni de red. Mezcla pendiente de revisión humana.

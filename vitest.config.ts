@@ -6,6 +6,7 @@ export default defineConfig({
     include: [
       'packages/**/*.test.ts',
       'apps/client/src/game-sound.test.ts',
+      'apps/client/src/mixer.test.ts',
       'apps/client/src/rendering/**/*.test.ts',
       'apps/client/src/camera/**/*.test.ts',
       'apps/client/src/input/**/*.test.ts',
