@@ -329,6 +329,12 @@ it('catches a lip from a full arm away and just past a corner, but not beyond', 
     Math.min(Math.abs(corner!.anchor.x), Math.abs(corner!.anchor.z)),
   ).toBeCloseTo(15.7);
 });
+it('lets a fall through the middle of a hole kill', () => {
+  const down = { x: 0, y: -2, z: 0 };
+  expect(arenaLedge({ x: -8.5, y: -0.4, z: 0 }, down)).toBeNull();
+  expect(arenaLedge({ x: -9.05, y: -0.4, z: 0 }, down)).toBeNull();
+  expect(arenaLedge({ x: -9.2, y: -0.4, z: 0 }, down)).not.toBeNull();
+});
 it('grips interior hole lips toward solid ground and keeps spawns away from holes', () => {
   for (const h of ARENA_HOLES) {
     const grip = arenaLedge(
