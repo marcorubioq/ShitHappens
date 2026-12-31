@@ -57,6 +57,13 @@ const idle = (): NetworkStatus => ({
   connected: false,
   players: [],
 });
+/** A reliable channel this far behind cannot catch up, so the player is dropped. */
+const MAX_CONTROL_QUEUE = 524_288;
+/**
+ * About one trimmed frame with 13 participants. State waiting here is already
+ * old: past this, skip it and let a later, newer one go instead.
+ */
+const MAX_STATE_QUEUE = 16_384;
 export class PeerRoom {
   private ws: WebSocket | null = null;
   private readonly links = new Map<string, Link>();
@@ -483,7 +490,10 @@ export class PeerRoom {
       if (to && to !== id) continue;
       const channel = reliable ? link.control : link.state;
       if (channel?.readyState !== 'open') continue;
-      if (channel.bufferedAmount > 524288) {
+      if (
+        channel.bufferedAmount >
+        (reliable ? MAX_CONTROL_QUEUE : MAX_STATE_QUEUE)
+      ) {
         if (reliable) this.drop(id, 'La conexión no sigue el ritmo.');
         continue;
       }
