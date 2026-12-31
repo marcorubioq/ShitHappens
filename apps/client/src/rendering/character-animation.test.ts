@@ -60,16 +60,22 @@ it('places both palms along every edge tangent and keeps their support fixed dur
     expect((a.x + b.x) / 2).toBe(3);
     expect((a.z + b.z) / 2).toBe(-2);
     for (let i = 0; i < 30; i++) view.update(snapshot, 1 / 60);
-    expect(scene.getObjectByName('grip-hand-left')!.position.toArray()).toEqual(
-      [a.x, a.y, a.z],
-    );
-    expect(
-      scene.getObjectByName('grip-hand-right')!.position.toArray(),
-    ).toEqual([b.x, b.y, b.z]);
+    expect(scene.getObjectByName('hand-left')!.position.toArray()).toEqual([
+      a.x,
+      a.y,
+      a.z,
+    ]);
+    expect(scene.getObjectByName('hand-right')!.position.toArray()).toEqual([
+      b.x,
+      b.y,
+      b.z,
+    ]);
     expect(snapshot).toEqual(original);
     delete snapshot.grip;
     view.update(snapshot, 1 / 60);
-    expect(scene.getObjectByName('grip-hand-left')!.visible).toBe(false);
+    expect(
+      scene.getObjectByName('hand-left')!.position.distanceTo(a as never),
+    ).toBeGreaterThan(1);
     view.dispose();
     expect(scene.children).toHaveLength(0);
   }
@@ -249,9 +255,9 @@ it('sprints with both arms trailing behind only when running forward and free to
     const root = scene.getObjectByName('character-body')!;
     const lean = new THREE.Vector3(0, 1, 0).applyQuaternion(root.quaternion);
     expect(lean.dot(ahead)).toBeGreaterThan(0.6);
-    const arms = scene.children
-      .filter((child) => child instanceof THREE.Mesh && child.visible)
-      .slice(0, 2);
+    const arms = ['hand-left', 'hand-right'].map((name) =>
+      scene.getObjectByName(name)!,
+    );
     for (const arm of arms) {
       const shoulder = new THREE.Vector3(0, 0.2, 0)
         .applyQuaternion(root.quaternion)
@@ -318,7 +324,7 @@ it('animates channeling, vomit windup/burst and caca preparation, then lets hang
   snapshot.state = 'hanging';
   expect(animation.update(snapshot, 1 / 60, state).mode).toBe('hang');
 });
-it('keeps downed visual limbs on physical transforms and disposes scene objects', () => {
+it('hangs downed visual limbs from the body along their physical rotation and disposes scene objects', () => {
   const scene = new THREE.Scene(),
     view = createCharacterView(scene),
     snapshot = body();
@@ -329,14 +335,18 @@ it('keeps downed visual limbs on physical transforms and disposes scene objects'
       id: 'limb',
       position: { x: 2, y: 3, z: 4 },
       velocity: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
     },
   ];
   view.update(snapshot, 1 / 60, { stretch: 1.5, lean: 0.5, limbSwing: 1 });
   const root = scene.getObjectByName('character-body')!;
   expect(root.userData.animation).toBe('ragdoll');
-  const limb = scene.children.find((child) => child.position.x === 2)!;
-  expect(limb.position.toArray()).toEqual([2, 3, 4]);
+  const shoulder = scene.getObjectByName('arm-left')!.position;
+  const hand = scene.getObjectByName('hand-left')!.position;
+  // A quarter turn around Z points the arm at +X, still joined to the torso.
+  expect(shoulder.distanceTo(root.position)).toBeLessThan(0.4);
+  expect(hand.x - shoulder.x).toBeCloseTo(0.38);
+  expect(hand.y).toBeCloseTo(shoulder.y);
   view.dispose();
   expect(scene.children).toHaveLength(0);
 });

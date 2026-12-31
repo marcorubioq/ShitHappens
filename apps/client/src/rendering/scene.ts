@@ -343,7 +343,6 @@ export function createScene(
           characterGenerations.set(participant.id, participant.generation);
         }
         view.setVisible(!participant.respawning);
-        view.setSimpleShadows(manyParticipants && participant.id !== human.id);
         const cue = snapshot.combat.events
           .slice()
           .reverse()

@@ -229,10 +229,11 @@ export function createVomitView(
         emitters.push({
           id: burst.owner,
           generation: burst.generation,
+          // The character's open mouth.
           origin: {
-            x: p.x + direction.x * 0.36,
-            y: surface ? p.y + 0.13 : Math.max(0.25, p.y + 0.13),
-            z: p.z + direction.z * 0.36,
+            x: p.x + direction.x * 0.24,
+            y: p.y + 0.44,
+            z: p.z + direction.z * 0.24,
           },
           direction,
           velocity,

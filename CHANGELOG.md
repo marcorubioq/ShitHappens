@@ -1,5 +1,12 @@
 # Changelog
 
+## Personaje principal
+
+- El personaje provisorio pasa a ser el dibujado por Adrian: gato morado de peluche con ojos de botón arcoíris, chasquilla arcoíris, panza lila con arcoíris y nubes, brazos lila, piernas moradas oscuras con garras y cola enroscada.
+- Lo usan jugadores, bots, podio y Fart Lab. El primer jugador es morado; los demás llevan coral, celeste o lima para distinguirse. El lima reemplaza al lila de antes, que se confundía con el morado.
+- Conserva todas las animaciones. Los pies ahora pisan el suelo al caminar y correr, la boca se abre al vomitar o caer y la cola se mueve. El vómito sale de la boca nueva.
+- Solo cambia lo visual: choques, velocidad, alcance y red siguen igual.
+
 ## Peo con más empuje
 
 - El peo empuja a los enemigos cercanos con 500 N·s en lugar de 240: en suelo plano salen a unos 3,6 m en lugar de 1,3 m. El radio (2 m), la recarga y el impulso propio no cambian. El control de F2 llega ahora a 900.
