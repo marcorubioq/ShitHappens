@@ -199,6 +199,9 @@ export class LootSystem {
     this.readBody();
     this.event('dropped', actor.id);
   }
+  carrying(actorId: string): boolean {
+    return this.item.carrierId === actorId;
+  }
   deliveryCount(actorId: string): number {
     return this.deliveries.get(actorId) ?? 0;
   }

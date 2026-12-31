@@ -24,6 +24,16 @@ interface SpawnOptions {
   killPlane?: number;
 }
 
+/** Seconds hanging before a jump can climb. */
+export const LEDGE_CLIMB_WAIT = 0.5;
+/** Metres the torso rises when climbing a clear lip. */
+const LEDGE_CLIMB_HEIGHT = 2.2;
+/** Metres of that rise before the inward push. */
+const LEDGE_CLEAR_RISE = 1.3;
+/** Metres from torso to anchor, and total m/s, beyond which a grab is refused. */
+const LEDGE_MAX_DISTANCE = 2;
+const LEDGE_MAX_SPEED = 16;
+
 export class CharacterSimulation {
   private tick = 0;
   private disposed = false;
@@ -49,6 +59,8 @@ export class CharacterSimulation {
   private grip: {
     anchor: Vector3;
     inward: Vector3;
+    clear: number;
+    jumpQueued: boolean;
     elapsed: number;
     body: RAPIER.RigidBody;
     joint: RAPIER.ImpulseJoint;
@@ -169,15 +181,17 @@ export class CharacterSimulation {
         z: current.z + delta.z * blend,
       });
       this.grip.elapsed += dt;
-      if (input?.jumpPressed && this.grip.elapsed >= 3) {
-        const inward = this.grip.inward;
+      // A press during the short wait counts, so an early tap is never lost.
+      if (input?.jumpPressed) this.grip.jumpQueued = true;
+      if (this.grip.jumpQueued && this.gripReady()) {
+        const { inward, clear } = this.grip;
+        const g = -this.config.gravity;
+        const speed = Math.sqrt(2 * g * (LEDGE_CLIMB_HEIGHT + clear));
         this.releaseLedge();
         this.applyImpact(
           {
             x: 0,
-            y:
-              (this.config.mass + 4) *
-              Math.sqrt(2 * -this.config.gravity * 2.2),
+            y: (this.config.mass + 4) * speed,
             z: 0,
           },
           { x: 0, y: 0, z: 0 },
@@ -185,7 +199,11 @@ export class CharacterSimulation {
         );
         this.climb = {
           inward,
-          delay: 0.24 * Math.sqrt(9.81 / -this.config.gravity),
+          // Pushes inward once the rise has cleared the lip and whatever stands on it.
+          delay:
+            (speed -
+              Math.sqrt(speed ** 2 - 2 * g * (LEDGE_CLEAR_RISE + clear))) /
+            g,
         };
       }
     }
@@ -547,7 +565,7 @@ export class CharacterSimulation {
                 y: this.grip.anchor.y,
                 z: this.grip.anchor.z + this.grip.inward.z * 0.3,
               },
-              ready: this.grip.elapsed >= 3,
+              ready: this.gripReady(),
             },
           }
         : {}),
@@ -626,13 +644,19 @@ export class CharacterSimulation {
   private assertAlive(): void {
     if (this.disposed) throw new Error('Simulation disposed');
   }
-  grabLedge(anchor: Vector3, inward: Vector3): boolean {
+  private gripReady(): boolean {
+    // The epsilon absorbs the accumulated error of adding fixed steps.
+    return !!this.grip && this.grip.elapsed >= LEDGE_CLIMB_WAIT - 1e-6;
+  }
+  /** `clear` is the height of an obstacle standing on the lip, in metres. */
+  grabLedge(anchor: Vector3, inward: Vector3, clear = 0): boolean {
     this.assertAlive();
     if (
       ![anchor.x, anchor.y, anchor.z, inward.x, inward.y, inward.z].every(
         Number.isFinite,
       ) ||
-      Math.abs(Math.hypot(inward.x, inward.y, inward.z) - 1) > 0.001
+      Math.abs(Math.hypot(inward.x, inward.y, inward.z) - 1) > 0.001 ||
+      !(clear >= 0 && clear <= 2)
     )
       throw new RangeError('Invalid ledge grip');
     const position = this.body.translation();
@@ -641,7 +665,7 @@ export class CharacterSimulation {
         anchor.x - position.x,
         anchor.y - position.y,
         anchor.z - position.z,
-      ) > 1.5
+      ) > LEDGE_MAX_DISTANCE
     )
       return false;
     if (
@@ -652,7 +676,7 @@ export class CharacterSimulation {
         this.body.linvel().x,
         this.body.linvel().y,
         this.body.linvel().z,
-      ) > 12 ||
+      ) > LEDGE_MAX_SPEED ||
       this.state === 'fallen'
     )
       return false;
@@ -673,6 +697,8 @@ export class CharacterSimulation {
     this.grip = {
       anchor: { ...anchor },
       inward: { ...inward },
+      clear,
+      jumpQueued: false,
       elapsed: 0,
       body,
       joint,

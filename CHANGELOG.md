@@ -1,5 +1,10 @@
 # Changelog
 
+## Colgarse más fácil
+
+- Al caer cerca de un borde, el personaje se agarra desde más lejos, también en las esquinas. En El Botín también se cuelga de rampas, barandas y muros.
+- Estando colgado se puede subir a los 0,5 s, antes 3 s. Si se pulsa saltar antes, sube al cumplirse ese tiempo.
+
 ## Controles táctiles
 
 - En un celular aparecen una palanca, los botones de las habilidades y el de saltar. En El Botín la caca se recoge sola al pasar sobre ella. Arrastrar el lado derecho, o un botón apretado, gira la cámara. Cada botón muestra su recarga, y la carga del vómito o la orina que queda.

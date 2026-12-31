@@ -187,6 +187,91 @@ it('exposes graspable floor lips but does not grab internal joins', () => {
   ).not.toBeNull();
 });
 
+it('hangs from walls only when pushing toward them, or when falling into a deep drop', () => {
+  const H = FACTORY_CONFIG.height;
+  const down = { x: 0, y: -1, z: 0 };
+  // Cover standing on the west floor: its top is 1.4 m above solid ground.
+  const beside = { x: -12.8 * H, y: 1.2, z: 5.3 * H - 0.4 };
+  expect(factoryLedge(beside, down)).toBeNull();
+  expect(factoryLedge(beside, down, { x: 0, z: -1 })).toBeNull();
+  expect(factoryLedge(beside, down, { x: 0, z: 1 })?.anchor.y).toBeCloseTo(H);
+  // The outer rail saves a fall outside, but never throws an inside player over it.
+  const rail = 0.85 * H;
+  expect(
+    factoryLedge({ x: -15 * H - 0.4, y: rail - 0.2, z: 0 }, down)?.anchor.y,
+  ).toBeCloseTo(rail);
+  expect(
+    factoryLedge({ x: -14.7 * H + 0.4, y: rail - 0.2, z: 0 }, down, {
+      x: -1,
+      z: 0,
+    }),
+  ).toBeNull();
+});
+
+it('never grips ground at the level a body already stands on', () => {
+  const E = FACTORY_CONFIG;
+  const wrong: string[] = [];
+  for (let x = (-E.widthH * E.height) / 2; x < 21; x += 0.45)
+    for (let z = (-E.depthH * E.height) / 2; z < 17; z += 0.45) {
+      const ground = factoryHeight(x, z);
+      if (ground === null) continue;
+      if (
+        FACTORY_SOLIDS.some(
+          (p) => factoryContains(p, x, z) && factoryTop(p, x, z) > ground,
+        )
+      )
+        continue;
+      for (const above of [0.35, 0.7])
+        for (const push of [
+          undefined,
+          { x: 1, z: 0 },
+          { x: -1, z: 0 },
+          { x: 0, z: 1 },
+          { x: 0, z: -1 },
+        ]) {
+          const grip = factoryLedge(
+            { x, y: ground + above, z },
+            { x: 0, y: -1, z: 0 },
+            push,
+          );
+          if (grip && grip.anchor.y < ground + 0.35)
+            wrong.push(`${x.toFixed(2)},${z.toFixed(2)} +${above}`);
+        }
+    }
+  expect(wrong).toEqual([]);
+});
+
+it('climbs from below the floor over the rail that stands on its lip', async () => {
+  const H = FACTORY_CONFIG.height;
+  const world = await createLabWorld(DEFAULT_CHARACTER, false);
+  new FactoryArenaPhysics(world);
+  const c = CharacterSimulation.attach(world, DEFAULT_CHARACTER, {
+    position: { x: -8 * H, y: -0.4, z: -12 * H - 0.6 },
+  });
+  try {
+    let seq = 0;
+    let caught = 0;
+    for (let tick = 0; tick < 150; tick++) {
+      c.prepareStep({ seq: seq++, moveX: 0, moveZ: 0, jumpPressed: tick > 5 });
+      world.step();
+      c.finishStep();
+      const body = c.snapshot().body;
+      const grip = factoryLedge(body.position, body.velocity);
+      if (grip && c.grabLedge(grip.anchor, grip.inward, grip.clear)) {
+        caught++;
+        expect(grip.anchor.y).toBe(0);
+        expect(grip.clear).toBeCloseTo(0.85 * H);
+      }
+    }
+    expect(caught).toBe(1);
+    expect(c.snapshot().body.position.z).toBeGreaterThan(-12 * H);
+    expect(c.snapshot().body.position.y).toBeGreaterThan(0.5);
+  } finally {
+    c.dispose();
+    world.free();
+  }
+});
+
 it('walks up from a lower recovery shelf using the same dynamic controller', async () => {
   const world = await createLabWorld(DEFAULT_CHARACTER, false);
   new FactoryArenaPhysics(world);

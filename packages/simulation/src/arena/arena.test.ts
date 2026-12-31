@@ -117,14 +117,15 @@ it('holds a ledge physically, unlocks climbing after three seconds and releases 
     expect(c.grabLedge({ x: 16.38, y: 0, z: 3 }, { x: -1, y: 0, z: 0 })).toBe(
       true,
     );
-    for (let i = 0; i < 120; i++) step();
+    for (let i = 0; i < 20; i++) step();
     expect(c.snapshot().state).toBe('hanging');
     expect(c.snapshot().grip?.ready).toBe(false);
+    // An early press waits for the half second instead of being lost.
     step(true);
     expect(c.snapshot().grip).toBeDefined();
-    for (let i = 0; i < 65; i++) step();
-    expect(c.snapshot().grip?.ready).toBe(true);
-    step(true);
+    for (let i = 0; i < 8; i++) step();
+    expect(c.snapshot().grip).toBeDefined();
+    for (let i = 0; i < 2; i++) step();
     expect(c.snapshot().grip).toBeUndefined();
     let highest = 0;
     for (let i = 0; i < 90; i++) {
@@ -313,6 +314,20 @@ it('a bot can enter the former central block footprint on the real base floor', 
     c.dispose();
     world.free();
   }
+});
+it('catches a lip from a full arm away and just past a corner, but not beyond', () => {
+  const down = { x: 0, y: -2, z: 0 };
+  expect(arenaLedge({ x: 17.1, y: -1.3, z: 0 }, down)).not.toBeNull();
+  expect(arenaLedge({ x: 17.3, y: -0.4, z: 0 }, down)).toBeNull();
+  expect(arenaLedge({ x: 16.5, y: -1.5, z: 0 }, down)).toBeNull();
+  const corner = arenaLedge({ x: 16.4, y: -0.4, z: 16.3 }, down);
+  expect(corner).not.toBeNull();
+  expect(
+    Math.max(Math.abs(corner!.anchor.x), Math.abs(corner!.anchor.z)),
+  ).toBeCloseTo(16.38);
+  expect(
+    Math.min(Math.abs(corner!.anchor.x), Math.abs(corner!.anchor.z)),
+  ).toBeCloseTo(15.7);
 });
 it('grips interior hole lips toward solid ground and keeps spawns away from holes', () => {
   for (const h of ARENA_HOLES) {
