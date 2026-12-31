@@ -23,6 +23,8 @@ export function LootHud({
       aria-label="Mercancia"
       data-state={item.state}
       data-carrier={item.carrierId ?? ''}
+      data-x={item.position.x.toFixed(2)}
+      data-z={item.position.z.toFixed(2)}
       data-target={session.loot.targets[actor.id] ?? ''}
     >
       {delivered
