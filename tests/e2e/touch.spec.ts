@@ -102,6 +102,32 @@ test('two thumbs move, turn and attack at the same time', async ({ page }) => {
 });
 const xy = (p: { x: number; y: number }): [number, number] => [p.x, p.y];
 
+test('the camera turns with the player without spinning', async ({ page }) => {
+  await page.goto('/');
+  await selectArena(page, 'flat');
+  await selectBots(page, 0);
+  await startByTouch(page);
+  const cdp = await page.context().newCDPSession(page);
+  const thumb = { x: 120, y: 250, id: 1 };
+  const start = await yaw(page);
+  // Running towards the camera keeps the view still.
+  await fingers(cdp, 'touchStart', [thumb]);
+  await fingers(cdp, 'touchMove', [{ ...thumb, y: 310 }]);
+  await page.waitForTimeout(900);
+  expect(Math.abs((await yaw(page)) - start)).toBeLessThan(0.05);
+  // Letting go brings the camera round to the player's back.
+  await fingers(cdp, 'touchEnd', []);
+  await expect
+    .poll(async () => Math.abs((await yaw(page)) - start))
+    .toBeGreaterThan(2.7);
+  // Steering to the right turns the view with the player.
+  const settled = await yaw(page);
+  await fingers(cdp, 'touchStart', [thumb]);
+  await fingers(cdp, 'touchMove', [{ ...thumb, x: 180 }]);
+  await expect.poll(() => yaw(page)).toBeLessThan(settled - 0.5);
+  await fingers(cdp, 'touchEnd', []);
+});
+
 test('the landscape controls fit the screen without covering each other', async ({
   page,
 }) => {

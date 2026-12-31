@@ -14,6 +14,28 @@ export function touchStick(dx: number, dy: number, radius: number) {
   return { x: dx * scale, y: dy * scale };
 }
 
+/** Seconds without a drag or an attack before the camera moves on its own. */
+const FOLLOW_DELAY = 0.8;
+/**
+ * Turns the camera with the player, in radians. The stick is relative to the
+ * camera, so chasing the player's facing while it moves would spin forever when
+ * running towards the camera. While moving, only the sideways part of the stick
+ * steers. Once the stick is free, the camera returns behind the player.
+ */
+export function followTurn(
+  stick: { x: number; y: number },
+  behind: number | null,
+  dt: number,
+) {
+  if (behind === null) return 0;
+  dt = Math.min(dt, 0.05);
+  if (stick.x || stick.y) return -2 * stick.x * Math.abs(stick.x) * dt;
+  const angle = Math.atan2(Math.sin(behind), Math.cos(behind));
+  if (Math.abs(angle) < 0.05) return 0;
+  const turn = angle * (1 - Math.exp(-4 * dt));
+  return Math.sign(turn) * Math.min(Math.abs(turn), 3.5 * dt);
+}
+
 /**
  * State behind the on-screen controls. The last device used wins: a finger
  * shows them, and a mouse or a physical keyboard hides them.
@@ -22,10 +44,14 @@ export function createTouchControls(actions: {
   input: ReturnType<typeof createPlayerInput>;
   gameplay(): boolean;
   look(dx: number, dy: number): void;
+  turn(radians: number): void;
+  /** Angle to the view from behind, or null while the player isn't standing. */
+  behind(): number | null;
 }) {
   let active = matchMedia('(hover: none) and (pointer: coarse)').matches;
   let stick = { x: 0, y: 0 };
   let firing: TouchSkill | null = null;
+  let quiet = FOLLOW_DELAY;
   function reset() {
     stick = { x: 0, y: 0 };
     firing = null;
@@ -56,7 +82,9 @@ export function createTouchControls(actions: {
       stick = { x, y };
     },
     look(dx: number, dy: number) {
-      if (actions.gameplay()) actions.look(dx, dy);
+      if (!actions.gameplay()) return;
+      if (dx || dy) quiet = 0;
+      actions.look(dx, dy);
     },
     press(skill: TouchSkill) {
       if (!actions.gameplay()) return;
@@ -81,8 +109,11 @@ export function createTouchControls(actions: {
     },
     reset,
     /** Once per frame, so a held finger survives input.clear(). */
-    update() {
+    update(dt: number) {
       const enabled = active && actions.gameplay();
+      quiet = firing ? 0 : quiet + dt;
+      if (enabled && quiet >= FOLLOW_DELAY)
+        actions.turn(followTurn(stick, actions.behind(), dt));
       actions.input.setTouch({
         right: enabled ? stick.x : 0,
         forward: enabled ? -stick.y : 0,

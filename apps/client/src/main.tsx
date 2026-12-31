@@ -189,6 +189,11 @@ async function start() {
     input,
     gameplay: () => !controller.isPaused() && !view.inspecting,
     look: (dx, dy) => view.orbitDrag(dx, dy),
+    turn: (radians) => view.turn(radians),
+    behind() {
+      const { facing, state } = currentSnapshot.participants[0]!.character;
+      return state === 'grounded' ? facing + Math.PI - view.yaw : null;
+    },
   });
   const controller: LabController = {
     touch,
@@ -472,7 +477,7 @@ async function start() {
     previousTime = now;
     if (!document.hidden) {
       gamepad.update(elapsed);
-      touch.update();
+      touch.update(elapsed);
       if (!controller.isPaused() && !remoteMode) {
         if (elapsed > simulation.config.fixedDelta * 8) metrics.cappedFrames++;
         stepper.advance(elapsed, () => {
