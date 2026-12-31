@@ -4,6 +4,7 @@ import {
   factoryHeight,
   factoryWalkable,
   arenaBaseSafe,
+  lookOf,
 } from '@sh/shared';
 import { headPoopContact } from '@sh/simulation';
 import type {
@@ -337,6 +338,7 @@ export function createScene(
             scene,
             participant.color,
             participant.id === human.id ? 'full' : 'light',
+            lookOf(snapshot.options.looks, participant.id),
           );
           characters.set(participant.id, view);
         }
@@ -418,6 +420,7 @@ export function createScene(
         snapshot.participants,
         effectsDelta,
         snapshot.tick,
+        snapshot.options.looks,
       );
       loot?.update(snapshot, effectsDelta);
       renderer.domElement.dataset.lootState =

@@ -366,6 +366,25 @@
 .v3-menu .maplist h2 {
   font-size: 28px;
 }
+.v3-menu .looks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 18px;
+}
+.v3-menu .looks .card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 18px 8px 10px;
+}
+.v3-menu .looks .card > img {
+  width: 60px;
+  height: 72px;
+  margin: 0;
+  object-fit: contain;
+}
 .v3-menu .hero-art {
   width: 100%;
   max-height: 640px;
@@ -781,9 +800,20 @@
   .v3-menu .card {
     padding: 10px 14px;
   }
+  .v3-menu .looks {
+    margin: 6px 0;
+  }
+  .v3-menu .looks .card {
+    padding: 4px 12px 4px 6px;
+  }
   .v3-menu .card > img {
     height: 74px;
     margin-bottom: 6px;
+  }
+  .v3-menu .looks .card > img {
+    width: 36px;
+    height: 44px;
+    margin: 0;
   }
   .v3-menu .maplist {
     gap: 8px;

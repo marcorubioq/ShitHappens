@@ -4,6 +4,7 @@ import type {
   TrainingSnapshot,
   PeerFrame,
   PeerMessage,
+  Look,
 } from '@sh/shared';
 import { PeerRoom } from './peer-room';
 import { RemoteInputBuffer } from './remote-input';
@@ -46,6 +47,15 @@ export class PeerGame {
       [...this.inputs].map(([id, buffer]) => [id, buffer.consume(now)]),
     );
   }
+  private readonly looks = new Map<string, Look>();
+  /** Characters chosen by the connected guests, for the host's next match. */
+  guestLooks(): Record<string, Look> {
+    return Object.fromEntries(this.looks);
+  }
+  /** Tells the host which character this guest wears; repeat it when it changes. */
+  sendLook(look: Look) {
+    this.room.send({ type: 'look', look }, true);
+  }
   private sent = 0;
   private steps = 0;
   private revision = 0;
@@ -57,6 +67,7 @@ export class PeerGame {
     lobby: () => void;
     closed: () => void;
     roster?: () => void;
+    look?: () => Look;
   }) {
     this.room = new PeerRoom({
       closed: hooks.closed,
@@ -64,10 +75,14 @@ export class PeerGame {
         const ids = new Set(this.room.snapshot().players?.map((p) => p.id));
         for (const id of this.inputs.keys())
           if (!ids.has(id)) this.inputs.delete(id);
+        for (const id of this.looks.keys())
+          if (!ids.has(id)) this.looks.delete(id);
         hooks.roster?.();
       },
       message: (message: PeerMessage, id: string) => {
         const role = this.room.snapshot().role;
+        if (role === 'host' && message.type === 'look')
+          this.looks.set(id, message.look);
         if (
           role === 'host' &&
           (message.type === 'input' || message.type === 'action') &&
@@ -86,8 +101,11 @@ export class PeerGame {
           );
         }
         if (role !== 'guest') return;
-        if (message.type === 'settings') this.room.configure(message.settings);
-        else if (message.type === 'lobby') {
+        if (message.type === 'settings') {
+          this.room.configure(message.settings);
+          // The host greets with its settings: a safe moment to say who we are.
+          if (hooks.look) this.sendLook(hooks.look());
+        } else if (message.type === 'lobby') {
           this.room.lobby();
           hooks.lobby();
         } else if (message.type === 'frame' || message.type === 'start') {
@@ -121,6 +139,7 @@ export class PeerGame {
     this.epoch = 0;
     this.clearInputs();
     this.inputs.clear();
+    this.looks.clear();
   }
   /** One state per three 60 Hz steps. The tick is frozen during the countdown. */
   stepped(snapshot: TrainingSnapshot) {

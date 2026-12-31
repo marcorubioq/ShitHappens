@@ -467,7 +467,8 @@ export class PeerRoom {
         return;
       }
       if (this.status.role === 'host') {
-        if (m.type !== 'input' && m.type !== 'action') return;
+        if (m.type !== 'input' && m.type !== 'action' && m.type !== 'look')
+          return;
         const now = performance.now();
         if (now - link.inputPeriod > 1000) {
           link.inputPeriod = now;

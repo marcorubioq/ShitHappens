@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { LocalGameSession } from '@sh/simulation';
 import type { PeerMessage } from '@sh/shared';
 import { PeerGame } from './peer-game';
+import type { PeerRoom } from './peer-room';
 
 it('sends full frames only when fixed data changes and keeps 20 Hz during the countdown', async () => {
   const session = await LocalGameSession.create({
@@ -61,4 +62,37 @@ it('sends full frames only when fixed data changes and keeps 20 Hz during the co
   } finally {
     session.dispose();
   }
+});
+
+it('keeps each guest character for the next match and forgets it when they leave', () => {
+  const nothing = () => {};
+  const game = new PeerGame({
+    frame: nothing,
+    lobby: nothing,
+    closed: nothing,
+    look: () => 'snowman',
+  });
+  const { hooks } = game.room as unknown as {
+    hooks: ConstructorParameters<typeof PeerRoom>[0];
+  };
+  const status = {
+    role: 'host' as 'host' | 'guest',
+    phase: 'lobby' as const,
+    code: '',
+    message: '',
+    settings: null,
+    connected: true,
+    players: [{ id: 'player-2', name: 'Invitado 2', ready: true }],
+  };
+  vi.spyOn(game.room, 'snapshot').mockImplementation(() => status);
+  const send = vi.spyOn(game.room, 'send').mockImplementation(nothing);
+  hooks.message({ type: 'look', look: 'snowman' }, 'player-2');
+  expect(game.guestLooks()).toEqual({ 'player-2': 'snowman' });
+  status.players = [];
+  hooks.roster?.();
+  expect(game.guestLooks()).toEqual({});
+  status.role = 'guest';
+  vi.spyOn(game.room, 'configure').mockImplementation(nothing);
+  hooks.message({ type: 'settings', settings: null as never }, 'player-0');
+  expect(send).toHaveBeenCalledWith({ type: 'look', look: 'snowman' }, true);
 });

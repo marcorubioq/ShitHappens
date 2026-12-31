@@ -3,12 +3,18 @@ import { expect, it } from 'vitest';
 import { createCharacterModel, RIG } from './model';
 
 it.each([
-  ['full', 6000],
-  ['light', 3100],
+  ['cat', 'full', 6000],
+  ['cat', 'light', 3100],
+  ['snowman', 'full', 6000],
+  ['snowman', 'light', 3100],
 ] as const)(
-  'builds one cheap %s mesh that fits the physical capsule',
-  (detail, triangles) => {
-    const { mesh, bones, dispose } = createCharacterModel('#a800ff', detail);
+  'builds one cheap %s %s mesh that fits the physical capsule',
+  (look, detail, triangles) => {
+    const { mesh, bones, dispose } = createCharacterModel(
+      '#a800ff',
+      detail,
+      look,
+    );
     const geometry = mesh.geometry;
     const position = geometry.getAttribute('position');
     // Skinning is paid per triangle, twice with shadows: thirteen can be on screen.
@@ -34,6 +40,14 @@ it.each([
     dispose();
   },
 );
+
+it('dresses the snowman apart from the cat, with the same bones', () => {
+  const cat = createCharacterModel('#a800ff'),
+    snowman = createCharacterModel('#a800ff', 'full', 'snowman');
+  expect(snowman.mesh.geometry).not.toBe(cat.mesh.geometry);
+  expect(Object.keys(snowman.bones)).toEqual(Object.keys(cat.bones));
+  for (const model of [cat, snowman]) model.dispose();
+});
 
 it('shares the shape between players and changes only the colours', () => {
   const a = createCharacterModel('#a800ff'),

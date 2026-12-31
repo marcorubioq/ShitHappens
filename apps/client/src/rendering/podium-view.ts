@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { DEFAULT_CHARACTER } from '@sh/shared';
-import type { ScoreEntry, CharacterSnapshot } from '@sh/shared';
+import { DEFAULT_CHARACTER, lookOf } from '@sh/shared';
+import type { LookChoices, ScoreEntry, CharacterSnapshot } from '@sh/shared';
 import { createCharacterView } from './character-view';
 
 /** Silent presentation scene: podium bodies are visual copies, never gameplay physics. */
 export function createPodiumView(
   container: HTMLElement,
   leaders: readonly ScoreEntry[],
+  looks?: LookChoices,
 ) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -70,7 +71,12 @@ export function createPodiumView(
       })),
     };
     return {
-      view: createCharacterView(scene, leader.color),
+      view: createCharacterView(
+        scene,
+        leader.color,
+        'full',
+        lookOf(looks, leader.id),
+      ),
       snapshot,
       celebration: (['dance', 'jump', 'idle'] as const)[index]!,
     };

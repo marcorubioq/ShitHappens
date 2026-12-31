@@ -1,3 +1,4 @@
+import type { LookChoices } from './look';
 import type { CharacterSnapshot } from './index';
 import type { LootConfig, LootSnapshot } from './loot';
 import type { CombatSnapshot } from './combat';
@@ -48,6 +49,7 @@ export interface TrainingOptions {
   lootConfig?: Partial<LootConfig>;
   humans?: number;
   humanIds?: readonly string[];
+  looks?: LookChoices;
   match?: MatchConfig;
   arena?: 'flat' | 'vertical' | 'loot';
   bots: number;

@@ -167,6 +167,7 @@ export function App({ controller }: { controller: LabController }) {
       <MatchResults
         key={`${session.match.round}-${session.match.phase}`}
         match={session.match}
+        looks={session.options.looks}
         controller={controller}
       />
     );

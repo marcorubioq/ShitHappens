@@ -5,36 +5,60 @@ import type {
   CharacterSnapshot,
   CombatEvent,
   CombatStateSnapshot,
+  Look,
 } from '@sh/shared';
-import { createCharacterModel, RIG } from './character/model';
-import type { Detail } from './character/model';
+import { createCharacterModel } from './character/model';
+import type { Detail } from './character/parts';
 import { CharacterAnimation } from './character-animation';
 import { CharacterGestures } from './character-gestures';
 import type { GestureContext } from './character-gestures';
 import { gripHands } from './grip-hands';
 
-/** Total forward lean of a sprint; the physical torso already supplies most of it. */
-const RUN_LEAN = 0.75;
-/** Head tilt that keeps the eyes looking ahead while the torso leans. */
-const RUN_LOOK_UP = 0.55;
-/** Resting opening of arms and legs, as in the drawing's loose stance. */
-const ARMS_OPEN = 0.32;
-const LEGS_OPEN = 0.13;
-/** Thigh and shin, a touch longer than the leg so a standing knee is not locked. */
-const LEG_PART = RIG.leg / 2 + 0.006;
-/** Half a running stride, in metres. */
-const STRIDE = 0.34;
+/** How each body carries itself, on top of the shared animations. */
+const STYLE = {
+  cat: {
+    /** Total forward lean of a sprint; the physical torso supplies most of it. */
+    runLean: 0.75,
+    /** Head tilt that keeps the eyes looking ahead while the torso leans. */
+    lookUp: 0.55,
+    /** Resting opening of arms and legs, as in the drawing's loose stance. */
+    armsOpen: 0.32,
+    legsOpen: 0.13,
+    /** Ankles this much further apart than the hips. */
+    stance: 0.055,
+    /** Half a running stride, in metres. */
+    stride: 0.34,
+    /** How much of the shared foot lift suits the leg. */
+    lift: 1,
+    /** Extra thigh and shin that keeps a standing knee slightly bent. */
+    slack: 0.006,
+  },
+  /** Stick arms held out and short legs, as drawn. */
+  snowman: {
+    runLean: 0.5,
+    lookUp: 0.35,
+    armsOpen: 1.25,
+    legsOpen: 0.06,
+    stance: 0.03,
+    stride: 0.2,
+    lift: 0.7,
+    slack: 0.002,
+  },
+} as const;
 /** Shrunk away; an exact zero would break the bone's matrix. */
 const HIDDEN = 0.001;
 
-/** The main character. Squash/stretch never changes colliders. */
+/** Any of the characters. Squash/stretch never changes colliders. */
 export function createCharacterView(
   scene: THREE.Scene,
   color = '#a800ff',
   detail: Detail = 'full',
+  look: Look = 'cat',
 ) {
-  const model = createCharacterModel(color, detail);
-  const { mesh, bones } = model;
+  const model = createCharacterModel(color, detail, look);
+  const { mesh, bones, rig } = model;
+  const style = STYLE[look];
+  const legPart = rig.leg / 2 + style.slack;
   const root = bones.body;
   root.name = 'character-body';
   scene.add(mesh, ...model.loose);
@@ -105,14 +129,14 @@ export function createCharacterView(
   ) {
     reach.copy(foot.position).sub(hip.position);
     let distance = Math.max(0.05, reach.length());
-    const limit = LEG_PART * 2.08;
+    const limit = legPart * 2.08;
     if (distance > limit) {
       reach.multiplyScalar(limit / distance);
       foot.position.copy(hip.position).add(reach);
       distance = limit;
     }
     reach.normalize();
-    const out = Math.sqrt(Math.max(0, LEG_PART ** 2 - (distance / 2) ** 2));
+    const out = Math.sqrt(Math.max(0, legPart ** 2 - (distance / 2) ** 2));
     pole.copy(front).addScaledVector(reach, -front.dot(reach)).normalize();
     knee.position
       .copy(hip.position)
@@ -187,7 +211,7 @@ export function createCharacterView(
         run *
         Math.max(
           0,
-          RUN_LEAN - lean - Math.atan2(torsoUp.dot(forward), upright),
+          style.runLean - lean - Math.atan2(torsoUp.dot(forward), upright),
         );
       leanRotation.setFromEuler(
         leanEuler.set(
@@ -198,11 +222,18 @@ export function createCharacterView(
       );
       if (!passive) root.quaternion.multiply(leanRotation);
       root.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch));
-      bones.head.rotation.x = -run * RUN_LOOK_UP;
+      bones.head.rotation.x = -run * style.lookUp;
       mesh.boundingSphere!.center.copy(root.position);
 
       wag += Math.min(dt, 0.05) * (3 + motion.gait * 11);
-      bones.tail.rotation.set(0, Math.sin(wag) * 0.45, 0);
+      if (look === 'snowman')
+        // The loose end of the scarf hangs down the chest and flaps on the run.
+        bones.tail.rotation.set(
+          -motion.gait * (0.25 + Math.sin(wag * 1.3) * 0.15),
+          0,
+          Math.sin(wag) * 0.05 * (1 + motion.gait),
+        );
+      else bones.tail.rotation.set(0, Math.sin(wag) * 0.45, 0);
       const open = THREE.MathUtils.clamp((motion.mouth - 1) / 3, 0, 1);
       bones.maw.scale.set(
         Math.max(HIDDEN, Math.min(1, open * 1.6)),
@@ -237,8 +268,8 @@ export function createCharacterView(
           end = ends[index]!;
         const side = index % 2 ? 1 : -1;
         const arm = index < 2;
-        const joint = arm ? RIG.shoulder : RIG.hip;
-        const length = arm ? RIG.arm : RIG.leg;
+        const joint = arm ? rig.shoulder : rig.hip;
+        const length = arm ? rig.arm : rig.leg;
         upper.position
           .set(side * joint.x, joint.y, 0)
           .multiply(root.scale)
@@ -263,8 +294,8 @@ export function createCharacterView(
           upper.rotateZ(
             side *
               (arm
-                ? ARMS_OPEN + (motion.spread + gesture.spread) * 0.9
-                : LEGS_OPEN + (motion.spread + gesture.spread) * 0.25),
+                ? style.armsOpen + (motion.spread + gesture.spread) * 0.9
+                : style.legsOpen + (motion.spread + gesture.spread) * 0.25),
           );
           if (arm && run > 0.001) {
             // Naruto run: both arms trail straight back.
@@ -292,18 +323,22 @@ export function createCharacterView(
           const step = -Math.sin(swing) / Math.sin(0.85);
           const kick =
             Math.abs(gesture.kick) * Math.max(0, side * gesture.kick);
-          const lift = motion.lift[index - 2]! + kick * 0.3;
+          const lift = (motion.lift[index - 2]! + kick * 0.3) * style.lift;
           const pitch =
             motion.gait *
               (Math.max(0, -step) * 0.65 - Math.max(0, step) * 0.2) +
             lift * 1.5;
           ankle
-            .set(side * 0.055, 0, step * STRIDE + kick * 0.25)
+            .set(
+              side * style.stance,
+              0,
+              step * style.stride + kick * 0.25 * style.lift,
+            )
             .applyQuaternion(heading)
             .add(upper.position);
           // On tiptoe the ankle rises so the claws do not sink.
           ankle.y =
-            floor + RIG.ankle + lift + Math.max(0, Math.sin(pitch)) * 0.13;
+            floor + rig.ankle + lift + Math.max(0, Math.sin(pitch)) * 0.13;
           end.position.lerp(ankle, plant);
           sprint
             .copy(heading)

@@ -3,6 +3,8 @@ import { validateBots } from './training';
 import { validateMatch } from './match';
 import { MAX_HUMANS, MAX_PARTICIPANTS, validPlayerId } from './room';
 import type { RoomPlayer } from './room';
+import { isLook, validateLooks } from './look';
+import type { Look } from './look';
 import { validateLoot } from './loot';
 import { validateCombat } from './combat';
 import type {
@@ -18,7 +20,7 @@ import type {
 import type { BodySnapshot } from './index';
 import type { MatchConfig } from './match';
 
-export const PEER_VERSION = 5;
+export const PEER_VERSION = 6;
 export const MAX_PEER_MESSAGE = 120_000;
 export interface RoomSettings {
   capacity?: number;
@@ -60,6 +62,7 @@ export type PeerMessage =
   | { type: 'start' | 'frame'; frame: PeerFrame }
   | { type: 'input' | 'action'; epoch: number; input: PlayerInput }
   | { type: 'lobby' }
+  | { type: 'look'; look: Look }
   | { type: 'ping' | 'pong'; time: number };
 export function validateRoomSettings(settings: RoomSettings) {
   if (
@@ -294,6 +297,8 @@ export function decodePeerMessage(
       return m;
     }
     if (m.type === 'lobby') return { type: 'lobby' };
+    if (m.type === 'look')
+      return isLook(m.look) ? { type: 'look', look: m.look } : null;
     if (
       (m.type === 'ping' || m.type === 'pong') &&
       Number.isSafeInteger(m.time) &&
@@ -364,6 +369,7 @@ export function decodePeerMessage(
     )
       return null;
     validateBots(s.options.botConfig);
+    validateLooks(s.options.looks);
     if (
       !s.combat ||
       !Array.isArray(s.combat.events) ||
