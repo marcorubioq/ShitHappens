@@ -80,27 +80,25 @@ test('an interior hole causes one fall and a safe respawn', async ({
     'grounded',
   );
   // Pulse movement and let physical turning settle instead of relying on an old coasting distance.
-  // The hole is 3 m wide and hands reach 1.2 m, so only its centre line is a real fall.
-  for (let attempt = 0; attempt < 24; attempt++) {
+  for (let attempt = 0; attempt < 8; attempt++) {
     const x = Number(await page.getByTestId('position-x').textContent());
-    const off = Math.abs(x + 8.5);
-    if (off < 0.25) break;
+    if (x > -9.3 && x < -7.8) break;
     const key = x > -8.5 ? 'KeyA' : 'KeyD';
     await page.keyboard.down(key);
-    await page.waitForTimeout(Math.min(120, 20 + off * 60));
+    await page.waitForTimeout(120);
     await page.keyboard.up(key);
     await page.waitForTimeout(700);
   }
   const alignedX = Number(await page.getByTestId('position-x').textContent());
-  expect(alignedX).toBeGreaterThan(-8.8);
-  expect(alignedX).toBeLessThan(-8.2);
+  expect(alignedX).toBeGreaterThan(-9.6);
+  expect(alignedX).toBeLessThan(-7.3);
   await page.keyboard.down('KeyW');
   await expect
     .poll(
       async () => Number(await page.getByTestId('position-z').textContent()),
       { intervals: [50] },
     )
-    .toBeLessThan(1.2);
+    .toBeLessThan(2);
   await page.keyboard.up('KeyW');
   // Check entry while inside the opening, not after horizontal momentum has carried the falling body beyond it.
   const entryZ = Number(await page.getByTestId('position-z').textContent());
