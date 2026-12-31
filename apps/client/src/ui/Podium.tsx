@@ -1,15 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ScoreEntry } from '@sh/shared';
+import type { LookChoices, ScoreEntry } from '@sh/shared';
 import { createPodiumView } from '../rendering/podium-view';
 
-export function Podium({ leaders }: { leaders: readonly ScoreEntry[] }) {
+export function Podium({
+  leaders,
+  looks,
+}: {
+  leaders: readonly ScoreEntry[];
+  looks: LookChoices | undefined;
+}) {
   const host = useRef<HTMLDivElement>(null);
-  const [initial] = useState(() => leaders.slice(0, 3));
+  const [initial] = useState(() => ({
+    leaders: leaders.slice(0, 3),
+    looks,
+  }));
   const [error, setError] = useState(false);
   useEffect(() => {
     if (!host.current) return;
     try {
-      const view = createPodiumView(host.current, initial);
+      const view = createPodiumView(
+        host.current,
+        initial.leaders,
+        initial.looks,
+      );
       return () => view.dispose();
     } catch {
       setError(true);
@@ -23,7 +36,7 @@ export function Podium({ leaders }: { leaders: readonly ScoreEntry[] }) {
       )}
       <div className="podium-names">
         {[1, 0, 2].map((i) => {
-          const p = initial[i];
+          const p = initial.leaders[i];
           return (
             <div key={i}>
               {p && (

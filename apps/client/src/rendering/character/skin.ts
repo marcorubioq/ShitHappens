@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { PARTICIPANT_COLORS } from '@sh/shared';
+import type { Look } from '@sh/shared';
 
 const SIZE = 256;
 const HALF = SIZE / 2;
@@ -12,6 +14,7 @@ export const SWATCHES = [
   'tongue',
   'cheek',
   'maw',
+  'shine',
 ] as const;
 export type Swatch = (typeof SWATCHES)[number];
 /** The drawing's order, from the character's right to its left. */
@@ -112,12 +115,44 @@ function palette(color: string): Record<Swatch, string> {
     tongue: '#ff2a12',
     cheek: hex(base.clone().lerp(new THREE.Color('#ff6f9c'), 0.35)),
     maw: '#3a0620',
+    shine: '#ffffff',
   };
 }
+/** The snowman keeps the drawing's colours; only the scarf tells players apart. */
+function snowPalette(): Record<Swatch, string> {
+  return {
+    body: '#eef3f8',
+    arm: '#2b1a12',
+    leg: '#dfe8f1',
+    claw: '#e8773a',
+    ink: INK,
+    tongue: '#ff2a12',
+    cheek: '#f7c3cf',
+    maw: '#2a3040',
+    shine: '#ffffff',
+  };
+}
+/** Black knitting lines across the scarf, six per picture. */
+const scarf = (x: number, color: string) =>
+  Math.abs((((x + 1) * 3) % 1) - 0.5) < 0.11 ? INK : color;
+/** Rings around the carrot, closer together towards the tip. */
+const carrot = (y: number, color: string) =>
+  [-0.62, -0.2, 0.16, 0.46, 0.7].some((ring) => Math.abs(y - ring) < 0.045)
+    ? INK
+    : color;
 
-/** One small picture per player colour; hair, eyes and rainbow never change. */
-export function createSkinTexture(color: string): THREE.DataTexture {
-  const colors = palette(color);
+const FIRST_PLAYER = PARTICIPANT_COLORS[0];
+/** The first player wears the drawing's red scarf. */
+const scarfColor = (color: string) =>
+  color === FIRST_PLAYER ? '#e0263a' : color;
+
+/** One small picture per character and player colour. */
+export function createSkinTexture(
+  color: string,
+  look: Look = 'cat',
+): THREE.DataTexture {
+  const snow = look === 'snowman';
+  const colors = snow ? snowPalette() : palette(color);
   const light = `#${new THREE.Color(color)
     .lerp(new THREE.Color('#ffffff'), 0.4)
     .getHexString()}`;
@@ -134,10 +169,12 @@ export function createSkinTexture(color: string): THREE.DataTexture {
   const sample = (px: number, py: number): string => {
     if (px < HALF && py < HALF)
       return colors[
-        SWATCHES[Math.floor(px / 32) + 4 * Math.min(1, Math.floor(py / 32))]!
+        SWATCHES[Math.floor(px / 32) + 4 * Math.floor(py / 32)] ?? 'body'
       ];
     const x = ((px % HALF) - HALF / 2) / (HALF / 2 - 4),
       y = ((py % HALF) - HALF / 2) / (HALF / 2 - 4);
+    if (snow)
+      return px < HALF ? scarf(x, scarfColor(color)) : carrot(y, colors.claw);
     if (py < HALF) return eye(x, y);
     return px < HALF ? belly(x, y, light) : stripe(0.5 + x / 2);
   };

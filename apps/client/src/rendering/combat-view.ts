@@ -1,5 +1,9 @@
 import * as THREE from 'three';
-import type { CombatSnapshot, ParticipantSnapshot } from '@sh/shared';
+import type {
+  LookChoices,
+  CombatSnapshot,
+  ParticipantSnapshot,
+} from '@sh/shared';
 import { createHeadPoopView } from './head-poop-view';
 import { createLiquidView } from './liquid/view';
 import { createVomitView } from './liquid/vomit-view';
@@ -58,10 +62,11 @@ export function createCombatView(
       participants: readonly ParticipantSnapshot[],
       dt: number,
       tick: number,
+      looks?: LookChoices,
     ) {
       headPoop.update(snapshot, participants);
       liquid.update(snapshot, participants, dt, tick);
-      vomit.update(snapshot, participants, dt, tick);
+      vomit.update(snapshot, participants, dt, tick, looks);
       for (const trap of snapshot.traps) {
         let mesh = traps.get(trap.id);
         if (!mesh) {

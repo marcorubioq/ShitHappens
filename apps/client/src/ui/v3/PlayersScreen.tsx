@@ -5,6 +5,7 @@ import type { LabController } from '../controller';
 import type { MenuConfig } from './catalog';
 import { roomSettings, minimumCapacity } from './catalog';
 import { NumberControl } from './controls';
+import { LookPicker } from './LookPicker';
 import { RoomPanel } from './RoomPanel';
 export function PlayersScreen({
   controller,
@@ -66,6 +67,7 @@ export function PlayersScreen({
           </div>
         ))}
       </div>
+      <LookPicker controller={controller} busy={busy} />
       <div className="controls">
         <NumberControl
           label="Bots disponibles"

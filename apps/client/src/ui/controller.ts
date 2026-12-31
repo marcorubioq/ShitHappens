@@ -9,6 +9,7 @@ import type {
   MatchConfig,
   NetworkStatus,
   RoomSettings,
+  Look,
 } from '@sh/shared';
 import type { GamepadStatus } from '../input/gamepad-controls';
 import type { TouchControls } from '../input/touch-controls';
@@ -34,6 +35,8 @@ export interface LabController {
   leaveRoom(): void;
   configureRoom(settings: RoomSettings): void;
   resumeRoom(): void;
+  look(): Look;
+  chooseLook(look: Look): void;
   snapshot(): CharacterSnapshot;
   training(): TrainingSnapshot;
   menuOpen(): boolean;

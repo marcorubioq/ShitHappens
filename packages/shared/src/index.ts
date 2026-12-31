@@ -4,6 +4,7 @@ export interface Vector3 {
   z: number;
 }
 export * from './character';
+export * from './look';
 export * from './training';
 export * from './combat';
 export * from './grab';

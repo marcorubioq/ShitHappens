@@ -39,6 +39,53 @@ const combat = (): CombatStateSnapshot => ({
   airDashUsed: false,
 });
 
+it.each(['cat', 'snowman'] as const)(
+  'runs with bent knees and feet along the heading as a %s',
+  (look) => {
+    for (const facing of [0, 1, Math.PI, -2]) {
+      const scene = new THREE.Scene(),
+        view = createCharacterView(scene, '#a800ff', 'light', look),
+        snapshot = body();
+      const forward = new THREE.Vector3(Math.sin(facing), 0, Math.cos(facing));
+      snapshot.facing = facing;
+      snapshot.body.rotation = {
+        x: 0,
+        y: Math.sin(facing / 2),
+        z: 0,
+        w: Math.cos(facing / 2),
+      };
+      snapshot.body.velocity = { x: forward.x * 7, y: 0, z: forward.z * 7 };
+      snapshot.limbs = [0, 1, 2, 3].map((i) => ({
+        ...structuredClone(snapshot.body),
+        id: `limb-${i}`,
+      }));
+      for (let i = 0; i < 90; i++) {
+        snapshot.tick++;
+        view.update(snapshot, 1 / 60);
+        for (const side of ['left', 'right']) {
+          const bone = (name: string) =>
+            scene.getObjectByName(`${name}-${side}`)!;
+          const toes = new THREE.Vector3(0, 0, 1).applyQuaternion(
+            bone('foot').quaternion,
+          );
+          toes.y = 0;
+          expect(toes.normalize().dot(forward)).toBeGreaterThan(0.95);
+          // The knee stays in front of the line from hip to ankle.
+          const middle = bone('leg')
+            .position.clone()
+            .add(bone('foot').position)
+            .multiplyScalar(0.5);
+          expect(
+            bone('knee').position.clone().sub(middle).dot(forward),
+          ).toBeGreaterThanOrEqual(-1e-6);
+        }
+      }
+      view.dispose();
+      expect(scene.children).toHaveLength(0);
+    }
+  },
+);
+
 it('places both palms along every edge tangent and keeps their support fixed during strain', () => {
   for (const facing of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
     const scene = new THREE.Scene(),

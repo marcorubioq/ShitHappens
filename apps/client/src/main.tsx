@@ -14,6 +14,7 @@ import { interpolateTraining } from './rendering/interpolate-snapshot';
 import { createPlayerInput } from './input/player-input';
 import { App } from './ui/App';
 import type { LabController, LabMetrics } from './ui/controller';
+import { savedLook, saveLook } from './look';
 import { PeerGame } from './networking/peer-game';
 import { createGamepadControls } from './input/gamepad-controls';
 import { createTouchControls, enterFullscreen } from './input/touch-controls';
@@ -73,11 +74,13 @@ async function start() {
       document.exitPointerLock();
     }
   }
+  let look = savedLook();
   let remoteMode = false,
     remotePaused = false,
     receipt = 0,
     lastGuestSend = 0;
   const peer = new PeerGame({
+    look: () => look,
     frame(frame, start) {
       if (!start && !remoteMode) return;
       if (start) {
@@ -203,6 +206,11 @@ async function start() {
   });
   const controller: LabController = {
     touch,
+    look: () => look,
+    chooseLook(next) {
+      saveLook((look = next));
+      if (guest()) peer.sendLook(next);
+    },
     hudRevision: () => hudRevision,
     releaseMouse,
     network: () => peer.room.snapshot(),
@@ -295,6 +303,7 @@ async function start() {
             match,
             humans: humanIds.length,
             humanIds,
+            looks: { ...peer.guestLooks(), 'player-0': look },
             respawnSeconds: arena === 'loot' ? 3 : 2,
             countdownSeconds: arena === 'loot' ? 3 : 0,
           },

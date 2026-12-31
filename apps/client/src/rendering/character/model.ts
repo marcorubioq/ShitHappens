@@ -1,9 +1,24 @@
 import * as THREE from 'three';
+import type { Look } from '@sh/shared';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { blend, ellipsoid, limb, meshField } from './sdf-mesh';
 import type { Field } from './sdf-mesh';
-import { createSkinTexture, pictureUv, swatchUv } from './skin';
-import type { Swatch } from './skin';
+import { createSkinTexture, pictureUv } from './skin';
+import {
+  ball,
+  BONES,
+  box,
+  cuts,
+  DETAIL,
+  finish,
+  front,
+  only,
+  parentOf,
+  restPose,
+  tube,
+} from './parts';
+import type { BoneName, Cut, Detail, Rig, Skin } from './parts';
+import { buildSnowman, SNOWMAN_REST, SNOWMAN_RIG } from './snowman';
 
 /**
  * The main character, modelled from the front, side and back views Adrian provided.
@@ -16,46 +31,19 @@ export const RIG = {
   hip: { x: 0.08, y: -0.1 },
   arm: 0.38,
   leg: 0.5,
-  /** Ankle above the sole. */
   ankle: 0.1,
   sole: -0.7,
-} as const;
+} as const satisfies Rig;
 
-/** Grid cells in metres, and how finely round pieces are cut. */
-const DETAIL = {
-  /** The local player and the podium. */
-  full: { body: 0.046, arm: 0.04, leg: 0.044, hair: 0.028, round: 0.8 },
-  /** Everybody else: seen from further away, up to twelve at a time. */
-  light: { body: 0.066, arm: 0.052, leg: 0.056, hair: 0.04, round: 0.5 },
-} as const;
-export type Detail = keyof typeof DETAIL;
-type Cut = (typeof DETAIL)[Detail];
-const cuts = (cut: Cut, segments: number) =>
-  Math.max(4, Math.round(segments * cut.round));
-
-const REST = {
-  body: [null, 0, 0, 0],
-  head: ['body', 0, RIG.neck, 0],
-  'eye-left': ['head', -0.155, 0.59, 0.12],
-  'eye-right': ['head', 0.155, 0.59, 0.12],
-  mouth: ['head', 0, 0.49, 0.14],
-  maw: ['head', 0, 0.455, 0.12],
-  'cheek-left': ['head', -0.17, 0.47, 0.1],
-  'cheek-right': ['head', 0.17, 0.47, 0.1],
-  tail: ['body', 0, -0.06, -0.12],
-  'arm-left': [null, -RIG.shoulder.x, RIG.shoulder.y, 0],
-  'arm-right': [null, RIG.shoulder.x, RIG.shoulder.y, 0],
-  'hand-left': [null, -RIG.shoulder.x, RIG.shoulder.y - RIG.arm, 0],
-  'hand-right': [null, RIG.shoulder.x, RIG.shoulder.y - RIG.arm, 0],
-  'leg-left': [null, -RIG.hip.x, RIG.hip.y, 0],
-  'leg-right': [null, RIG.hip.x, RIG.hip.y, 0],
-  'knee-left': [null, -RIG.hip.x, RIG.hip.y - RIG.leg / 2, 0],
-  'knee-right': [null, RIG.hip.x, RIG.hip.y - RIG.leg / 2, 0],
-  'foot-left': [null, -RIG.hip.x, RIG.hip.y - RIG.leg, 0],
-  'foot-right': [null, RIG.hip.x, RIG.hip.y - RIG.leg, 0],
-} as const;
-export type BoneName = keyof typeof REST;
-const NAMES = Object.keys(REST) as BoneName[];
+const CAT_REST = restPose(RIG, {
+  'eye-left': [-0.155, 0.59, 0.12],
+  'eye-right': [0.155, 0.59, 0.12],
+  mouth: [0, 0.49, 0.14],
+  maw: [0, 0.455, 0.12],
+  'cheek-left': [-0.17, 0.47, 0.1],
+  'cheek-right': [0.17, 0.47, 0.1],
+  tail: [0, -0.06, -0.12],
+});
 
 const torso = limb([0, 0.36, 0], [0, 0.02, 0], 0.158, 0.174, 0.78);
 const head = blend(
@@ -66,67 +54,6 @@ const head = blend(
   ),
 );
 const bodyField = blend(0.06, torso, head);
-
-/** Depth of the front of `field` at a point of the drawing. */
-function front(field: Field, x: number, y: number): number {
-  let z = 0.5;
-  for (let i = 0; i < 60 && z > -0.2; i++) z -= field(x, y, z) * 0.8;
-  return z;
-}
-
-type Skin = (p: THREE.Vector3) => readonly [BoneName, BoneName, number];
-const only =
-  (bone: BoneName): Skin =>
-  () => [bone, bone, 0];
-
-/** Adds texture coordinates and bone weights, and keeps only what is merged. */
-function finish(
-  geometry: THREE.BufferGeometry,
-  uv: Swatch | ((p: THREE.Vector3, i: number) => [number, number]),
-  skin: Skin,
-): THREE.BufferGeometry {
-  const position = geometry.getAttribute('position');
-  const p = new THREE.Vector3();
-  const uvs: number[] = [],
-    bones: number[] = [],
-    weights: number[] = [];
-  for (let i = 0; i < position.count; i++) {
-    p.fromBufferAttribute(position, i);
-    uvs.push(...(typeof uv === 'string' ? swatchUv(uv) : uv(p, i)));
-    const [a, b, weight] = skin(p);
-    bones.push(NAMES.indexOf(a), NAMES.indexOf(b), 0, 0);
-    weights.push(1 - weight, weight, 0, 0);
-  }
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(bones, 4));
-  geometry.setAttribute(
-    'skinWeight',
-    new THREE.Float32BufferAttribute(weights, 4),
-  );
-  return geometry;
-}
-const box = (...v: [number, number, number, number, number, number]) =>
-  new THREE.Box3(
-    new THREE.Vector3(v[0], v[1], v[2]),
-    new THREE.Vector3(v[3], v[4], v[5]),
-  );
-const ball = (
-  x: number,
-  y: number,
-  z: number,
-  r: readonly [number, number, number],
-  detail: number,
-) =>
-  new THREE.SphereGeometry(1, detail, Math.max(3, Math.ceil(detail * 0.7)))
-    .scale(...r)
-    .translate(x, y, z);
-const tube = (points: number[][], radius: number, segments: number) =>
-  new THREE.TubeGeometry(
-    new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))),
-    segments,
-    radius,
-    4,
-  );
 
 function face(cut: Cut): THREE.BufferGeometry[] {
   const parts: THREE.BufferGeometry[] = [];
@@ -421,39 +348,57 @@ function buildGeometry(cut: Cut): THREE.BufferGeometry {
   return geometry;
 }
 
-const geometries: Partial<Record<Detail, THREE.BufferGeometry>> = {};
+/** What changes from one character to another; bones and animations do not. */
+const LOOKS = {
+  cat: { build: buildGeometry, rig: RIG as Rig, rest: CAT_REST },
+  snowman: { build: buildSnowman, rig: SNOWMAN_RIG, rest: SNOWMAN_REST },
+} as const;
+const geometries = new Map<string, THREE.BufferGeometry>();
 const textures = new Map<string, THREE.DataTexture>();
+function cached<T>(cache: Map<string, T>, key: string, make: () => T): T {
+  let value = cache.get(key);
+  if (!value) cache.set(key, (value = make()));
+  return value;
+}
 
 /** Bones that hang from the scene are posed in world space, like the physics. */
-export function createCharacterModel(color: string, detail: Detail = 'full') {
+export function createCharacterModel(
+  color: string,
+  detail: Detail = 'full',
+  look: Look = 'cat',
+) {
+  const { build, rig, rest } = LOOKS[look];
   // Built once and reused by every player, room and podium.
-  const geometry = (geometries[detail] ??= buildGeometry(DETAIL[detail]));
-  let map = textures.get(color);
-  if (!map) textures.set(color, (map = createSkinTexture(color)));
+  const geometry = cached(geometries, `${look} ${detail}`, () =>
+    build(DETAIL[detail]),
+  );
+  const map = cached(textures, `${look} ${color}`, () =>
+    createSkinTexture(color, look),
+  );
   const material = new THREE.MeshStandardMaterial({ map, roughness: 0.6 });
   const mesh = new THREE.SkinnedMesh(geometry, material);
   mesh.name = 'character';
   mesh.castShadow = mesh.receiveShadow = true;
   const bones = {} as Record<BoneName, THREE.Bone>;
   const loose: THREE.Bone[] = [];
-  for (const name of NAMES) {
-    const [parent, x, y, z] = REST[name];
+  for (const name of BONES) {
+    const parent = parentOf(name);
     const bone = (bones[name] = new THREE.Bone());
     bone.name = name;
-    bone.position.set(x, y, z);
+    bone.position.set(...rest[name]);
     if (parent) {
-      const [, px, py, pz] = REST[parent];
-      bone.position.sub(new THREE.Vector3(px, py, pz));
+      bone.position.sub(new THREE.Vector3(...rest[parent]));
       bones[parent].add(bone);
     } else loose.push(bone);
   }
   for (const bone of loose) bone.updateMatrixWorld(true);
-  const skeleton = new THREE.Skeleton(NAMES.map((name) => bones[name]));
+  const skeleton = new THREE.Skeleton(BONES.map((name) => bones[name]));
   mesh.bind(skeleton, new THREE.Matrix4());
   // Moved along with the body: Three.js would measure it only once.
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.6);
   return {
     mesh,
+    rig,
     bones,
     loose,
     dispose() {

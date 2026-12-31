@@ -1,5 +1,12 @@
 # Changelog
 
+## Muñeco de nieve
+
+- Segundo personaje, a partir del dibujo que pasó Adrian: sombrero negro, ojos grandes, nariz de zanahoria, bufanda, brazos de rama y piernas cortas con rodillas. El gato morado sigue igual.
+- En la pantalla de jugadores cada uno elige su personaje, también los invitados, y el juego lo recuerda. Los bots alternan entre los dos.
+- La bufanda es roja para el primer jugador, como en el dibujo; los demás la llevan de su color.
+- Solo cambia lo visual: choques, velocidad y alcance son los mismos. Protocolo P2P versión 6: todos los jugadores deben usar la misma versión del juego.
+
 ## Personaje principal
 
 - El personaje provisorio pasa a ser el del dibujo que pasó Adrian: gato morado de peluche con ojos de botón arcoíris, chasquilla arcoíris, panza lila con arcoíris y nubes, brazos lila, piernas moradas oscuras con garras y cola enroscada.
