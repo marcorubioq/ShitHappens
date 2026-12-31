@@ -530,6 +530,8 @@ test('selecting R arms aerial head poop without clicking or spending cooldown on
   await expect(page.locator('.combat-status')).not.toContainText(
     'Mojón armado',
   );
+  // Still grounded until the jump starts; a click in the air drops nothing.
+  await expect(page.getByTestId('jumps')).toHaveText('2');
   await grounded(page);
   await page.keyboard.press('KeyR');
   await captureMouse(page);
