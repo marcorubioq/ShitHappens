@@ -32,6 +32,8 @@ export interface CharacterPose {
   gait: number;
   /** 0 walks normally; 1 sprints leaning forward with both arms trailing behind. */
   run: number;
+  /** Height in metres of the left and right foot during a step. */
+  lift: number[];
 }
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value));
@@ -63,6 +65,7 @@ export class CharacterAnimation {
       mouth: 1,
       gait: 0,
       run: 0,
+      lift: [0, 0],
     };
   }
   reset() {
@@ -142,6 +145,9 @@ export class CharacterAnimation {
           stride * 0.85,
           -stride * 0.85,
         ];
+        // A foot leaves the floor on its way forward and plants on its way back.
+        const step = Math.cos(this.phase) * (0.09 * gait + 0.1 * desired.run);
+        desired.lift = [Math.max(0, -step), Math.max(0, step)];
         desired.bob = Math.abs(Math.sin(this.phase)) * 0.045 * gait;
         desired.roll = Math.sin(this.phase) * 0.055 * gait;
         desired.lean = 0.06 * gait;
@@ -203,6 +209,7 @@ export class CharacterAnimation {
       desired.mode = 'stun';
       desired.gait = 0;
       desired.run = 0;
+      desired.lift = [0, 0];
       desired.spread = 0.5;
       desired.mouth = 2.5;
       desired.swing = [-0.45, -0.45, 0, 0];
@@ -213,6 +220,7 @@ export class CharacterAnimation {
       desired.mode = 'grabbed';
       desired.gait = 0;
       desired.stretch = 1.04;
+      desired.lift = [0, 0];
       desired.lean = -0.12;
       desired.roll = Math.sin(this.clock * 9) * 0.12;
       desired.spread = 0.6;
@@ -238,6 +246,8 @@ export class CharacterAnimation {
       this.pose[key] += (desired[key] - this.pose[key]) * alpha;
     for (let i = 0; i < 4; i++)
       this.pose.swing[i]! += (desired.swing[i]! - this.pose.swing[i]!) * alpha;
+    for (let i = 0; i < 2; i++)
+      this.pose.lift[i]! += (desired.lift[i]! - this.pose.lift[i]!) * alpha;
     this.pose.mode = desired.mode;
     return this.pose;
   }

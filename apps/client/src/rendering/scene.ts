@@ -333,7 +333,11 @@ export function createScene(
       for (const participant of snapshot.participants) {
         let view = characters.get(participant.id);
         if (!view) {
-          view = createCharacterView(scene, participant.color);
+          view = createCharacterView(
+            scene,
+            participant.color,
+            participant.id === human.id ? 'full' : 'light',
+          );
           characters.set(participant.id, view);
         }
         if (
@@ -343,7 +347,6 @@ export function createScene(
           characterGenerations.set(participant.id, participant.generation);
         }
         view.setVisible(!participant.respawning);
-        view.setSimpleShadows(manyParticipants && participant.id !== human.id);
         const cue = snapshot.combat.events
           .slice()
           .reverse()

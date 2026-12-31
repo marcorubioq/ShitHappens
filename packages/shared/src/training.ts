@@ -62,10 +62,10 @@ export const DEFAULT_TRAINING: Readonly<TrainingOptions> = Object.freeze({
   respawnSeconds: 2,
 });
 export const PARTICIPANT_COLORS = [
-  '#d9f76a',
+  '#a800ff', // The main character's own purple; the rest are its variants.
   '#fb947a',
   '#7acbfa',
-  '#d6a0fa',
+  '#d9f76a',
 ] as const;
 export interface BotDebug {
   routeChanges?: number;

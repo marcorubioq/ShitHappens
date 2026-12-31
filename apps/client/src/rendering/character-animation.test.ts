@@ -60,16 +60,22 @@ it('places both palms along every edge tangent and keeps their support fixed dur
     expect((a.x + b.x) / 2).toBe(3);
     expect((a.z + b.z) / 2).toBe(-2);
     for (let i = 0; i < 30; i++) view.update(snapshot, 1 / 60);
-    expect(scene.getObjectByName('grip-hand-left')!.position.toArray()).toEqual(
-      [a.x, a.y, a.z],
-    );
-    expect(
-      scene.getObjectByName('grip-hand-right')!.position.toArray(),
-    ).toEqual([b.x, b.y, b.z]);
+    expect(scene.getObjectByName('hand-left')!.position.toArray()).toEqual([
+      a.x,
+      a.y,
+      a.z,
+    ]);
+    expect(scene.getObjectByName('hand-right')!.position.toArray()).toEqual([
+      b.x,
+      b.y,
+      b.z,
+    ]);
     expect(snapshot).toEqual(original);
     delete snapshot.grip;
     view.update(snapshot, 1 / 60);
-    expect(scene.getObjectByName('grip-hand-left')!.visible).toBe(false);
+    expect(
+      scene.getObjectByName('hand-left')!.position.distanceTo(a as never),
+    ).toBeGreaterThan(1);
     view.dispose();
     expect(scene.children).toHaveLength(0);
   }
@@ -249,9 +255,9 @@ it('sprints with both arms trailing behind only when running forward and free to
     const root = scene.getObjectByName('character-body')!;
     const lean = new THREE.Vector3(0, 1, 0).applyQuaternion(root.quaternion);
     expect(lean.dot(ahead)).toBeGreaterThan(0.6);
-    const arms = scene.children
-      .filter((child) => child instanceof THREE.Mesh && child.visible)
-      .slice(0, 2);
+    const arms = ['hand-left', 'hand-right'].map((name) =>
+      scene.getObjectByName(name)!,
+    );
     for (const arm of arms) {
       const shoulder = new THREE.Vector3(0, 0.2, 0)
         .applyQuaternion(root.quaternion)
@@ -318,7 +324,7 @@ it('animates channeling, vomit windup/burst and caca preparation, then lets hang
   snapshot.state = 'hanging';
   expect(animation.update(snapshot, 1 / 60, state).mode).toBe('hang');
 });
-it('keeps downed visual limbs on physical transforms and disposes scene objects', () => {
+it('hangs downed visual limbs from the body along their physical rotation and disposes scene objects', () => {
   const scene = new THREE.Scene(),
     view = createCharacterView(scene),
     snapshot = body();
@@ -329,14 +335,77 @@ it('keeps downed visual limbs on physical transforms and disposes scene objects'
       id: 'limb',
       position: { x: 2, y: 3, z: 4 },
       velocity: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
     },
   ];
   view.update(snapshot, 1 / 60, { stretch: 1.5, lean: 0.5, limbSwing: 1 });
   const root = scene.getObjectByName('character-body')!;
   expect(root.userData.animation).toBe('ragdoll');
-  const limb = scene.children.find((child) => child.position.x === 2)!;
-  expect(limb.position.toArray()).toEqual([2, 3, 4]);
+  const shoulder = scene.getObjectByName('arm-left')!.position;
+  const hand = scene.getObjectByName('hand-left')!.position;
+  // A quarter turn around Z points the arm at +X, still joined to the torso.
+  expect(shoulder.distanceTo(root.position)).toBeLessThan(0.4);
+  expect(hand.x - shoulder.x).toBeCloseTo(0.38);
+  expect(hand.y).toBeCloseTo(shoulder.y);
   view.dispose();
   expect(scene.children).toHaveLength(0);
+});
+
+it('runs in every direction without twisting feet or knees, even when the body leans', () => {
+  const axis = (scene: THREE.Scene, name: string, v: THREE.Vector3) =>
+    v.applyQuaternion(scene.getObjectByName(name)!.quaternion);
+  for (let turn = 0; turn < 8; turn++)
+    for (const lean of [0, 0.6]) {
+      const facing = (turn / 8) * Math.PI * 2;
+      const scene = new THREE.Scene(),
+        view = createCharacterView(scene),
+        snapshot = body();
+      const ahead = new THREE.Vector3(Math.sin(facing), 0, Math.cos(facing));
+      const right = new THREE.Vector3(Math.cos(facing), 0, -Math.sin(facing));
+      const { x, y, z, w } = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(lean, facing, 0, 'YXZ'),
+      );
+      snapshot.facing = facing;
+      snapshot.state = 'unstable';
+      snapshot.body.rotation = { x, y, z, w };
+      snapshot.body.position.y = 0.3 + 0.4 * Math.cos(lean);
+      snapshot.body.velocity = { x: ahead.x * 6, y: 0, z: ahead.z * 6 };
+      snapshot.limbs = [0, 1, 2, 3].map((i) => ({
+        ...structuredClone(snapshot.body),
+        id: `limb-${i}`,
+      }));
+      let highest = 0,
+        bend = 0;
+      for (let frame = 0; frame < 90; frame++) {
+        view.update(snapshot, 1 / 60);
+        for (const side of ['left', 'right']) {
+          for (const part of ['leg', 'knee', 'foot'])
+            expect(
+              axis(scene, `${part}-${side}`, new THREE.Vector3(1, 0, 0)).dot(
+                right,
+              ),
+            ).toBeGreaterThan(0.9);
+          expect(
+            axis(scene, `foot-${side}`, new THREE.Vector3(0, 0, 1)).dot(ahead),
+          ).toBeGreaterThan(0.45);
+          const hip = scene.getObjectByName(`leg-${side}`)!.position;
+          const knee = scene.getObjectByName(`knee-${side}`)!.position;
+          const foot = scene.getObjectByName(`foot-${side}`)!.position;
+          expect(foot.y).toBeGreaterThan(0.08);
+          highest = Math.max(highest, foot.y);
+          // Knees only ever point forwards.
+          const forwards = hip
+            .clone()
+            .add(foot)
+            .multiplyScalar(-0.5)
+            .add(knee)
+            .dot(ahead);
+          expect(forwards).toBeGreaterThan(-0.001);
+          bend = Math.max(bend, forwards);
+        }
+      }
+      expect(highest).toBeGreaterThan(0.2);
+      expect(bend).toBeGreaterThan(0.08);
+      view.dispose();
+    }
 });

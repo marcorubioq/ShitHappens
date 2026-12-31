@@ -6,6 +6,8 @@ import type {
   CombatEvent,
   CombatStateSnapshot,
 } from '@sh/shared';
+import { createCharacterModel, RIG } from './character/model';
+import type { Detail } from './character/model';
 import { CharacterAnimation } from './character-animation';
 import { CharacterGestures } from './character-gestures';
 import type { GestureContext } from './character-gestures';
@@ -14,157 +16,117 @@ import { gripHands } from './grip-hands';
 /** Total forward lean of a sprint; the physical torso already supplies most of it. */
 const RUN_LEAN = 0.75;
 /** Head tilt that keeps the eyes looking ahead while the torso leans. */
-const RUN_LOOK_UP = 0.2;
-const HEAD_PIVOT = 0.275;
+const RUN_LOOK_UP = 0.55;
+/** Resting opening of arms and legs, as in the drawing's loose stance. */
+const ARMS_OPEN = 0.32;
+const LEGS_OPEN = 0.13;
+/** Thigh and shin, a touch longer than the leg so a standing knee is not locked. */
+const LEG_PART = RIG.leg / 2 + 0.006;
+/** Half a running stride, in metres. */
+const STRIDE = 0.34;
+/** Shrunk away; an exact zero would break the bone's matrix. */
+const HIDDEN = 0.001;
 
-/** Original procedural placeholder. Squash/stretch never changes colliders. */
-export function createCharacterView(scene: THREE.Scene, color = '#d9f76a') {
-  const root = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({
-    color,
-    roughness: 0.55,
-  });
-  const dark = new THREE.MeshStandardMaterial({
-    color: '#202b1b',
-    roughness: 0.8,
-  });
-  const white = new THREE.MeshStandardMaterial({
-    color: '#f6f4dd',
-    roughness: 0.7,
-  });
-  const body = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.34, 0.55, 8, 16),
-    skin,
-  );
-  root.add(body);
-  const face = new THREE.Group();
-  root.add(face);
-  const eyes: THREE.Mesh[] = [];
-  const cheeks: THREE.Mesh[] = [];
-  const cheekGeometry = new THREE.SphereGeometry(0.07, 10, 6);
-  const cheekMaterial = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(color).lerp(new THREE.Color('#df8b7b'), 0.2),
-    roughness: 0.7,
-  });
-  for (const side of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8), white);
-    eye.position.set(side * 0.12, 0.28, 0.3);
-    face.add(eye);
-    eyes.push(eye);
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), dark);
-    pupil.position.set(side * 0.12, 0.28, 0.36);
-    face.add(pupil);
-    eyes.push(pupil);
-    const cheek = new THREE.Mesh(cheekGeometry, cheekMaterial);
-    cheek.position.set(side * 0.21, 0.15, 0.26);
-    cheek.visible = false;
-    cheeks.push(cheek);
-    face.add(cheek);
-  }
-  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.025, 0.03), dark);
-  mouth.position.set(0, 0.12, 0.34);
-  face.add(mouth);
-  const smile = new THREE.Mesh(
-    new THREE.TorusGeometry(0.065, 0.012, 5, 14, Math.PI),
-    dark,
-  );
-  smile.position.copy(mouth.position);
-  smile.position.z += 0.01;
-  smile.rotation.z = Math.PI;
-  smile.visible = false;
-  face.add(smile);
-  const shorts = new THREE.Mesh(new THREE.SphereGeometry(0.345, 16, 12), dark);
-  shorts.scale.set(1, 0.55, 1);
-  shorts.position.y = -0.24;
-  root.add(shorts);
-  const limbs = Array.from({ length: 4 }, (_, i) => {
-    const mesh = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.09, i < 2 ? 0.2 : 0.1, 6, 10),
-      i < 2 ? skin : dark,
-    );
-    scene.add(mesh);
-    return mesh;
-  });
-  root.traverse((object) => {
-    if (object instanceof THREE.Mesh) {
-      object.castShadow = true;
-      object.receiveShadow = true;
-    }
-  });
-  limbs.forEach((mesh) => {
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-  });
-  const handGeometry = new THREE.SphereGeometry(0.09, 10, 7);
-  const hands = [-1, 1].map((side) => {
-    const hand = new THREE.Mesh(handGeometry, skin);
-    hand.name = side < 0 ? 'grip-hand-left' : 'grip-hand-right';
-    hand.visible = false;
-    hand.castShadow = true;
-    hand.scale.set(1, 0.55, 1.1);
-    scene.add(hand);
-    return hand;
-  });
-  scene.add(root);
+/** The main character. Squash/stretch never changes colliders. */
+export function createCharacterView(
+  scene: THREE.Scene,
+  color = '#a800ff',
+  detail: Detail = 'full',
+) {
+  const model = createCharacterModel(color, detail);
+  const { mesh, bones } = model;
+  const root = bones.body;
   root.name = 'character-body';
+  scene.add(mesh, ...model.loose);
+  const eyes = [bones['eye-left'], bones['eye-right']];
+  const cheeks = [bones['cheek-left'], bones['cheek-right']];
+  const uppers = [
+    bones['arm-left'],
+    bones['arm-right'],
+    bones['leg-left'],
+    bones['leg-right'],
+  ];
+  const knees = [bones['knee-left'], bones['knee-right']];
+  const ends = [
+    bones['hand-left'],
+    bones['hand-right'],
+    bones['foot-left'],
+    bones['foot-right'],
+  ];
   const animation = new CharacterAnimation();
   const gestures = new CharacterGestures();
   const up = new THREE.Vector3(0, 1, 0);
-  const shoulder = new THREE.Vector3();
   const carryHands = [new THREE.Vector3(), new THREE.Vector3()];
-  const reach = new THREE.Vector3();
-  const visualRotation = new THREE.Quaternion();
-  const visualOffset = new THREE.Vector3();
   const leanRotation = new THREE.Quaternion();
   const leanEuler = new THREE.Euler();
   const heading = new THREE.Quaternion();
   const forward = new THREE.Vector3();
   const torsoUp = new THREE.Vector3();
-  const joint = new THREE.Vector3();
-  const limbAxis = new THREE.Vector3();
-  const limbRotation = new THREE.Quaternion();
-  /** Blends one limb from its usual pose to a sprint pose hanging from its joint. */
-  function sprintLimb(
-    mesh: THREE.Mesh,
-    index: number,
-    run: number,
-    swing: number,
+  const torsoRight = new THREE.Vector3();
+  const reach = new THREE.Vector3();
+  const sprint = new THREE.Quaternion();
+  const ankle = new THREE.Vector3();
+  const pole = new THREE.Vector3();
+  const axisX = new THREE.Vector3();
+  const axisY = new THREE.Vector3();
+  const axisZ = new THREE.Vector3();
+  const basis = new THREE.Matrix4();
+  const axisFront = new THREE.Vector3();
+  let wag = 0;
+  /** 1 while the feet follow the floor, 0 while they hang from the legs. */
+  let plant = 0;
+  let fresh = true;
+  /** Points a limb (-Y) along `direction` with its front towards `front`, never twisting. */
+  function aim(
+    out: THREE.Quaternion,
+    direction: THREE.Vector3,
+    front: THREE.Vector3,
   ) {
-    const side = index % 2 ? 1 : -1;
-    const arm = index < 2;
-    joint
-      .set(side * (arm ? 0.33 : 0.16), arm ? 0.2 : -0.3, 0)
-      .multiply(root.scale)
-      .applyQuaternion(root.quaternion)
-      .add(root.position);
-    // Arms trail straight back; legs stride under the hips despite the lean.
-    if (arm) limbAxis.set(side * 0.2, 0.2 + swing * 0.12, -1);
-    else limbAxis.set(0, -Math.cos(swing * 1.4), Math.sin(swing * 1.4));
-    limbAxis.normalize().applyQuaternion(heading);
-    const length = arm ? 1.65 : 1.5;
-    joint.addScaledVector(limbAxis, (arm ? 0.19 : 0.14) * length);
-    limbRotation.setFromUnitVectors(up, limbAxis.negate());
-    mesh.position.lerp(joint, run);
-    mesh.quaternion.slerp(limbRotation, run);
-    mesh.scale.y = 1 + (length - 1) * run;
+    axisY.copy(direction).normalize().negate();
+    axisX.crossVectors(axisY, front).normalize();
+    axisZ.crossVectors(axisX, axisY);
+    return out.setFromRotationMatrix(basis.makeBasis(axisX, axisY, axisZ));
   }
-  let simpleShadows = false;
+  /** Arms swing around the shoulder's side axis, so their front turns with them. */
+  function aimArm(out: THREE.Quaternion, direction: THREE.Vector3) {
+    pole
+      .copy(up)
+      .multiplyScalar(direction.dot(forward))
+      .addScaledVector(forward, -direction.y);
+    if (pole.lengthSq() < 0.01) pole.copy(forward);
+    return aim(out, direction, pole);
+  }
+  /** Hip and ankle are set: puts the knee between them, bending towards `front`. */
+  function bendLeg(
+    hip: THREE.Bone,
+    knee: THREE.Bone,
+    foot: THREE.Bone,
+    front: THREE.Vector3,
+  ) {
+    reach.copy(foot.position).sub(hip.position);
+    let distance = Math.max(0.05, reach.length());
+    const limit = LEG_PART * 2.08;
+    if (distance > limit) {
+      reach.multiplyScalar(limit / distance);
+      foot.position.copy(hip.position).add(reach);
+      distance = limit;
+    }
+    reach.normalize();
+    const out = Math.sqrt(Math.max(0, LEG_PART ** 2 - (distance / 2) ** 2));
+    pole.copy(front).addScaledVector(reach, -front.dot(reach)).normalize();
+    knee.position
+      .copy(hip.position)
+      .addScaledVector(reach, distance / 2)
+      .addScaledVector(pole, out);
+    aim(hip.quaternion, reach.copy(knee.position).sub(hip.position), pole);
+    aim(knee.quaternion, reach.copy(foot.position).sub(knee.position), pole);
+  }
   return {
-    setSimpleShadows(value: boolean) {
-      if (simpleShadows === value) return;
-      simpleShadows = value;
-      face.traverse((object) => {
-        if (object instanceof THREE.Mesh) object.castShadow = !value;
-      });
-      for (const mesh of [...limbs, ...hands, shorts]) mesh.castShadow = !value;
-    },
     get animationMode() {
       return String(root.userData.animation ?? 'idle');
     },
     setVisible(visible: boolean) {
-      root.visible = visible;
-      for (const limb of limbs) limb.visible = visible;
-      if (!visible) for (const hand of hands) hand.visible = false;
+      mesh.visible = visible;
     },
     update(
       snapshot: CharacterSnapshot,
@@ -190,16 +152,10 @@ export function createCharacterView(scene: THREE.Scene, color = '#d9f76a') {
         gripHands(snapshot) ??
         (held ? grabHands(snapshot.body.position, held) : carrySupports);
       root.userData.gesture = gesture.name;
-      hands.forEach((hand, index) => {
-        hand.visible = !!supports && root.visible;
-        if (supports) {
-          hand.position.copy(supports[index]!);
-          hand.rotation.y = snapshot.facing;
-        }
-      });
       root.userData.animation = motion.mode;
-      root.position.copy(snapshot.body.position);
-      root.quaternion.copy(snapshot.body.rotation);
+      const body = snapshot.body;
+      root.position.copy(body.position);
+      root.quaternion.copy(body.rotation);
       const passive =
         snapshot.state === 'downed' || snapshot.state === 'fallen';
       const fartPose = passive || snapshot.grip ? undefined : pose;
@@ -210,27 +166,29 @@ export function createCharacterView(scene: THREE.Scene, color = '#d9f76a') {
             0.65,
             1.4,
           );
-      if (!passive)
-        root.position.y +=
-          motion.bob + gesture.bob - Math.max(0, 1 - stretch) * 0.45;
       const run = passive || supports ? 0 : motion.run;
       heading.setFromAxisAngle(up, snapshot.facing);
       forward.set(0, 0, 1).applyQuaternion(heading);
       torsoUp.copy(up).applyQuaternion(root.quaternion);
+      torsoRight.set(1, 0, 0).applyQuaternion(root.quaternion);
+      const upright = torsoUp.y;
+      if (passive)
+        // The capsule is rounder than the character: lay the body on the floor.
+        root.position.y -=
+          0.14 * (1 - Math.abs(upright)) * (1 - Math.abs(torsoRight.y));
+      else
+        root.position.y +=
+          motion.bob +
+          gesture.bob -
+          Math.max(0, 1 - stretch) * 0.45 -
+          run * 0.05;
       const lean = motion.lean + (fartPose?.lean ?? 0);
       const runLean =
         run *
         Math.max(
           0,
-          RUN_LEAN - lean - Math.atan2(torsoUp.dot(forward), torsoUp.y),
+          RUN_LEAN - lean - Math.atan2(torsoUp.dot(forward), upright),
         );
-      const lookUp = run * RUN_LOOK_UP;
-      face.rotation.x = -lookUp;
-      face.position.set(
-        0,
-        HEAD_PIVOT * (1 - Math.cos(lookUp)),
-        HEAD_PIVOT * Math.sin(lookUp),
-      );
       leanRotation.setFromEuler(
         leanEuler.set(
           lean + gesture.lean + runLean,
@@ -240,91 +198,135 @@ export function createCharacterView(scene: THREE.Scene, color = '#d9f76a') {
       );
       if (!passive) root.quaternion.multiply(leanRotation);
       root.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch));
-      // Scale the whole visual torso so eyes/shorts follow compression, never the collider.
-      body.scale.setScalar(1);
-      mouth.visible = !gesture.smile;
-      smile.visible = gesture.smile;
-      mouth.scale.set(1 + (motion.mouth - 1) * 0.12, motion.mouth, 1);
-      for (const eye of eyes) eye.scale.y = gesture.eyes;
-      cheeks.forEach((cheek) => {
-        cheek.visible = gesture.cheek > 0.02;
-        cheek.scale.set(
-          1 + gesture.cheek * 0.7,
-          1 + gesture.cheek * 0.3,
-          0.35 + gesture.cheek * 0.7,
-        );
-      });
-      for (const [index, limb] of snapshot.limbs.entries()) {
-        const mesh = limbs[index];
-        if (!mesh) continue;
-        mesh.scale.setScalar(1);
-        mesh.position.copy(limb.position);
-        mesh.quaternion.copy(limb.rotation);
-        if (supports && index < 2) {
-          shoulder
-            .set(index === 0 ? -0.32 : 0.32, 0.2, 0)
-            .applyQuaternion(root.quaternion)
-            .add(root.position);
-          reach.copy(supports[index]!).sub(shoulder);
-          const length = reach.length();
-          mesh.position.copy(shoulder).addScaledVector(reach, 0.5);
-          mesh.quaternion.setFromUnitVectors(up, reach.normalize());
-          mesh.scale.y = THREE.MathUtils.clamp(length / 0.38, 0.6, 1.8);
-          continue;
-        }
-        if (passive) continue;
-        // Small kinematic visual offsets blend with physical limb motion; downed bodies stay ragdoll.
-        visualRotation.copy(snapshot.body.rotation).invert();
-        visualOffset
-          .copy(limb.position)
-          .sub(snapshot.body.position)
-          .applyQuaternion(visualRotation);
+      bones.head.rotation.x = -run * RUN_LOOK_UP;
+      mesh.boundingSphere!.center.copy(root.position);
+
+      wag += Math.min(dt, 0.05) * (3 + motion.gait * 11);
+      bones.tail.rotation.set(0, Math.sin(wag) * 0.45, 0);
+      const open = THREE.MathUtils.clamp((motion.mouth - 1) / 3, 0, 1);
+      bones.maw.scale.set(
+        Math.max(HIDDEN, Math.min(1, open * 1.6)),
+        Math.max(HIDDEN, open),
+        Math.max(HIDDEN, Math.min(1, open * 3)),
+      );
+      bones.mouth.scale.setScalar(gesture.smile ? 1.3 : 1);
+      for (const eye of eyes) eye.scale.y = Math.max(0.05, gesture.eyes);
+      for (const cheek of cheeks)
+        cheek.scale.setScalar(Math.max(HIDDEN, gesture.cheek));
+
+      // Feet stay on the floor while the torso bobs, leans and squashes. The
+      // capsule tilts a lot in a sprint, so only a real fall lets them go.
+      const standing =
+        !passive &&
+        snapshot.grounded &&
+        !snapshot.grip &&
+        snapshot.state !== 'recovering' &&
+        upright > 0.5;
+      plant = fresh
+        ? Number(standing)
+        : THREE.MathUtils.clamp(plant + (standing ? dt : -dt) * 10, 0, 1);
+      if (passive) plant = 0;
+      fresh = false;
+      const floor =
+        body.position.y -
+        snapshot.config.radius -
+        snapshot.config.halfSegment * upright +
+        Math.max(0, gesture.bob);
+      for (let index = 0; index < 4; index++) {
+        const upper = uppers[index]!,
+          end = ends[index]!;
         const side = index % 2 ? 1 : -1;
-        if (index < 2)
-          visualOffset.z -= Math.sin(motion.swing[index]!) * 0.07 * motion.gait;
-        if (index >= 2) {
-          if (snapshot.grounded)
-            visualOffset.y -= 0.07 * motion.gait + motion.bob;
-          visualOffset.z += Math.sin(motion.swing[index]!) * 0.12;
-          visualOffset.y +=
-            Math.max(0, Math.sin(motion.swing[index]!)) * 0.1 * motion.gait;
-        }
-        visualOffset.x += side * motion.spread * (index < 2 ? 0.1 : 0.04);
-        visualOffset
+        const arm = index < 2;
+        const joint = arm ? RIG.shoulder : RIG.hip;
+        const length = arm ? RIG.arm : RIG.leg;
+        upper.position
+          .set(side * joint.x, joint.y, 0)
           .multiply(root.scale)
           .applyQuaternion(root.quaternion)
           .add(root.position);
-        mesh.position.copy(visualOffset);
-        mesh.rotateX(
-          motion.swing[index]! +
-            (fartPose?.limbSwing ?? 0) * side +
-            (index < 2 ? gesture.arms : gesture.kick * side),
-        );
-        mesh.rotateZ(
-          -side * (motion.spread + gesture.spread) * (index < 2 ? 0.65 : 0.2),
-        );
-        if (run > 0.001) sprintLimb(mesh, index, run, motion.swing[index]!);
+        if (arm && supports) {
+          end.position.copy(supports[index]!);
+          reach.copy(end.position).sub(upper.position).normalize();
+          aimArm(upper.quaternion, reach);
+          end.quaternion.copy(upper.quaternion);
+          continue;
+        }
+        upper.quaternion.copy(snapshot.limbs[index]?.rotation ?? body.rotation);
+        const swing = motion.swing[index]!;
+        if (!passive) {
+          // Small kinematic offsets blend with physical limb motion; downed bodies stay ragdoll.
+          upper.rotateX(
+            swing +
+              (fartPose?.limbSwing ?? 0) * side +
+              (arm ? gesture.arms : gesture.kick * side),
+          );
+          upper.rotateZ(
+            side *
+              (arm
+                ? ARMS_OPEN + (motion.spread + gesture.spread) * 0.9
+                : LEGS_OPEN + (motion.spread + gesture.spread) * 0.25),
+          );
+          if (arm && run > 0.001) {
+            // Naruto run: both arms trail straight back.
+            reach
+              .set(side * 0.22, 0.2 + swing * 0.12, -1)
+              .normalize()
+              .applyQuaternion(heading);
+            upper.quaternion.slerp(aimArm(sprint, reach), run);
+          }
+        }
+        end.quaternion.copy(upper.quaternion);
+        end.position
+          .set(0, -length, 0)
+          .applyQuaternion(upper.quaternion)
+          .add(upper.position);
+        if (snapshot.state === 'downed')
+          end.position.y = Math.max(
+            end.position.y,
+            body.position.y - snapshot.config.radius + 0.07,
+          );
+        if (arm) continue;
+        const front = axisFront.set(0, 0, 1).applyQuaternion(upper.quaternion);
+        if (plant > 0) {
+          // Steps run along the heading only: no sideways or twisted feet.
+          const step = -Math.sin(swing) / Math.sin(0.85);
+          const kick =
+            Math.abs(gesture.kick) * Math.max(0, side * gesture.kick);
+          const lift = motion.lift[index - 2]! + kick * 0.3;
+          const pitch =
+            motion.gait *
+              (Math.max(0, -step) * 0.65 - Math.max(0, step) * 0.2) +
+            lift * 1.5;
+          ankle
+            .set(side * 0.055, 0, step * STRIDE + kick * 0.25)
+            .applyQuaternion(heading)
+            .add(upper.position);
+          // On tiptoe the ankle rises so the claws do not sink.
+          ankle.y =
+            floor + RIG.ankle + lift + Math.max(0, Math.sin(pitch)) * 0.13;
+          end.position.lerp(ankle, plant);
+          sprint
+            .copy(heading)
+            .multiply(
+              leanRotation.setFromEuler(leanEuler.set(pitch, side * 0.12, 0)),
+            );
+          end.quaternion.slerp(sprint, plant);
+          front.lerp(forward, plant).normalize();
+        }
+        bendLeg(upper, knees[index - 2]!, end, front);
       }
     },
     resetAnimation(respawn = false) {
       animation.reset();
       gestures.reset(respawn);
+      fresh = true;
     },
     get gestureMode() {
       return String(root.userData.gesture ?? 'neutral');
     },
     dispose() {
-      const geometries = new Set<THREE.BufferGeometry>();
-      for (const object of [root, ...limbs, ...hands])
-        object.traverse((child) => {
-          if (child instanceof THREE.Mesh) geometries.add(child.geometry);
-        });
-      geometries.forEach((geometry) => geometry.dispose());
-      skin.dispose();
-      dark.dispose();
-      white.dispose();
-      cheekMaterial.dispose();
-      scene.remove(root, ...limbs, ...hands);
+      scene.remove(mesh, ...model.loose);
+      model.dispose();
     },
   };
 }

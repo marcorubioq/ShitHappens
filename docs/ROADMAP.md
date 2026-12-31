@@ -365,3 +365,9 @@ Mojón en la cabeza con 1 punto, trampa que atrapa 2 s y punto de la caída para
 ## Agarrar y lanzar enemigos
 
 Mecánica pedida por el usuario para el botón de recoger: 2 s de agarre y lanzamiento hacia donde se mira, en teclado, mando, celular y P2P. Pendientes el ajuste con prueba humana y decidir si los bots la usan.
+
+## Personaje principal
+
+Modelo 3D hecho por código a partir del dibujo que pasó Adrian (frente, lado y espalda), en apps/client/src/rendering/character. Una malla con huesos y una textura por color: una sola llamada de dibujo por jugador. Pendientes la revisión de Adrian y los FPS en un Android real.
+
+El jugador local y el podio usan la versión detallada (unos 5.700 triángulos); los demás, una liviana (unos 2.900), para que trece personajes no bajen los FPS.
