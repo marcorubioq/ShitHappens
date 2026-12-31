@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     branch: feat/ui-v3-ten-player-lobby
-    buildCommand: npm ci --include=dev
+    buildCommand: npm ci --include=dev && npm run build -w @sh/client
     startCommand: npm run signal
     healthCheckPath: /health
     envVars:
