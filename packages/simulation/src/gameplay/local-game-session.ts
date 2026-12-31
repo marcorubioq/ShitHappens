@@ -327,11 +327,22 @@ export class LocalGameSession {
     for (const actor of this.participants) {
       actor.character.finishStep();
       if (this.arena && !actor.respawning) {
-        const body = actor.character.snapshot().body;
-        const grip = (
-          this.options.arena === 'loot' ? factoryLedge : arenaLedge
-        )(body.position, body.velocity);
-        if (grip) actor.character.grabLedge(grip.anchor, grip.inward);
+        const { body, grounded, state } = actor.character.snapshot();
+        const command = commands.get(actor.id);
+        // Hanging drops the cargo, so a carrier only catches real falls near a wall.
+        const push =
+          command &&
+          !grounded &&
+          !['downed', 'recovering'].includes(state) &&
+          !this.loot?.carrying(actor.id)
+            ? { x: command.moveX, z: command.moveZ }
+            : undefined;
+        const grip =
+          this.options.arena === 'loot'
+            ? factoryLedge(body.position, body.velocity, push)
+            : arenaLedge(body.position, body.velocity);
+        if (grip)
+          actor.character.grabLedge(grip.anchor, grip.inward, grip.clear);
       }
       if (
         !actor.respawning &&

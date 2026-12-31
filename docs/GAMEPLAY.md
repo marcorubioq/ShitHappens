@@ -143,7 +143,7 @@ Entrada ?lab=fart: WASD/flechas, Espacio y Shift; jugador y tres dummies físico
 
 Escenario por defecto de tres alturas (0, 2,5 y 5 m), con rampas, barra giratoria, trampolín y hielo. Puede volver a elegirse la plataforma plana desde el menú. El juego normal mantiene ocultos los parámetros de impulso. Caer a un piso inferior no elimina; cruzar Y=−8 genera un único KO y respawn seguro tras tres segundos. El último impacto hostil de la misma vida acredita el KO si ocurrió en los últimos seis segundos.
 
-Al descender cerca de una cara exterior se puede quedar colgado. Hay que aguantar tres segundos; después Espacio impulsa hacia arriba y hacia dentro. No hay cuenta atrás; solo «Espacio para subir» cuando está habilitado. Meao, vómito y trampa de caca pueden soltar el agarre. No se puede usar habilidades mientras se está colgado. No se añade caca arrojadiza. Peligros, agarre, subida y rutas requieren playtest humano; ver H4_VALIDATION.md para unidades, pruebas y límites.
+Al descender cerca de una cara exterior se puede quedar colgado. Hay que aguantar medio segundo (LEDGE_CLIMB_WAIT); después Espacio impulsa hacia arriba y hacia dentro. Pulsarlo antes también vale: sube al cumplirse la espera. No hay cuenta atrás; solo «Espacio para subir» cuando está habilitado. Meao, vómito y trampa de caca pueden soltar el agarre. No se puede usar habilidades mientras se está colgado. No se añade caca arrojadiza. Peligros, agarre, subida y rutas requieren playtest humano; ver H4_VALIDATION.md para unidades, pruebas y límites.
 
 ### Cámara detrás y agilidad
 
@@ -159,7 +159,7 @@ Revisión inmediata del usuario: Q/E/R pasan a seleccionar y el izquierdo ejecut
 
 ### Arena ampliada con huecos
 
-A petición del usuario, la base pasa a 32 × 32 m y se eliminan todas las rampas/descansos. Se conservan las plataformas elevadas, accesibles mediante salto y agarre. Cuatro huecos interiores de 4 × 6 o 6 × 4 m llevan al vacío; sus bordes también permiten colgarse y recuperarse tras tres segundos. Hay caminos alrededor. Bots y spawns consideran el suelo real y los márgenes de los huecos. Se reubican hielo y trampolín; no cambian habilidades, cámara, velocidad ni condiciones de KO.
+A petición del usuario, la base pasa a 32 × 32 m y se eliminan todas las rampas/descansos. Se conservan las plataformas elevadas, accesibles mediante salto y agarre. Cuatro huecos interiores de 4 × 6 o 6 × 4 m llevan al vacío; sus bordes también permiten colgarse y recuperarse tras medio segundo. Hay caminos alrededor. Bots y spawns consideran el suelo real y los márgenes de los huecos. Se reubican hielo y trampolín; no cambian habilidades, cámara, velocidad ni condiciones de KO.
 
 ### Ocultar interfaz conservando habilidades
 
@@ -175,7 +175,7 @@ El equilibrio escala fuerza y límite por gravedad/9,81 y damping por su raíz. 
 
 Respuesta de movimiento 9 s⁻¹ (antes 7), freno al invertir dirección ×1,25 sobre la aceleración limitada, solo en suelo sin gracia de impacto. Velocidad 6,5 m/s, aceleración base 24 m/s², gravedad -16 y control aéreo 0,1 conservados. Al soltar se mantiene frenado 8 s⁻¹, sin borrar velocidad. Hielo y movilidad reducida conservan sus multiplicadores.
 
-Margen de salto tras borde 0,10 s y memoria de pulsación previa al aterrizaje 0,12 s. Cada salto consume ambos; no se permite segundo salto aéreo. Caídas desde el spawn no generan margen sin apoyo previo. Stun, estados sin control, impactos y reset limpian la memoria; subir desde agarre sigue requiriendo una pulsación tras los tres segundos. Los cuatro parámetros nuevos se validan y exponen en F2 con unidades. Presets v1 anteriores reciben los valores por defecto.
+Margen de salto tras borde 0,10 s y memoria de pulsación previa al aterrizaje 0,12 s. Cada salto consume ambos; no se permite segundo salto aéreo. Caídas desde el spawn no generan margen sin apoyo previo. Stun, estados sin control, impactos y reset limpian la memoria; subir desde agarre sigue requiriendo una pulsación, válida desde que se está colgado. Los cuatro parámetros nuevos se validan y exponen en F2 con unidades. Presets v1 anteriores reciben los valores por defecto.
 
 ## Revisión H4: alcance del meao
 
@@ -279,7 +279,7 @@ Durante la partida se ven por defecto habilidades, tiempo y ronda. H muestra/ocu
 
 Respawn predeterminado de 2 s, antes 3. Conserva selección de aparición segura fuera de enemigos/peligros/trampas. Mientras cae y reaparece el humano, la cámara abre encuadre hacia suelo de arena en vez de seguir el vacío; vuelve al personaje suavemente y conserva yaw manual. No se añaden inmunidades ni modificaciones de fuerzas del combate.
 
-Agarre: el punto cinemático comienza en el anclaje superior real del torso inclinado y se acerca al borde a velocidad máxima de 3 m/s, evitando corrección posicional instantánea por crear un joint desalineado. Se rechaza captura a velocidades totales superiores a 12 m/s. Espera de 3 s para subir y vulnerabilidad a ataques conservadas; sin cuenta atrás. El torso sigue dinámico, sin teletransporte o asignación de velocidad para agarrar.
+Agarre: el punto cinemático comienza en el anclaje superior real del torso inclinado y se acerca al borde a velocidad máxima de 3 m/s, evitando corrección posicional instantánea por crear un joint desalineado. Se rechaza captura a velocidades totales superiores a 16 m/s. Espera de 0,5 s para subir y vulnerabilidad a ataques conservadas; sin cuenta atrás. El torso sigue dinámico, sin teletransporte o asignación de velocidad para agarrar.
 
 ## Sala P2P inicial
 
@@ -418,3 +418,9 @@ Cada emisor de liquido muestrea una trayectoria central como maximo diez veces p
 ## Controles táctiles
 
 Palanca flotante a la izquierda (zona muerta 0,14 y velocidad analógica). A la derecha, peo como botón principal, con mear, vomitar y cagar en arco encima, y saltar al lado. En El Botín, la caca se recoge sola al tenerla al alcance (1,35 m); con mouse, teclado y mando sigue siendo una tecla. Arrastrar gira la cámara con la sensibilidad del mouse, también desde un botón apretado. La cámara gira sola con la parte lateral de la palanca (hasta 2,2 rad/s). Con la palanca hacia atrás, el personaje da media vuelta una vez y la cámara queda a su espalda. Con la palanca suelta vuelve detrás del personaje. Espera 0,5 s después de arrastrar. Mear dura mientras se mantiene; vomitar carga al mantener y sale al soltar; cagar arma y usa. No cambia balance, cooldowns ni fuerzas. Sensibilidad, tamaños y FPS pendientes de revisión humana en un celular real.
+
+## Alcance del agarre
+
+Valores en LEDGE_REACH (shared/arena), medidos desde el centro del torso. Sobre una caída de 1,6 m o más, o empujando hacia el borde, se alcanza hasta 1,2 m a los lados y 1,4 m por debajo del borde. En los demás casos siguen los límites anteriores: 0,48 m y 1 m. Un cuerpo hasta 0,5 m más allá de una esquina también se agarra.
+
+En El Botín también sirven los costados de las rampas, las barandas y los muros. Con suelo cerca, un muro de más de 1,1 m solo se agarra en el aire y empujando hacia él; quien lleva la caca no se cuelga así, porque colgarse la suelta. No se agarra un muro si al otro lado está el vacío. Si hay una baranda sobre el borde, la subida gana la altura necesaria para pasarla.

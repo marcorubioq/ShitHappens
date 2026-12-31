@@ -10,6 +10,10 @@
 
 - Tres gritos nuevos, hechos en ElevenLabs, se alternan al caer al vacío y se van apagando durante la caída.
 - El grito y el sonido de caída parten apenas la caída no tiene vuelta (sin piso ni borde al alcance), no al llegar al fondo. Si el jugador se salva, se cortan. Sin cambios de simulación ni de red.
+## Colgarse más fácil
+
+- Al caer cerca de un borde, el personaje se agarra desde más lejos, también en las esquinas. En El Botín también se cuelga de rampas, barandas y muros.
+- Estando colgado se puede subir a los 0,5 s, antes 3 s. Si se pulsa saltar antes, sube al cumplirse ese tiempo.
 
 ## Controles táctiles
 
