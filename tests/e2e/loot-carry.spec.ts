@@ -20,8 +20,14 @@ test('F collects a normal, shows overhead carry, preserves jump/attack and relea
     { x: 0, z: -2 },
     { x: 0, z: 0 },
   ];
+  let held = '';
+  const release = async () => {
+    if (held) await page.keyboard.up(held);
+    held = '';
+  };
   for (const point of points) {
-    for (let i = 0; i < 70; i++) {
+    await release();
+    for (let i = 0; i < 150; i++) {
       const p = await page.evaluate(() => ({
         x: Number(
           document.querySelector('[data-testid="position-x"]')?.textContent,
@@ -34,8 +40,17 @@ test('F collects a normal, shows overhead carry, preserves jump/attack and relea
             .cameraYaw,
         ),
       }));
-      const dx = point.x - p.x,
-        dz = point.z - p.z,
+      // The loot is a loose ball: bumping it on arrival sends it rolling, so the
+      // last leg follows it instead of walking to where it first was.
+      const goal =
+        point === points.at(-1)
+          ? {
+              x: Number(await hud.getAttribute('data-x')),
+              z: Number(await hud.getAttribute('data-z')),
+            }
+          : point;
+      const dx = goal.x - p.x,
+        dz = goal.z - p.z,
         distance = Math.hypot(dx, dz);
       if (point === points.at(-1)) {
         // The character coasts, so keep correcting until it is really in reach.
@@ -53,8 +68,20 @@ test('F collects a normal, shows overhead carry, preserves jump/attack and relea
       ];
       choices.sort((a, b) => b.x * dx + b.z * dz - (a.x * dx + a.z * dz));
       const key = choices[0]!.key;
+      if (distance > 3) {
+        // Keep running: short taps slide back down the station ramp, and on a
+        // slow machine that climb alone can use up the whole test.
+        if (held !== key) {
+          await release();
+          await page.keyboard.down(key);
+          held = key;
+        }
+        await page.waitForTimeout(60);
+        continue;
+      }
+      await release();
       await page.keyboard.down(key);
-      await page.waitForTimeout(distance > 3 ? 180 : distance > 1.2 ? 110 : 50);
+      await page.waitForTimeout(distance > 1.2 ? 110 : 50);
       await page.keyboard.up(key);
       await page.waitForTimeout(230);
     }
