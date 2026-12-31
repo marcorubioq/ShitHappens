@@ -6,7 +6,7 @@ import { createSkinTexture, pictureUv, swatchUv } from './skin';
 import type { Swatch } from './skin';
 
 /**
- * The main character, modelled from Adrian's front, side and back drawings.
+ * The main character, modelled from the front, side and back views Adrian provided.
  * Metres, facing +Z, origin at the centre of the physical capsule (soles at
  * -0.7). One skinned mesh and one texture: a single draw call per player.
  */

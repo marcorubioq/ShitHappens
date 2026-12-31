@@ -368,4 +368,4 @@ Mecánica pedida por el usuario para el botón de recoger: 2 s de agarre y lanza
 
 ## Personaje principal
 
-Modelo 3D hecho por código a partir del dibujo de Adrian (frente, lado y espalda), en apps/client/src/rendering/character. Una malla con huesos y una textura por color: una sola llamada de dibujo por jugador. Pendientes la revisión de Adrian y los FPS en un Android real.
+Modelo 3D hecho por código a partir del dibujo que pasó Adrian (frente, lado y espalda), en apps/client/src/rendering/character. Una malla con huesos y una textura por color: una sola llamada de dibujo por jugador. Pendientes la revisión de Adrian y los FPS en un Android real.
