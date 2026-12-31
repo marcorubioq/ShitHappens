@@ -585,8 +585,8 @@ test('procedural character poses follow walking, airborne motion and attacks and
   await grounded(page);
   const canvas = page.locator('canvas');
   await page.keyboard.down('KeyW');
-  await expect(canvas).toHaveAttribute('data-character-animation', 'walk');
-  await page.screenshot({ path: 'test-results/h4-anim-walk.png' });
+  await expect(canvas).toHaveAttribute('data-character-animation', 'run');
+  await page.screenshot({ path: 'test-results/h4-anim-run.png' });
   await page.keyboard.up('KeyW');
   await page.waitForTimeout(450);
   await freeMouse(page);

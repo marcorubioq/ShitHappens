@@ -11,6 +11,12 @@ import { CharacterGestures } from './character-gestures';
 import type { GestureContext } from './character-gestures';
 import { gripHands } from './grip-hands';
 
+/** Total forward lean of a sprint; the physical torso already supplies most of it. */
+const RUN_LEAN = 0.75;
+/** Head tilt that keeps the eyes looking ahead while the torso leans. */
+const RUN_LOOK_UP = 0.2;
+const HEAD_PIVOT = 0.275;
+
 /** Original procedural placeholder. Squash/stretch never changes colliders. */
 export function createCharacterView(scene: THREE.Scene, color = '#d9f76a') {
   const root = new THREE.Group();
@@ -111,6 +117,37 @@ export function createCharacterView(scene: THREE.Scene, color = '#d9f76a') {
   const visualOffset = new THREE.Vector3();
   const leanRotation = new THREE.Quaternion();
   const leanEuler = new THREE.Euler();
+  const heading = new THREE.Quaternion();
+  const forward = new THREE.Vector3();
+  const torsoUp = new THREE.Vector3();
+  const joint = new THREE.Vector3();
+  const limbAxis = new THREE.Vector3();
+  const limbRotation = new THREE.Quaternion();
+  /** Blends one limb from its usual pose to a sprint pose hanging from its joint. */
+  function sprintLimb(
+    mesh: THREE.Mesh,
+    index: number,
+    run: number,
+    swing: number,
+  ) {
+    const side = index % 2 ? 1 : -1;
+    const arm = index < 2;
+    joint
+      .set(side * (arm ? 0.33 : 0.16), arm ? 0.2 : -0.3, 0)
+      .multiply(root.scale)
+      .applyQuaternion(root.quaternion)
+      .add(root.position);
+    // Arms trail straight back; legs stride under the hips despite the lean.
+    if (arm) limbAxis.set(side * 0.2, 0.2 + swing * 0.12, -1);
+    else limbAxis.set(0, -Math.cos(swing * 1.4), Math.sin(swing * 1.4));
+    limbAxis.normalize().applyQuaternion(heading);
+    const length = arm ? 1.65 : 1.5;
+    joint.addScaledVector(limbAxis, (arm ? 0.19 : 0.14) * length);
+    limbRotation.setFromUnitVectors(up, limbAxis.negate());
+    mesh.position.lerp(joint, run);
+    mesh.quaternion.slerp(limbRotation, run);
+    mesh.scale.y = 1 + (length - 1) * run;
+  }
   let simpleShadows = false;
   return {
     setSimpleShadows(value: boolean) {
@@ -173,9 +210,27 @@ export function createCharacterView(scene: THREE.Scene, color = '#d9f76a') {
       if (!passive)
         root.position.y +=
           motion.bob + gesture.bob - Math.max(0, 1 - stretch) * 0.45;
+      const run = passive || supports ? 0 : motion.run;
+      heading.setFromAxisAngle(up, snapshot.facing);
+      forward.set(0, 0, 1).applyQuaternion(heading);
+      torsoUp.copy(up).applyQuaternion(root.quaternion);
+      const lean = motion.lean + (fartPose?.lean ?? 0);
+      const runLean =
+        run *
+        Math.max(
+          0,
+          RUN_LEAN - lean - Math.atan2(torsoUp.dot(forward), torsoUp.y),
+        );
+      const lookUp = run * RUN_LOOK_UP;
+      face.rotation.x = -lookUp;
+      face.position.set(
+        0,
+        HEAD_PIVOT * (1 - Math.cos(lookUp)),
+        HEAD_PIVOT * Math.sin(lookUp),
+      );
       leanRotation.setFromEuler(
         leanEuler.set(
-          motion.lean + gesture.lean + (fartPose?.lean ?? 0),
+          lean + gesture.lean + runLean,
           gesture.twist,
           motion.roll + gesture.roll,
         ),
@@ -245,6 +300,7 @@ export function createCharacterView(scene: THREE.Scene, color = '#d9f76a') {
         mesh.rotateZ(
           -side * (motion.spread + gesture.spread) * (index < 2 ? 0.65 : 0.2),
         );
+        if (run > 0.001) sprintLimb(mesh, index, run, motion.swing[index]!);
       }
     },
     resetAnimation(respawn = false) {

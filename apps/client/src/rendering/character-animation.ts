@@ -9,6 +9,7 @@ export interface CharacterPose {
     | 'stun'
     | 'idle'
     | 'walk'
+    | 'run'
     | 'takeoff'
     | 'rise'
     | 'fall'
@@ -28,6 +29,8 @@ export interface CharacterPose {
   spread: number;
   mouth: number;
   gait: number;
+  /** 0 walks normally; 1 sprints leaning forward with both arms trailing behind. */
+  run: number;
 }
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value));
@@ -58,6 +61,7 @@ export class CharacterAnimation {
       spread: 0,
       mouth: 1,
       gait: 0,
+      run: 0,
     };
   }
   reset() {
@@ -123,6 +127,13 @@ export class CharacterAnimation {
         this.phase += Math.min(speed, 8) * dt * 3.6;
         desired.gait = gait;
         desired.mode = gait > 0.08 ? 'walk' : 'idle';
+        const forward =
+          body.body.velocity.x * Math.sin(body.facing) +
+          body.body.velocity.z * Math.cos(body.facing);
+        // Strafing, backing up and slow walking keep the ordinary steps.
+        const busy = !!combat?.channeling || !!combat?.windup || this.burst > 0;
+        desired.run = busy || gait === 0 ? 0 : clamp((forward - 3) / 2, 0, 1);
+        if (desired.run > 0.5) desired.mode = 'run';
         const stride = Math.sin(this.phase) * gait;
         desired.swing = [
           -stride * 0.6,
@@ -190,6 +201,7 @@ export class CharacterAnimation {
     ) {
       desired.mode = 'stun';
       desired.gait = 0;
+      desired.run = 0;
       desired.spread = 0.5;
       desired.mouth = 2.5;
       desired.swing = [-0.45, -0.45, 0, 0];
@@ -204,6 +216,7 @@ export class CharacterAnimation {
       'spread',
       'mouth',
       'gait',
+      'run',
     ] as const)
       this.pose[key] += (desired[key] - this.pose[key]) * alpha;
     for (let i = 0; i < 4; i++)

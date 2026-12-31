@@ -237,6 +237,8 @@ La IA puede aproximarse para un salto de cabeza desde su órbita cuando el coold
 
 Animación visual por estados: respiración mínima en reposo; pasos alternados y balanceo ligados a velocidad; compresión inmediata de despegue sin retrasar salto físico, extensión ascendente, brazos abiertos al caer, compresión de aterrizaje y recuperación; poses de orine, preparación/expulsión de vómito, cuclillas de caca, rebote y stun. El peo conserva su resorte de squash/stretch. Caído/derribado usa transforms del ragdoll, sin ciclo de caminata ni pose de ataque por encima. Agarre conserva manos ancladas.
 
+Carrera: con velocidad frontal entre 3 y 5 m/s entra de forma gradual la pose de sprint (inclinación total de 0,75 rad, brazos hacia atrás, zancada bajo la cadera). No se aplica de lado, hacia atrás, en el aire, atacando, aturdido ni con las manos ocupadas. Solo presentación.
+
 El perfil de gas de arena usa opacidad 0,36, vida 1,35 s y tamaño final 0,72, con desvanecimiento a menos de 3 m de cámara. El laboratorio independiente conserva su perfil y distorsión opcional; los líquidos no cambian.
 
 ### Meao con mayor empuje

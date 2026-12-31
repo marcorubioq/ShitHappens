@@ -210,6 +210,58 @@ it('walks with alternating limbs based on speed, pauses exactly and never edits 
   for (let i = 0; i < 60; i++) animation.update(snapshot, 1 / 60);
   expect(animation.update(snapshot, 1 / 60).gait).toBeLessThan(0.01);
 });
+it('sprints with both arms trailing behind only when running forward and free to act', () => {
+  const pose = (vz: number, facing = 0, state?: CombatStateSnapshot) => {
+    const animation = new CharacterAnimation(),
+      snapshot = body();
+    snapshot.facing = facing;
+    snapshot.body.velocity.z = vz;
+    for (let i = 0; i < 60; i++) animation.update(snapshot, 1 / 60, state);
+    return animation.update(snapshot, 1 / 60, state);
+  };
+  expect(pose(6).mode).toBe('run');
+  expect(pose(6).run).toBeGreaterThan(0.95);
+  expect(pose(2.5).mode).toBe('walk');
+  expect(pose(6, Math.PI / 2).run).toBeLessThan(0.01);
+  expect(pose(6, Math.PI).run).toBeLessThan(0.01);
+  expect(pose(6, 0, { ...combat(), channeling: true }).run).toBeLessThan(0.01);
+  expect(pose(6, 0, { ...combat(), stunRemaining: 1 }).run).toBeLessThan(0.01);
+
+  for (const facing of [0, Math.PI / 2, -2]) {
+    const scene = new THREE.Scene(),
+      view = createCharacterView(scene),
+      snapshot = body();
+    snapshot.facing = facing;
+    snapshot.body.rotation = {
+      x: 0,
+      y: Math.sin(facing / 2),
+      z: 0,
+      w: Math.cos(facing / 2),
+    };
+    const ahead = new THREE.Vector3(Math.sin(facing), 0, Math.cos(facing));
+    snapshot.body.velocity = { x: ahead.x * 6, y: 0, z: ahead.z * 6 };
+    snapshot.limbs = [0, 1, 2, 3].map((i) => ({
+      ...structuredClone(snapshot.body),
+      id: `limb-${i}`,
+    }));
+    const original = structuredClone(snapshot);
+    for (let i = 0; i < 60; i++) view.update(snapshot, 1 / 60);
+    const root = scene.getObjectByName('character-body')!;
+    const lean = new THREE.Vector3(0, 1, 0).applyQuaternion(root.quaternion);
+    expect(lean.dot(ahead)).toBeGreaterThan(0.6);
+    const arms = scene.children
+      .filter((child) => child instanceof THREE.Mesh && child.visible)
+      .slice(0, 2);
+    for (const arm of arms) {
+      const shoulder = new THREE.Vector3(0, 0.2, 0)
+        .applyQuaternion(root.quaternion)
+        .add(root.position);
+      expect(arm.position.clone().sub(shoulder).dot(ahead)).toBeLessThan(-0.2);
+    }
+    expect(snapshot).toEqual(original);
+    view.dispose();
+  }
+});
 it('reads takeoff, falling, landing, ragdoll and recovery as separate physical states', () => {
   const animation = new CharacterAnimation(),
     snapshot = body();

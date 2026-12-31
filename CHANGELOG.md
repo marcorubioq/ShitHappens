@@ -1,5 +1,9 @@
 # Changelog
 
+## Correr como Naruto
+
+- Al correr hacia delante a buena velocidad, el personaje inclina el torso y lleva los dos brazos estirados hacia atrás. Vale para jugadores y bots. Andando despacio, de lado, hacia atrás, atacando o cargando una caca se ve como antes. Es solo visual: la velocidad, los choques y la red no cambian.
+
 ## Controles táctiles
 
 - En un celular aparecen una palanca, los botones de las habilidades y el de saltar. En El Botín la caca se recoge sola al pasar sobre ella. Arrastrar el lado derecho, o un botón apretado, gira la cámara. Cada botón muestra su recarga, y la carga del vómito o la orina que queda.
