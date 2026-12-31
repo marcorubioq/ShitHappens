@@ -28,6 +28,7 @@ test('F collects a normal, shows overhead carry, preserves jump/attack and relea
   for (const point of points) {
     await release();
     for (let i = 0; i < 150; i++) {
+      // One read, so a slow machine cannot mix an old position with a newer ball.
       const p = await page.evaluate(() => ({
         x: Number(
           document.querySelector('[data-testid="position-x"]')?.textContent,
@@ -39,14 +40,19 @@ test('F collects a normal, shows overhead carry, preserves jump/attack and relea
           document.querySelector<HTMLCanvasElement>('#scene canvas')?.dataset
             .cameraYaw,
         ),
+        loot: {
+          ...document.querySelector<HTMLElement>(
+            '[role="status"][aria-label="Mercancia"]',
+          )!.dataset,
+        },
       }));
       // The loot is a loose ball: bumping it on arrival sends it rolling, so the
       // last leg follows it instead of walking to where it first was.
       const goal =
         point === points.at(-1)
           ? {
-              x: Number(await hud.getAttribute('data-x')),
-              z: Number(await hud.getAttribute('data-z')),
+              x: Number(p.loot.x),
+              z: Number(p.loot.z),
             }
           : point;
       const dx = goal.x - p.x,
@@ -54,7 +60,9 @@ test('F collects a normal, shows overhead carry, preserves jump/attack and relea
         distance = Math.hypot(dx, dz);
       if (point === points.at(-1)) {
         // The character coasts, so keep correcting until it is really in reach.
-        if (await hud.getAttribute('data-target')) {
+        if (p.loot.target) {
+          // A key still held here would run the carrier into the far station.
+          await release();
           await page.keyboard.press('KeyF');
           await page.waitForTimeout(230);
         }
@@ -86,6 +94,7 @@ test('F collects a normal, shows overhead carry, preserves jump/attack and relea
       await page.waitForTimeout(230);
     }
   }
+  await release();
   await expect(hud).toHaveAttribute('data-carrier', 'player-0');
   await page.waitForTimeout(400);
   await page.screenshot({ path: info.outputPath('normal-overhead-carry.png') });
