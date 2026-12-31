@@ -1,5 +1,11 @@
 # Changelog
 
+## P2P — recorte de snapshots
+
+- La configuración, los nombres, los colores y los slots viajan solo al empezar o cuando cambian, por el canal fiable. Los demás estados se redondean a 3 decimales y omiten datos de depuración: el invitado ve "—" en esos campos del panel auxiliar.
+- La cuenta atrás envía 20 estados por segundo en lugar de 60.
+- Protocolo P2P versión 3: todos los jugadores deben usar la misma versión del juego.
+
 ## Diagnóstico de rendimiento del invitado
 
 - F2 muestra FPS, tiempo medio y pico por fotograma, cadencia de estados del anfitrión y mayor intervalo entre estados.

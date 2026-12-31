@@ -1,4 +1,4 @@
-import { NO_ABILITIES } from '@sh/shared';
+import { fixedDataKey, NO_ABILITIES } from '@sh/shared';
 import type {
   PlayerInput,
   TrainingSnapshot,
@@ -47,6 +47,9 @@ export class PeerGame {
     );
   }
   private sent = 0;
+  private steps = 0;
+  private revision = 0;
+  private fixedData = '';
   private received = -1;
   private epoch = 0;
   constructor(hooks: {
@@ -113,10 +116,15 @@ export class PeerGame {
   }
   reset() {
     this.sent = 0;
+    this.fixedData = '';
     this.received = -1;
     this.epoch = 0;
     this.clearInputs();
     this.inputs.clear();
+  }
+  /** One state per three 60 Hz steps. The tick is frozen during the countdown. */
+  stepped(snapshot: TrainingSnapshot) {
+    if (++this.steps % 3 === 0) this.broadcast(snapshot, false);
   }
   broadcast(
     snapshot: TrainingSnapshot,
@@ -130,12 +138,25 @@ export class PeerGame {
       this.epoch++;
       this.room.playing();
     }
+    const fixedData = fixedDataKey(snapshot);
+    const full = start || fixedData !== this.fixedData;
+    if (full) {
+      this.fixedData = fixedData;
+      this.revision++;
+    }
     this.room.send(
       {
         type: start ? 'start' : 'frame',
-        frame: { seq: this.sent++, epoch: this.epoch, paused, snapshot },
+        frame: {
+          seq: this.sent++,
+          epoch: this.epoch,
+          paused,
+          revision: this.revision,
+          full,
+          snapshot,
+        },
       },
-      start || reliable,
+      full || reliable,
     );
   }
   sendInput(command: PlayerInput) {

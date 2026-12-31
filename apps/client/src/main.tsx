@@ -486,8 +486,7 @@ async function start() {
           );
           stepTime += performance.now() - start;
           currentSnapshot = simulation.snapshot();
-          if (host() && currentSnapshot.tick % 3 === 0)
-            peer.broadcast(currentSnapshot, false);
+          if (host()) peer.stepped(currentSnapshot);
           if (
             currentSnapshot.match &&
             currentSnapshot.match.phase !== 'playing'

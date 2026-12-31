@@ -7,6 +7,7 @@ import {
 } from '@sh/shared';
 import type {
   NetworkStatus,
+  PeerFrame,
   PeerMessage,
   PeerRole,
   RoomSettings,
@@ -44,6 +45,8 @@ interface Link {
   ping: { token: number; sentAt: number } | null;
   rttMs: number | null;
   iceWarning: string | null;
+  /** Last full frame; trimmed frames are rebuilt from it. */
+  base: PeerFrame | null;
 }
 const idle = (): NetworkStatus => ({
   role: null,
@@ -353,6 +356,7 @@ export class PeerRoom {
       ping: null,
       rttMs: null,
       iceWarning: null,
+      base: null,
     };
     this.links.set(id, link);
     link.timeout = setTimeout(
@@ -436,11 +440,14 @@ export class PeerRoom {
     channel.onmessage = (e) => {
       if (typeof e.data !== 'string') return;
       link.seen = performance.now();
-      const m = decodePeerMessage(e.data);
+      const m = decodePeerMessage(e.data, link.base);
       if (!m) {
         if (++link.bad >= 3) this.drop(id, 'Datos incompatibles.');
         return;
       }
+      if (m.type === 'stale') return;
+      if ((m.type === 'start' || m.type === 'frame') && m.frame.full)
+        link.base = m.frame;
       if (m.type === 'ping') {
         this.send({ type: 'pong', time: m.time }, true, id);
         return;
@@ -464,7 +471,7 @@ export class PeerRoom {
       this.hooks.message(m, id);
     };
     channel.onclose = () => {
-      if (this.links.get(id) === link) this.drop(id, 'El jugador salio.');
+      if (this.links.get(id) === link) this.drop(id, 'El jugador salió.');
     };
     channel.onerror = () => {
       if (this.links.get(id) === link) this.drop(id, 'Error en la conexión.');
