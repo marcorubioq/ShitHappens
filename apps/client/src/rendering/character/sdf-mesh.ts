@@ -44,13 +44,15 @@ export const limb =
 /** Union whose seams melt together over `k` metres. */
 export const blend =
   (k: number, ...fields: Field[]): Field =>
-  (x, y, z) =>
-    fields
-      .map((field) => field(x, y, z))
-      .reduce((a, b) => {
-        const h = Math.max(k - Math.abs(a - b), 0) / k;
-        return Math.min(a, b) - (h * h * k) / 4;
-      });
+  (x, y, z) => {
+    let a = fields[0]!(x, y, z);
+    for (let i = 1; i < fields.length; i++) {
+      const b = fields[i]!(x, y, z);
+      const h = Math.max(k - Math.abs(a - b), 0) / k;
+      a = Math.min(a, b) - (h * h * k) / 4;
+    }
+    return a;
+  };
 
 function gradient(field: Field, p: THREE.Vector3, out: THREE.Vector3) {
   const e = 0.002;

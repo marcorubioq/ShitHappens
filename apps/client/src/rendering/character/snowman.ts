@@ -309,3 +309,51 @@ export function buildSnowman(cut: Cut): THREE.BufferGeometry {
   geometry.name = 'snowman';
   return geometry;
 }
+
+/** Its rough inner body, which casts the shadow. */
+export function buildSnowmanShadow(): THREE.BufferGeometry {
+  const { shoulder, hip, arm, leg } = SNOWMAN_RIG;
+  const dark = (geometry: THREE.BufferGeometry, bone: BoneName) =>
+    finish(geometry, 'ink', only(bone));
+  const parts = [
+    dark(ball(0, -0.17, 0, [0.19, 0.22, 0.19], 8), 'body'),
+    dark(ball(0, 0.06, 0, [0.12, 0.14, 0.12], 6), 'body'),
+    dark(ball(0, 0.43, 0, [0.22, 0.19, 0.2], 8), 'head'),
+    // Hat brim, crown and carrot give the shadow its shape.
+    dark(
+      new THREE.CylinderGeometry(0.33, 0.33, 0.02, 12).translate(0, 0.56, 0),
+      'head',
+    ),
+    dark(
+      new THREE.CylinderGeometry(0.16, 0.2, 0.2, 8).translate(0, 0.67, 0),
+      'head',
+    ),
+    dark(twig([0, 0.4, 0.2], [0, 0.42, 0.55], 0.035, 0.006), 'head'),
+  ];
+  for (const [side, name] of [
+    [-1, 'left'],
+    [1, 'right'],
+  ] as const) {
+    const sx = side * shoulder.x,
+      hx = side * hip.x,
+      wrist = shoulder.y - arm,
+      knee = hip.y - leg / 2,
+      ankle = hip.y - leg;
+    parts.push(
+      dark(
+        twig([sx, shoulder.y, 0], [sx, wrist, 0], 0.018, 0.014),
+        `arm-${name}`,
+      ),
+      ...[-0.07, 0.005, 0.075].map((x) =>
+        dark(
+          twig([sx, wrist, 0], [sx + x, wrist - 0.09, 0], 0.012, 0.007),
+          `hand-${name}`,
+        ),
+      ),
+      dark(twig([hx, hip.y, 0], [hx, knee, 0], 0.065, 0.065), `leg-${name}`),
+      dark(twig([hx, knee, 0], [hx, ankle, 0], 0.065, 0.07), `knee-${name}`),
+      dark(ball(hx, ankle - 0.04, 0.03, [0.08, 0.05, 0.1], 6), `foot-${name}`),
+    );
+  }
+  return mergeGeometries(parts);
+}

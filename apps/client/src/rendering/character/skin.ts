@@ -146,53 +146,78 @@ const FIRST_PLAYER = PARTICIPANT_COLORS[0];
 const scarfColor = (color: string) =>
   color === FIRST_PLAYER ? '#e0263a' : color;
 
+type Paint = (px: number, py: number) => string;
+const parsed = new Map<string, readonly [number, number, number]>();
+function rgb(hex: string) {
+  let value = parsed.get(hex);
+  if (!value) {
+    const n = parseInt(hex.slice(1), 16);
+    value = [n >> 16, (n >> 8) & 255, n & 255];
+    parsed.set(hex, value);
+  }
+  return value;
+}
+/** Paints one quarter, averaging four samples per pixel for soft edges. */
+function paint(data: Uint8Array, u: number, v: number, sample: Paint) {
+  const centred = (value: number) => (value - HALF / 2) / (HALF / 2 - 4);
+  for (let y = 0; y < HALF; y++)
+    for (let x = 0; x < HALF; x++) {
+      const at = ((y + v) * SIZE + x + u) * 4;
+      let r = 0,
+        g = 0,
+        b = 0;
+      for (let i = 0; i < 4; i++) {
+        const value = rgb(
+          sample(
+            centred(x + 0.25 + (i & 1) / 2),
+            centred(y + 0.25 + (i >> 1) / 2),
+          ),
+        );
+        r += value[0];
+        g += value[1];
+        b += value[2];
+      }
+      data[at] = r / 4;
+      data[at + 1] = g / 4;
+      data[at + 2] = b / 4;
+      data[at + 3] = 255;
+    }
+}
+/** The pictures that no player colour changes, painted once per character. */
+const common: Partial<Record<Look, Uint8Array>> = {};
+function commonPictures(look: Look): Uint8Array {
+  const data = new Uint8Array(SIZE * SIZE * 4);
+  if (look === 'snowman')
+    paint(data, HALF, HALF, (_, y) => carrot(y, snowPalette().claw));
+  else {
+    paint(data, HALF, 0, eye);
+    paint(data, HALF, HALF, (x) => stripe(0.5 + x / 2));
+  }
+  return data;
+}
+
 /** One small picture per character and player colour. */
 export function createSkinTexture(
   color: string,
   look: Look = 'cat',
 ): THREE.DataTexture {
-  const snow = look === 'snowman';
-  const colors = snow ? snowPalette() : palette(color);
-  const light = `#${new THREE.Color(color)
-    .lerp(new THREE.Color('#ffffff'), 0.4)
-    .getHexString()}`;
-  const parsed = new Map<string, readonly [number, number, number]>();
-  const rgb = (hex: string) => {
-    let value = parsed.get(hex);
-    if (!value) {
-      const n = parseInt(hex.slice(1), 16);
-      value = [n >> 16, (n >> 8) & 255, n & 255];
-      parsed.set(hex, value);
+  const data = (common[look] ??= commonPictures(look)).slice();
+  const colors = look === 'snowman' ? snowPalette() : palette(color);
+  for (let y = 0; y < HALF; y++)
+    for (let x = 0; x < HALF; x++) {
+      const index = Math.floor(x / 32) + 4 * Math.floor(y / 32);
+      data.set(rgb(colors[SWATCHES[index] ?? 'body']), (y * SIZE + x) * 4);
+      data[(y * SIZE + x) * 4 + 3] = 255;
     }
-    return value;
-  };
-  const sample = (px: number, py: number): string => {
-    if (px < HALF && py < HALF)
-      return colors[
-        SWATCHES[Math.floor(px / 32) + 4 * Math.floor(py / 32)] ?? 'body'
-      ];
-    const x = ((px % HALF) - HALF / 2) / (HALF / 2 - 4),
-      y = ((py % HALF) - HALF / 2) / (HALF / 2 - 4);
-    if (snow)
-      return px < HALF ? scarf(x, scarfColor(color)) : carrot(y, colors.claw);
-    if (py < HALF) return eye(x, y);
-    return px < HALF ? belly(x, y, light) : stripe(0.5 + x / 2);
-  };
-  const data = new Uint8Array(SIZE * SIZE * 4);
-  for (let y = 0; y < SIZE; y++)
-    for (let x = 0; x < SIZE; x++) {
-      const at = (y * SIZE + x) * 4;
-      for (const [dx, dy] of [
-        [0.25, 0.25],
-        [0.75, 0.25],
-        [0.25, 0.75],
-        [0.75, 0.75],
-      ]) {
-        const value = rgb(sample(x + dx!, y + dy!));
-        for (let c = 0; c < 3; c++) data[at + c]! += value[c]! / 4;
-      }
-      data[at + 3] = 255;
-    }
+  if (look === 'snowman') {
+    const wool = scarfColor(color);
+    paint(data, 0, HALF, (x) => scarf(x, wool));
+  } else {
+    const light = `#${new THREE.Color(color)
+      .lerp(new THREE.Color('#ffffff'), 0.4)
+      .getHexString()}`;
+    paint(data, 0, HALF, (x, y) => belly(x, y, light));
+  }
   const texture = new THREE.DataTexture(data, SIZE, SIZE);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.magFilter = THREE.LinearFilter;
