@@ -7,6 +7,7 @@ import type {
   CombatStateSnapshot,
 } from '@sh/shared';
 import { createCharacterModel, RIG } from './character/model';
+import type { Detail } from './character/model';
 import { CharacterAnimation } from './character-animation';
 import { CharacterGestures } from './character-gestures';
 import type { GestureContext } from './character-gestures';
@@ -27,8 +28,12 @@ const STRIDE = 0.34;
 const HIDDEN = 0.001;
 
 /** The main character. Squash/stretch never changes colliders. */
-export function createCharacterView(scene: THREE.Scene, color = '#a800ff') {
-  const model = createCharacterModel(color);
+export function createCharacterView(
+  scene: THREE.Scene,
+  color = '#a800ff',
+  detail: Detail = 'full',
+) {
+  const model = createCharacterModel(color, detail);
   const { mesh, bones } = model;
   const root = bones.body;
   root.name = 'character-body';

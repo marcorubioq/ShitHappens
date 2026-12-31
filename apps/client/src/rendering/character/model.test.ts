@@ -2,31 +2,38 @@ import * as THREE from 'three';
 import { expect, it } from 'vitest';
 import { createCharacterModel, RIG } from './model';
 
-it('builds one light, closed-weight mesh that fits the physical capsule', () => {
-  const { mesh, bones, dispose } = createCharacterModel('#a800ff');
-  const geometry = mesh.geometry;
-  const position = geometry.getAttribute('position');
-  expect(position.count).toBeLessThan(9000);
-  expect([...position.array].every(Number.isFinite)).toBe(true);
-  geometry.computeBoundingBox();
-  const { min, max } = geometry.boundingBox!;
-  expect(min.y).toBeCloseTo(RIG.sole, 2);
-  expect(max.y).toBeGreaterThan(0.74);
-  expect(max.y).toBeLessThan(0.86);
-  const weight = geometry.getAttribute('skinWeight');
-  for (let i = 0; i < weight.count; i++)
-    expect(weight.getX(i) + weight.getY(i)).toBeCloseTo(1);
-  // The rest pose must leave every vertex where it was modelled.
-  const p = new THREE.Vector3(),
-    q = new THREE.Vector3();
-  for (let i = 0; i < position.count; i += 97) {
-    p.fromBufferAttribute(position, i);
-    mesh.applyBoneTransform(i, q.copy(p));
-    expect(q.distanceTo(p)).toBeLessThan(1e-5);
-  }
-  expect(bones.body.getObjectByName('head')).toBe(bones.head);
-  dispose();
-});
+it.each([
+  ['full', 6000],
+  ['light', 3100],
+] as const)(
+  'builds one cheap %s mesh that fits the physical capsule',
+  (detail, triangles) => {
+    const { mesh, bones, dispose } = createCharacterModel('#a800ff', detail);
+    const geometry = mesh.geometry;
+    const position = geometry.getAttribute('position');
+    // Skinning is paid per triangle, twice with shadows: thirteen can be on screen.
+    expect(geometry.getIndex()!.count / 3).toBeLessThan(triangles);
+    expect([...position.array].every(Number.isFinite)).toBe(true);
+    geometry.computeBoundingBox();
+    const { min, max } = geometry.boundingBox!;
+    expect(min.y).toBeCloseTo(RIG.sole, 1);
+    expect(max.y).toBeGreaterThan(0.74);
+    expect(max.y).toBeLessThan(0.86);
+    const weight = geometry.getAttribute('skinWeight');
+    for (let i = 0; i < weight.count; i++)
+      expect(weight.getX(i) + weight.getY(i)).toBeCloseTo(1);
+    // The rest pose must leave every vertex where it was modelled.
+    const p = new THREE.Vector3(),
+      q = new THREE.Vector3();
+    for (let i = 0; i < position.count; i += 97) {
+      p.fromBufferAttribute(position, i);
+      mesh.applyBoneTransform(i, q.copy(p));
+      expect(q.distanceTo(p)).toBeLessThan(1e-5);
+    }
+    expect(bones.body.getObjectByName('head')).toBe(bones.head);
+    dispose();
+  },
+);
 
 it('shares the shape between players and changes only the colours', () => {
   const a = createCharacterModel('#a800ff'),

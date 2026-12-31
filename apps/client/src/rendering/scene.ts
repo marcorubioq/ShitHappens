@@ -333,7 +333,11 @@ export function createScene(
       for (const participant of snapshot.participants) {
         let view = characters.get(participant.id);
         if (!view) {
-          view = createCharacterView(scene, participant.color);
+          view = createCharacterView(
+            scene,
+            participant.color,
+            participant.id === human.id ? 'full' : 'light',
+          );
           characters.set(participant.id, view);
         }
         if (

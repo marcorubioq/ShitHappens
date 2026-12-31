@@ -369,3 +369,5 @@ Mecánica pedida por el usuario para el botón de recoger: 2 s de agarre y lanza
 ## Personaje principal
 
 Modelo 3D hecho por código a partir del dibujo que pasó Adrian (frente, lado y espalda), en apps/client/src/rendering/character. Una malla con huesos y una textura por color: una sola llamada de dibujo por jugador. Pendientes la revisión de Adrian y los FPS en un Android real.
+
+El jugador local y el podio usan la versión detallada (unos 5.700 triángulos); los demás, una liviana (unos 2.900), para que trece personajes no bajen los FPS.

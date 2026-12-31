@@ -21,6 +21,18 @@ export const RIG = {
   sole: -0.7,
 } as const;
 
+/** Grid cells in metres, and how finely round pieces are cut. */
+const DETAIL = {
+  /** The local player and the podium. */
+  full: { body: 0.046, arm: 0.04, leg: 0.044, hair: 0.028, round: 0.8 },
+  /** Everybody else: seen from further away, up to twelve at a time. */
+  light: { body: 0.066, arm: 0.052, leg: 0.056, hair: 0.04, round: 0.5 },
+} as const;
+export type Detail = keyof typeof DETAIL;
+type Cut = (typeof DETAIL)[Detail];
+const cuts = (cut: Cut, segments: number) =>
+  Math.max(4, Math.round(segments * cut.round));
+
 const REST = {
   body: [null, 0, 0, 0],
   head: ['body', 0, RIG.neck, 0],
@@ -103,9 +115,9 @@ const ball = (
   y: number,
   z: number,
   r: readonly [number, number, number],
-  detail = 10,
+  detail: number,
 ) =>
-  new THREE.SphereGeometry(1, detail, Math.ceil(detail * 0.7))
+  new THREE.SphereGeometry(1, detail, Math.max(3, Math.ceil(detail * 0.7)))
     .scale(...r)
     .translate(x, y, z);
 const tube = (points: number[][], radius: number, segments: number) =>
@@ -113,10 +125,10 @@ const tube = (points: number[][], radius: number, segments: number) =>
     new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))),
     segments,
     radius,
-    5,
+    4,
   );
 
-function face(): THREE.BufferGeometry[] {
+function face(cut: Cut): THREE.BufferGeometry[] {
   const parts: THREE.BufferGeometry[] = [];
   for (const [side, bone] of [
     [-1, 'eye-left'],
@@ -130,8 +142,8 @@ function face(): THREE.BufferGeometry[] {
     // Slightly domed button, then its thick black rim.
     const button = new THREE.SphereGeometry(
       0.078,
-      24,
-      4,
+      cuts(cut, 24),
+      2,
       0,
       Math.PI * 2,
       0,
@@ -147,7 +159,13 @@ function face(): THREE.BufferGeometry[] {
         only(bone),
       ),
       finish(
-        place(new THREE.TorusGeometry(0.079, 0.011, 5, 22).scale(1, 1, 1.4)),
+        place(
+          new THREE.TorusGeometry(0.079, 0.011, 4, cuts(cut, 24)).scale(
+            1,
+            1,
+            1.4,
+          ),
+        ),
         'ink',
         only(bone),
       ),
@@ -159,7 +177,7 @@ function face(): THREE.BufferGeometry[] {
           0.535,
           front(bodyField, 0.012, 0.535),
           [0.006, 0.006, 0.006],
-          6,
+          4,
         ),
         'ink',
         only('mouth'),
@@ -170,6 +188,7 @@ function face(): THREE.BufferGeometry[] {
           0.47,
           front(bodyField, side * 0.17, 0.47) - 0.02,
           [0.07, 0.06, 0.05],
+          cuts(cut, 10),
         ),
         'cheek',
         only(side < 0 ? 'cheek-left' : 'cheek-right'),
@@ -191,9 +210,15 @@ function face(): THREE.BufferGeometry[] {
     [0.052, 0.525],
   ].map(([x, y]) => [x!, y!, front(bodyField, x!, y!) + 0.003]);
   parts.push(
-    finish(tube(smile, 0.0085, 30), 'ink', only('mouth')),
+    finish(tube(smile, 0.0085, cuts(cut, 30)), 'ink', only('mouth')),
     finish(
-      ball(0, 0.462, front(bodyField, 0, 0.462) + 0.006, [0.019, 0.028, 0.014]),
+      ball(
+        0,
+        0.462,
+        front(bodyField, 0, 0.462) + 0.006,
+        [0.019, 0.028, 0.014],
+        cuts(cut, 8),
+      ),
       'tongue',
       only('mouth'),
     ),
@@ -203,7 +228,7 @@ function face(): THREE.BufferGeometry[] {
         0.455,
         front(bodyField, 0, 0.455) - 0.008,
         [0.075, 0.07, 0.02],
-        14,
+        cuts(cut, 14),
       ),
       'maw',
       only('maw'),
@@ -212,7 +237,7 @@ function face(): THREE.BufferGeometry[] {
   return parts;
 }
 
-function hair(): THREE.BufferGeometry {
+function hair(cut: Cut): THREE.BufferGeometry {
   const locks = [-0.075, -0.028, 0.022, 0.07].map((x, i) =>
     limb(
       [x, 0.735, 0.12],
@@ -229,16 +254,16 @@ function hair(): THREE.BufferGeometry {
     ...locks,
   );
   return finish(
-    meshField(field, box(-0.16, 0.6, -0.12, 0.16, 0.84, 0.28), 0.022),
+    meshField(field, box(-0.2, 0.56, -0.16, 0.2, 0.88, 0.31), cut.hair),
     (p) => pictureUv('hair', p.x / 0.115, 0),
     only('head'),
   );
 }
 
-function belly(): THREE.BufferGeometry[] {
+function belly(cut: Cut): THREE.BufferGeometry[] {
   const c = [0, 0.095, 0.085],
     r = [0.115, 0.205, 0.095];
-  const patch = ball(c[0]!, c[1]!, c[2]!, [r[0]!, r[1]!, r[2]!], 22);
+  const patch = ball(c[0]!, c[1]!, c[2]!, [r[0]!, r[1]!, r[2]!], cuts(cut, 20));
   // Where the patch meets the torso, the drawing has a black line.
   const line: number[][] = [];
   for (let i = 0; i < 40; i++) {
@@ -258,9 +283,9 @@ function belly(): THREE.BufferGeometry[] {
       line.map((p) => new THREE.Vector3(...p)),
       true,
     ),
-    44,
+    cuts(cut, 40),
     0.009,
-    5,
+    4,
     true,
   );
   return [
@@ -273,7 +298,7 @@ function belly(): THREE.BufferGeometry[] {
   ];
 }
 
-function limbs(side: -1 | 1): THREE.BufferGeometry[] {
+function limbs(cut: Cut, side: -1 | 1): THREE.BufferGeometry[] {
   const name = side < 0 ? 'left' : 'right';
   const { shoulder, hip, arm, leg, sole } = RIG;
   const along = (
@@ -334,7 +359,7 @@ function limbs(side: -1 | 1): THREE.BufferGeometry[] {
       meshField(
         armField,
         box(sx - 0.2, wrist - 0.16, -0.13, sx + 0.2, shoulder.y + 0.13, 0.14),
-        0.032,
+        cut.arm,
       ),
       'arm',
       along(`arm-${name}`, `hand-${name}`, shoulder.y, arm),
@@ -343,7 +368,7 @@ function limbs(side: -1 | 1): THREE.BufferGeometry[] {
       meshField(
         flatLeg,
         box(hx - 0.17, sole - 0.08, -0.16, hx + 0.17, hip.y + 0.17, 0.27),
-        0.034,
+        cut.leg,
       ),
       'leg',
       legSkin,
@@ -355,7 +380,7 @@ function limbs(side: -1 | 1): THREE.BufferGeometry[] {
           ankle - 0.056,
           0.172 - Math.abs(x) * 0.35,
           [0.024, 0.04, 0.034],
-          8,
+          cuts(cut, 8),
         ),
         'claw',
         only(`foot-${name}`),
@@ -364,7 +389,7 @@ function limbs(side: -1 | 1): THREE.BufferGeometry[] {
   ];
 }
 
-function buildGeometry(): THREE.BufferGeometry {
+function buildGeometry(cut: Cut): THREE.BufferGeometry {
   const tail = [
     [0, -0.075, -0.115],
     [0, -0.105, -0.165],
@@ -376,33 +401,33 @@ function buildGeometry(): THREE.BufferGeometry {
   const tip = tail.at(-1)!;
   const geometry = mergeGeometries([
     finish(
-      meshField(bodyField, box(-0.36, -0.2, -0.2, 0.36, 0.86, 0.22), 0.036),
+      meshField(bodyField, box(-0.46, -0.3, -0.29, 0.46, 0.94, 0.3), cut.body),
       'body',
       (p) => ['body', 'head', THREE.MathUtils.smoothstep(p.y, 0.3, 0.44)],
     ),
-    ...belly(),
-    ...face(),
-    hair(),
-    finish(tube(tail, 0.022, 16), 'leg', only('tail')),
+    ...belly(cut),
+    ...face(cut),
+    hair(cut),
+    finish(tube(tail, 0.022, cuts(cut, 14)), 'leg', only('tail')),
     finish(
-      ball(tip[0]!, tip[1]!, tip[2]!, [0.022, 0.022, 0.022], 8),
+      ball(tip[0]!, tip[1]!, tip[2]!, [0.022, 0.022, 0.022], cuts(cut, 7)),
       'leg',
       only('tail'),
     ),
-    ...limbs(-1),
-    ...limbs(1),
+    ...limbs(cut, -1),
+    ...limbs(cut, 1),
   ]);
   geometry.name = 'main-character';
   return geometry;
 }
 
-let sharedGeometry: THREE.BufferGeometry | null = null;
+const geometries: Partial<Record<Detail, THREE.BufferGeometry>> = {};
 const textures = new Map<string, THREE.DataTexture>();
 
 /** Bones that hang from the scene are posed in world space, like the physics. */
-export function createCharacterModel(color: string) {
+export function createCharacterModel(color: string, detail: Detail = 'full') {
   // Built once and reused by every player, room and podium.
-  const geometry = (sharedGeometry ??= buildGeometry());
+  const geometry = (geometries[detail] ??= buildGeometry(DETAIL[detail]));
   let map = textures.get(color);
   if (!map) textures.set(color, (map = createSkinTexture(color)));
   const material = new THREE.MeshStandardMaterial({ map, roughness: 0.6 });
