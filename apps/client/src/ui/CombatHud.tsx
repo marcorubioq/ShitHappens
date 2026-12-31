@@ -1,4 +1,4 @@
-import { grabInReach, HEAD_POOP_MIN_FALL_SPEED } from '@sh/shared';
+import { HEAD_POOP_MIN_FALL_SPEED } from '@sh/shared';
 import type { Ability, CombatSnapshot } from '@sh/shared';
 import type { LabController } from './controller';
 
@@ -33,9 +33,9 @@ export function CombatHud({
     respawning ||
     stunned ||
     held ||
+    !!state?.grabMiss ||
     ['downed', 'recovering', 'fallen', 'hanging'].includes(body.state);
   const descending = body.body.velocity.y < -HEAD_POOP_MIN_FALL_SPEED;
-  const reach = grabInReach(human, participants, combat);
   return (
     <div className="combat-hud" aria-label="Habilidades">
       <div className="combat-status" role="status">
@@ -50,36 +50,38 @@ export function CombatHud({
               : body.state === 'recovering'
                 ? 'Levantándose · recuperando el control'
                 : held
-                  ? '¡Te agarraron! · te van a lanzar'
+                  ? `¡Te agarraron! · ${touch ? 'toca ✊' : `aprieta ${pad ? 'X/□' : 'F'}`} muy rápido · ${Math.round((state?.grabEscape ?? 0) * 100)} %`
                   : state?.grab
-                    ? `Apunta con la vista · lanzas en ${state.grab.remaining.toFixed(1)} s`
-                    : stunned
-                      ? state!.trappedRemaining
-                        ? `Atrapado en la caca · ${state!.trappedRemaining.toFixed(1)} s`
-                        : `Aturdido · ${state!.stunRemaining.toFixed(1)} s`
-                      : state?.vomitCharging
-                        ? `Cargando vomito - suelta ${fire} para disparar`
-                        : state?.windup
-                          ? `${state.windup.ability === 'vomit' ? 'Preparando vómito' : 'Preparando trampa'} · ${state.windup.remaining.toFixed(1)} s`
-                          : state?.channeling
-                            ? `Chorro · ${state.channelRemaining.toFixed(1)} s`
-                            : selected === 'trap' && airborne
-                              ? state?.airPoopUsed
-                                ? body.rebounding
-                                  ? `Rebote · ${touch ? 'palanca' : pad ? 'stick izquierdo' : 'WASD'} para redirigir`
-                                  : 'Mojón aéreo usado · aterriza para rearmar'
-                                : descending
-                                  ? 'Mojón armado · cae alineado sobre una cabeza'
-                                  : 'Mojón armado · alinea el cuerpo sobre una cabeza'
-                              : state && state.immunityRemaining > 0
-                                ? `Protección breve · ${state.immunityRemaining.toFixed(1)} s`
-                                : touch
-                                  ? ''
-                                  : selected
-                                    ? `${abilities.find(([id]) => id === selected)![1]} seleccionado · ${fire}${selected === 'pee' ? ' mantenido' : ''}`
-                                    : pad
-                                      ? 'LB/RB: habilidad · RT/R2: usar · B/○: peo'
-                                      : 'Selecciona Q / E / R y usa clic izquierdo'}
+                    ? `Apunta con la vista · patada en ${state.grab.remaining.toFixed(1)} s`
+                    : state?.grabMiss
+                      ? 'Fallaste el agarre · quedaste expuesto'
+                      : stunned
+                        ? state!.trappedRemaining
+                          ? `Atrapado en la caca · ${state!.trappedRemaining.toFixed(1)} s`
+                          : `Aturdido · ${state!.stunRemaining.toFixed(1)} s`
+                        : state?.vomitCharging
+                          ? `Cargando vomito - suelta ${fire} para disparar`
+                          : state?.windup
+                            ? `${state.windup.ability === 'vomit' ? 'Preparando vómito' : 'Preparando trampa'} · ${state.windup.remaining.toFixed(1)} s`
+                            : state?.channeling
+                              ? `Chorro · ${state.channelRemaining.toFixed(1)} s`
+                              : selected === 'trap' && airborne
+                                ? state?.airPoopUsed
+                                  ? body.rebounding
+                                    ? `Rebote · ${touch ? 'palanca' : pad ? 'stick izquierdo' : 'WASD'} para redirigir`
+                                    : 'Mojón aéreo usado · aterriza para rearmar'
+                                  : descending
+                                    ? 'Mojón armado · cae alineado sobre una cabeza'
+                                    : 'Mojón armado · alinea el cuerpo sobre una cabeza'
+                                : state && state.immunityRemaining > 0
+                                  ? `Protección breve · ${state.immunityRemaining.toFixed(1)} s`
+                                  : touch
+                                    ? ''
+                                    : selected
+                                      ? `${abilities.find(([id]) => id === selected)![1]} seleccionado · ${fire}${selected === 'pee' ? ' mantenido' : ''}`
+                                      : pad
+                                        ? 'LB/RB: habilidad · RT/R2: usar · B/○: peo'
+                                        : 'Selecciona Q / E / R y usa clic izquierdo'}
       </div>
       {!touch && selected === 'vomit' && !blocked && (
         <div
@@ -148,22 +150,22 @@ export function CombatHud({
             );
           })}
           <div
-            className={`ability${state?.grab ? ' active' : ''}`}
+            className={`ability${state?.grab || held ? ' active' : ''}`}
             data-testid="ability-grab"
             data-cooldown={(state?.grabCooldown ?? 0).toFixed(2)}
           >
             <small>{pad ? 'X/□' : 'F'}</small>
             <b>Agarrar</b>
             <span>
-              {blocked
-                ? 'NO DISPONIBLE'
-                : state?.grab
-                  ? `${state.grab.remaining.toFixed(1)} s`
-                  : (state?.grabCooldown ?? 0) > 0
-                    ? `${state!.grabCooldown!.toFixed(1)} s`
-                    : reach
-                      ? '¡AL ALCANCE!'
-                      : 'ACÉRCATE'}
+              {held
+                ? '¡SUÉLTATE!'
+                : blocked
+                  ? 'NO DISPONIBLE'
+                  : state?.grab
+                    ? `${state.grab.remaining.toFixed(1)} s`
+                    : (state?.grabCooldown ?? 0) > 0
+                      ? `${state!.grabCooldown!.toFixed(1)} s`
+                      : 'LISTO'}
             </span>
           </div>
         </div>

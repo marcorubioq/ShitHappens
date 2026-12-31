@@ -20,7 +20,7 @@ import type {
 import type { BodySnapshot } from './index';
 import type { MatchConfig } from './match';
 
-export const PEER_VERSION = 6;
+export const PEER_VERSION = 7;
 export const MAX_PEER_MESSAGE = 120_000;
 export interface RoomSettings {
   capacity?: number;
@@ -412,6 +412,8 @@ export function decodePeerMessage(
         !finite(state.immunityRemaining) ||
         typeof state.channeling !== 'boolean' ||
         (state.grabCooldown !== undefined && !finite(state.grabCooldown)) ||
+        (state.grabMiss !== undefined && !finite(state.grabMiss)) ||
+        (state.grabEscape !== undefined && !finite(state.grabEscape)) ||
         (state.grabbedBy !== undefined && !ids.has(state.grabbedBy)) ||
         (state.grab !== undefined &&
           (!ids.has(state.grab?.targetId) || !finite(state.grab.remaining)))
@@ -438,7 +440,9 @@ export function decodePeerMessage(
             'trap-trigger',
             'head-poop',
             'grab',
-            'throw',
+            'grab-miss',
+            'grab-escape',
+            'kick',
           ].includes(e.kind) &&
           vector(e.position) &&
           vector(e.direction) &&

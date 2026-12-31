@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent, ReactNode } from 'react';
-import { grabInReach } from '@sh/shared';
 import type { Ability, CombatSnapshot } from '@sh/shared';
 import type { LabController } from './controller';
 import { enterFullscreen, touchStick } from '../input/touch-controls';
@@ -193,10 +192,12 @@ export function TouchHud({
   const human = participants[0]!.id;
   const state = combat.actors[human];
   const body = controller.snapshot();
+  const held = !!state?.grabbedBy;
   const blocked =
     respawning ||
     (state?.stunRemaining ?? 0) > 0 ||
-    !!state?.grabbedBy ||
+    held ||
+    !!state?.grabMiss ||
     ['downed', 'recovering', 'fallen'].includes(body.state);
   const hanging = body.state === 'hanging';
   const selected = controller.selectedSkill();
@@ -266,19 +267,21 @@ export function TouchHud({
         <ActionButton
           touch={touch}
           id="grab"
-          name="Agarrar"
+          name={held ? '¡Suéltate!' : 'Agarrar'}
           icon="✊"
-          cooldown={state?.grab ? 0 : (state?.grabCooldown ?? 0)}
+          cooldown={state?.grab || held ? 0 : (state?.grabCooldown ?? 0)}
           recharge={config.grabCooldown}
           gauge={
-            state?.grab ? state.grab.remaining / config.grabSeconds : undefined
+            held
+              ? (state?.grabEscape ?? 0)
+              : state?.grab
+                ? state.grab.remaining / config.grabSeconds
+                : undefined
           }
           dimmed={
             !state?.grab &&
-            (blocked ||
-              hanging ||
-              loot?.items[0]?.carrierId === human ||
-              !grabInReach(human, participants, combat))
+            !held &&
+            (blocked || hanging || loot?.items[0]?.carrierId === human)
           }
           down={touch.grab}
         />

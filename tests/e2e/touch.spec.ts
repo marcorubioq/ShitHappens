@@ -188,24 +188,19 @@ test('walking over the loot picks it up without a button', async ({ page }) => {
   await fingers(cdp, 'touchEnd', []);
 });
 
-test('the grab button holds a nearby enemy and then recharges', async ({
+test('the grab button always works, and a miss spends the recharge', async ({
   page,
 }) => {
-  test.setTimeout(90000);
   await page.goto('/');
   await selectArena(page, 'flat');
-  await selectBots(page, 2);
+  await selectBots(page, 0);
   await startByTouch(page);
   const grab = state(page, 'grab');
-  // The bots walk up to the player; the button lights up when one is in reach.
-  await expect(async () => {
-    if ((await grab.getAttribute('data-dimmed')) === 'false') await grab.tap();
-    // A bot may break the grab at once; only a real grab starts the recharge.
-    await expect(grab).toHaveAttribute('data-state', /using|cooling/, {
-      timeout: 200,
-    });
-  }).toPass({ intervals: [50], timeout: 60000 });
+  // Nobody is near, and the button says nothing about it.
+  await expect(grab).toHaveAttribute('data-dimmed', 'false');
+  await grab.tap();
   await expect(grab).toHaveAttribute('data-state', 'cooling');
+  await expect(grab).toHaveAttribute('data-state', 'ready', { timeout: 20000 });
 });
 
 test('the landscape controls fit the screen without covering each other', async ({

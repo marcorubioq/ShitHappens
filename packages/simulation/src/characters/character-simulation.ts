@@ -142,6 +142,8 @@ export class CharacterSimulation {
       aiming?: boolean;
       movementScale?: number;
       traction?: number;
+      /** Turns the body even while it cannot act. */
+      heading?: number;
     } = {},
   ): void {
     this.assertAlive();
@@ -236,6 +238,8 @@ export class CharacterSimulation {
     this.body.resetTorques(false);
     this.force = { x: 0, y: 0, z: 0 };
     let aiming = false;
+    const turned = modifiers.heading !== undefined;
+    if (turned) this.facing = modifiers.heading!;
     // Sticky feet brake by force; an impact still slides the body before they grip again.
     if (modifiers.rooted && this.grounded && this.state !== 'downed') {
       const acceleration = clampVector(
@@ -343,10 +347,11 @@ export class CharacterSimulation {
         this.config.maxTorque * gravityLoad * assistance * slopeSupport,
       );
       if (
-        (control || this.grip) &&
+        (control || this.grip || turned) &&
         (this.impactTime === 0 || this.selfPropelled)
       ) {
-        const aimSpeed = aiming && input?.aim ? this.config.aimTurnSpeed : 1;
+        const aimSpeed =
+          turned || (aiming && input?.aim) ? this.config.aimTurnSpeed : 1;
         torque.y = turnTorque(
           this.body.rotation(),
           this.body.angvel().y,

@@ -77,7 +77,7 @@ async function fixture({ wall = false, handsFree = true, gap = 1.1 } = {}) {
   };
 }
 
-it('holds an enemy for two seconds and throws it where the holder looks', async () => {
+it('holds an enemy for two seconds and kicks it from behind where the holder looks', async () => {
   const f = await fixture();
   try {
     f.step({ grab: true });
@@ -95,6 +95,10 @@ it('holds an enemy for two seconds and throws it where the holder looks', async 
     expect(Math.abs(held.z - holder.body.position.z)).toBeLessThan(0.4);
     expect(held.y - holder.body.position.y).toBeGreaterThan(0.1);
     expect(holder.state).toBe('grounded');
+    // Same way as the holder: the kick lands on its back.
+    expect(Math.cos(f.body(1).facing - holder.facing)).toBeGreaterThan(0.95);
+    const q = f.body(1).body.rotation;
+    expect(2 * (q.x * q.z + q.y * q.w)).toBeGreaterThan(0.8);
     for (let i = 0; i < 15; i++) f.step({ aim });
     expect(f.state('a').grab).toBeUndefined();
     expect(f.state('b').grabbedBy).toBeUndefined();
@@ -134,9 +138,7 @@ it('drops the enemy without a throw when the holder is knocked or leaves', async
     f.step();
     expect(f.state('a').grab).toBeUndefined();
     expect(f.state('b').grabbedBy).toBeUndefined();
-    expect(f.combat.snapshot().events.map((e) => e.kind)).not.toContain(
-      'throw',
-    );
+    expect(f.combat.snapshot().events.map((e) => e.kind)).not.toContain('kick');
     expect(f.state('a').grabCooldown).toBeGreaterThan(3.5);
   } finally {
     f.dispose();
@@ -161,8 +163,10 @@ it('needs a reachable enemy in front, no wall between and free hands', async () 
     try {
       f.step({ grab: true });
       expect(f.state('a').grab).toBeUndefined();
-      // A miss costs nothing.
-      expect(f.state('a').grabCooldown).toBe(0);
+      // Busy hands never try; a real attempt always spends the recharge.
+      const tried = options.handsFree !== false;
+      expect(!!f.state('a').grabMiss).toBe(tried);
+      expect(f.state('a').grabCooldown! > 0).toBe(tried);
     } finally {
       f.dispose();
     }
@@ -186,12 +190,66 @@ it('lets one player grab a holder, which frees the first victim', async () => {
     f.step({}, { grab: true });
     expect(f.state('b').grab).toBeUndefined();
     for (let i = 0; i < 90 && !f.state('c').grab; i++)
-      f.step({}, {}, { z: 1, grab: true });
+      f.step(
+        {},
+        {},
+        {
+          z: 1,
+          grab: f.body(0).body.position.z - f.body(2).body.position.z < 1.5,
+        },
+      );
     expect(f.state('c').grab?.targetId).toBe('a');
     f.step();
     expect(f.state('a').grab).toBeUndefined();
     expect(f.state('b').grabbedBy).toBeUndefined();
   } finally {
     f.dispose();
+  }
+});
+
+it('leaves whoever misses exposed: rooted, without attacks, for 0.8 seconds', async () => {
+  const f = await fixture({ gap: 4 });
+  try {
+    f.step({ grab: true });
+    expect(f.combat.snapshot().events.at(-1)?.kind).toBe('grab-miss');
+    const start = f.body(0).body.position;
+    const act = { x: 1, grab: true, abilities: { dashPressed: true } };
+    for (let i = 0; i < 45; i++) f.step(act);
+    const end = f.body(0).body.position;
+    expect(Math.hypot(end.x - start.x, end.z - start.z)).toBeLessThan(0.1);
+    expect(f.combat.snapshot().uses.a).toBeUndefined();
+    for (let i = 0; i < 6; i++) f.step(act);
+    expect(f.state('a').grabMiss).toBeUndefined();
+    expect(f.combat.snapshot().uses.a!.dash).toBe(1);
+    expect(f.state('a').grabCooldown).toBeGreaterThan(2.5);
+  } finally {
+    f.dispose();
+  }
+});
+
+it('breaks free with quick presses only', async () => {
+  for (const [every, free] of [
+    [9, true],
+    [14, false],
+  ] as const) {
+    const f = await fixture();
+    try {
+      f.step({ grab: true });
+      let escaped = -1;
+      for (let i = 1; i < 118; i++) {
+        f.step({}, { grab: i % every === 0 });
+        if (!f.state('a').grab && escaped < 0) escaped = i;
+      }
+      expect(escaped > 0).toBe(free);
+      if (free) {
+        expect(escaped).toBeGreaterThan(60);
+        // The leftover presses do not turn into a grab or a miss.
+        expect(f.state('b').grabMiss).toBeUndefined();
+        expect(f.state('a').grabCooldown).toBeGreaterThan(2);
+        expect(f.body(1).state).not.toBe('downed');
+      }
+    } finally {
+      f.dispose();
+    }
   }
 });

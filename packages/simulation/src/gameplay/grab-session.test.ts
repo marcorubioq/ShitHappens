@@ -3,7 +3,7 @@ import { decodePeerMessage, encodePeerMessage } from '@sh/shared';
 import type { PeerFrame } from '@sh/shared';
 import { LocalGameSession } from './local-game-session';
 
-it('credits a KO for throwing an enemy off the arena and replicates the grab', async () => {
+it('credits a KO for kicking an enemy off the arena and replicates the grab', async () => {
   const session = await LocalGameSession.create({
     bots: 0,
     humans: 2,
@@ -60,7 +60,7 @@ it('credits a KO for throwing an enemy off the arena and replicates the grab', a
         moveX: move.x,
         moveZ: move.z,
         jumpPressed: false,
-        grabPressed: true,
+        grabPressed: gap < 1.4,
         ...(grabbing ? { aim: outward } : {}),
       });
     }

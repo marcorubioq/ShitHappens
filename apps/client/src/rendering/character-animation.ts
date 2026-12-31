@@ -1,3 +1,4 @@
+import { KICK_WINDUP } from '@sh/shared';
 import type {
   CharacterSnapshot,
   CombatEvent,
@@ -8,6 +9,8 @@ export interface CharacterPose {
   mode:
     | 'stun'
     | 'grabbed'
+    | 'grab-miss'
+    | 'kick'
     | 'idle'
     | 'walk'
     | 'run'
@@ -34,6 +37,8 @@ export interface CharacterPose {
   run: number;
   /** Height in metres of the left and right foot during a step. */
   lift: number[];
+  /** Right leg: -1 drawn back, 1 kicked out in front, 0 walking. */
+  kick: number;
 }
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value));
@@ -49,6 +54,9 @@ export class CharacterAnimation {
   private landing = 0;
   private impact = 0;
   private burst = 0;
+  private kick = 0;
+  private missing = false;
+  private missedAt = 0;
   private eventId = -1;
   private previousVy = 0;
   private pose: CharacterPose = this.neutral();
@@ -66,6 +74,7 @@ export class CharacterAnimation {
       gait: 0,
       run: 0,
       lift: [0, 0],
+      kick: 0,
     };
   }
   reset() {
@@ -75,11 +84,13 @@ export class CharacterAnimation {
       this.landing =
       this.impact =
       this.burst =
+      this.kick =
         0;
     this.lastTick = this.eventId = -1;
     this.grounded = null;
     this.lastJumps = 0;
     this.previousVy = 0;
+    this.missing = false;
     this.pose = this.neutral();
   }
   update(
@@ -100,7 +111,12 @@ export class CharacterAnimation {
       this.eventId = event.id;
       if (event.kind === 'vomit') this.burst = 1;
       if (event.kind === 'head-poop') this.impact = 1;
+      if (event.kind === 'kick') this.kick = 1;
     }
+    if (combat?.grabMiss) {
+      if (!this.missing) this.missedAt = this.clock;
+    }
+    this.missing = !!combat?.grabMiss;
     this.grounded = body.grounded;
     this.lastJumps = body.jumps;
     this.previousVy = body.body.velocity.y;
@@ -109,6 +125,7 @@ export class CharacterAnimation {
     this.landing = Math.max(0, this.landing - dt * 4);
     this.burst = Math.max(0, this.burst - dt * 3);
     this.impact = Math.max(0, this.impact - dt * 4);
+    this.kick = Math.max(0, this.kick - dt * 2.4);
     const desired = this.neutral();
     const passive = body.state === 'downed' || body.state === 'fallen';
     if (passive) {
@@ -200,6 +217,36 @@ export class CharacterAnimation {
         desired.spread = 0.55;
       }
     }
+    if (!passive && !body.grip && body.state !== 'recovering') {
+      const windup = combat?.grab
+        ? 1 - Math.min(1, combat.grab.remaining / KICK_WINDUP)
+        : 0;
+      if (this.kick > 0) {
+        desired.mode = 'kick';
+        desired.kick = Math.min(1, this.kick * 2);
+        desired.lean = -0.32 * desired.kick;
+        desired.swing[0] = 0.5;
+        desired.swing[1] = -0.9;
+        desired.spread = 0.6;
+      } else if (windup > 0) {
+        // The foot is already on its way when the enemy flies off.
+        desired.kick = combat!.grab!.remaining < 0.07 ? 1 : -windup;
+        desired.lean = 0.12 * windup;
+      } else if (combat?.grabMiss) {
+        // Hugs the air, then stumbles forward with the arms hanging.
+        const reaching = this.clock - this.missedAt < 0.25;
+        desired.mode = 'grab-miss';
+        desired.gait = desired.run = 0;
+        desired.lift = [0, 0];
+        desired.lean = reaching ? 0.3 : 0.42;
+        desired.swing = reaching
+          ? [-1.6, -1.6, 0.3, -0.3]
+          : [-0.5, -0.5, 0.3, -0.3];
+        desired.roll = reaching ? 0 : Math.sin(this.clock * 13) * 0.1;
+        desired.spread = reaching ? 0 : 0.35;
+        desired.mouth = reaching ? 1.6 : 2.4;
+      }
+    }
     if (
       !passive &&
       !body.grip &&
@@ -244,6 +291,8 @@ export class CharacterAnimation {
       'run',
     ] as const)
       this.pose[key] += (desired[key] - this.pose[key]) * alpha;
+    this.pose.kick +=
+      (desired.kick - this.pose.kick) * (1 - Math.exp(-40 * dt));
     for (let i = 0; i < 4; i++)
       this.pose.swing[i]! += (desired.swing[i]! - this.pose.swing[i]!) * alpha;
     for (let i = 0; i < 2; i++)
