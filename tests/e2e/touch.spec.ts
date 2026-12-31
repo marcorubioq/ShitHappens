@@ -200,7 +200,10 @@ test('the grab button holds a nearby enemy and then recharges', async ({
   // The bots walk up to the player; the button lights up when one is in reach.
   await expect(async () => {
     if ((await grab.getAttribute('data-dimmed')) === 'false') await grab.tap();
-    await expect(grab).toHaveAttribute('data-state', 'using', { timeout: 200 });
+    // A bot may break the grab at once; only a real grab starts the recharge.
+    await expect(grab).toHaveAttribute('data-state', /using|cooling/, {
+      timeout: 200,
+    });
   }).toPass({ intervals: [50], timeout: 60000 });
   await expect(grab).toHaveAttribute('data-state', 'cooling');
 });
