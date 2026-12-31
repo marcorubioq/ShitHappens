@@ -1,5 +1,9 @@
 # Changelog
 
+## Juego publicado en Render
+
+- El servidor de salas también sirve el juego compilado, así que un solo link abre el juego y conecta las salas.
+
 ## P2P — menos retraso con mala conexión
 
 - Si la conexión no da abasto, el anfitrión se salta estados en lugar de acumular hasta 512 KB de estados viejos. Los controles del invitado responden antes; la cantidad de estados por segundo no mejora.

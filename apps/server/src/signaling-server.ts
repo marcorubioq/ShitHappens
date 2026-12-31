@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 
@@ -26,6 +27,8 @@ export function createSignalingServer(
     iceServers?: IceServer[];
     maxRooms?: number;
     allowLoopbackOrigins?: boolean;
+    /** Answers requests for the game's files; false when it has no such file. */
+    game?: ((req: IncomingMessage, res: ServerResponse) => boolean) | null;
   } = {},
 ) {
   const origins = new Set(
@@ -43,8 +46,9 @@ export function createSignalingServer(
     { urls: 'stun:stun.l.google.com:19302' },
   ];
   const server = createServer((req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (options.game?.(req, res)) return;
+    res.setHeader('Cache-Control', 'no-store');
     res.writeHead(req.url === '/health' ? 200 : 404, {
       'Content-Type': 'application/json',
     });
