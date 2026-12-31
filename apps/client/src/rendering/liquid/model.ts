@@ -44,6 +44,10 @@ export const LIQUID_DEFAULTS: Readonly<LiquidConfig> = Object.freeze({
   lifetime: 1.35,
   splashCount: 4,
 });
+interface StreamImpact extends LiquidHit {
+  age: number;
+}
+
 export interface LiquidParticle {
   active: boolean;
   kind: 'stream' | 'splash';
@@ -58,6 +62,8 @@ export interface LiquidParticle {
   serial: number;
   link: number;
   linkSerial: number;
+  impact: StreamImpact | null;
+  impactAge: number;
 }
 interface Flow {
   generation: number;
@@ -66,8 +72,14 @@ interface Flow {
   last: number;
   serial: number;
   rng: number;
+  impact: StreamImpact | null;
+  nextSample: number;
+  nextSplash: number;
 }
 const STEP = 1 / 120;
+const SAMPLE_PERIOD = 0.1;
+const TRAJECTORY_SEGMENTS = 18;
+const SPLASH_PERIOD = 0.08;
 function emptyParticle(): LiquidParticle {
   return {
     active: false,
@@ -83,6 +95,8 @@ function emptyParticle(): LiquidParticle {
     serial: 0,
     link: -1,
     linkSerial: 0,
+    impact: null,
+    impactAge: Infinity,
   };
 }
 
@@ -147,12 +161,14 @@ export class LiquidModel {
     dt: number,
     emitters: readonly LiquidEmitter[],
     trace: LiquidTrace,
+    onImpact?: (hit: LiquidHit, radius: number) => void,
   ): void {
     if (!Number.isFinite(dt) || dt < 0)
       throw new RangeError('Invalid liquid frame delta');
     for (const [id, flow] of this.flows)
       if (!emitters.some((emitter) => emitter.id === id)) {
         flow.active = false;
+        flow.nextSample = 0;
         flow.credit = 0;
         flow.last = -1;
       }
@@ -170,6 +186,9 @@ export class LiquidModel {
           last: -1,
           serial: 0,
           rng: seed >>> 0 || 1,
+          impact: null,
+          nextSample: 0,
+          nextSplash: 0,
         });
       }
     }
@@ -191,15 +210,23 @@ export class LiquidModel {
           p.velocity.y * STEP - (this.config.gravity * STEP * STEP) / 2;
         p.position.z += p.velocity.z * STEP;
         p.velocity.y -= this.config.gravity * STEP;
-        const hit = trace(p.previous, p.position, p.owner, p.radius);
-        if (hit) {
+        if (p.impact && p.age >= p.impactAge) {
           p.active = false;
-          if (p.kind === 'stream') this.splash(p, hit);
+          const flow = this.flows.get(p.owner);
+          if (flow && this.time >= flow.nextSplash) {
+            flow.nextSplash = this.time + SPLASH_PERIOD;
+            onImpact?.(p.impact, p.radius);
+            this.splash(p, p.impact);
+          }
         }
       }
       for (const emitter of emitters) {
         const flow = this.flows.get(emitter.id)!;
         flow.active = true;
+        if (this.time >= flow.nextSample) {
+          flow.impact = this.sampleImpact(emitter, trace);
+          flow.nextSample = this.time + SAMPLE_PERIOD;
+        }
         flow.credit += this.config.rate * STEP * (emitter.intensity ?? 1);
         while (flow.credit >= 1) {
           flow.credit--;
@@ -207,6 +234,46 @@ export class LiquidModel {
         }
       }
     }
+  }
+  /** Sample one shared ballistic path. A drop only checks its age against the result. */
+  private sampleImpact(
+    emitter: LiquidEmitter,
+    trace: LiquidTrace,
+  ): StreamImpact | null {
+    const { origin, direction, velocity } = emitter;
+    const { gravity, lift, lifetime, radius, speed } = this.config;
+    const streamSpeed = speed * Math.max(0.3, emitter.range / 4);
+    const vx = direction.x * streamSpeed + velocity.x * 0.2;
+    const vy = lift + velocity.y * 0.15;
+    const vz = direction.z * streamSpeed + velocity.z * 0.2;
+    const previous = { ...origin };
+    const next = { ...origin };
+    const interval = lifetime / TRAJECTORY_SEGMENTS;
+    for (let i = 1; i <= TRAJECTORY_SEGMENTS; i++) {
+      const t = i * interval;
+      next.x = origin.x + vx * t;
+      next.y = origin.y + vy * t - (gravity * t * t) / 2;
+      next.z = origin.z + vz * t;
+      const hit = trace(previous, next, emitter.id, radius);
+      if (hit) {
+        const dx = next.x - previous.x;
+        const dy = next.y - previous.y;
+        const dz = next.z - previous.z;
+        const length2 = dx * dx + dy * dy + dz * dz;
+        const projected =
+          ((hit.point.x - previous.x) * dx +
+            (hit.point.y - previous.y) * dy +
+            (hit.point.z - previous.z) * dz) /
+          (length2 || 1);
+        return {
+          point: { ...hit.point },
+          normal: { ...hit.normal },
+          age: (i - 1 + Math.max(0, Math.min(1, projected))) * interval,
+        };
+      }
+      Object.assign(previous, next);
+    }
+    return null;
   }
   private emit(emitter: LiquidEmitter, flow: Flow): void {
     const previous = flow.last;
@@ -255,10 +322,30 @@ export class LiquidModel {
     p.life = this.config.lifetime;
     p.radius = this.config.radius * (0.85 + variation * 0.3);
     p.kind = 'stream';
+    p.impact = flow.impact;
+    p.impactAge = flow.impact?.age ?? Infinity;
+    if (
+      flow.impact &&
+      flow.impact.normal.y > 0.8 &&
+      p.position.y > flow.impact.point.y
+    ) {
+      p.impactAge = Math.min(
+        p.impactAge,
+        this.timeToHeight(p, flow.impact.point.y),
+      );
+    }
     p.link = previous;
     p.linkSerial = previousSerial;
     flow.last = index;
     flow.serial = p.serial;
+  }
+  private timeToHeight(p: LiquidParticle, height: number): number {
+    const { gravity } = this.config;
+    const vy = p.velocity.y;
+    return (
+      (vy + Math.sqrt(vy * vy + 2 * gravity * (p.position.y - height))) /
+      gravity
+    );
   }
   private splash(source: LiquidParticle, hit: LiquidHit): void {
     const flow = this.flows.get(source.owner);
@@ -284,10 +371,12 @@ export class LiquidModel {
       p.velocity.y = ny * speed + 0.3 + this.random(flow) * 0.65;
       p.velocity.z = nz * speed + Math.sin(angle) * 0.9;
       p.kind = 'splash';
+      p.impact = null;
       p.owner = owner;
       p.generation = generation;
       p.age = 0;
       p.life = 0.14 + this.random(flow) * 0.17;
+      if (ny > 0.8) p.life = Math.min(p.life, this.timeToHeight(p, py));
       p.radius = this.config.radius * (0.3 + this.random(flow) * 0.35);
       p.link = -1;
       p.linkSerial = 0;

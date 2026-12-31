@@ -15,12 +15,15 @@ const names = [
   'harbor',
   'water',
   'flush',
+  'music-menu',
+  'music-arena',
 ] as const;
 export type Clip = (typeof names)[number];
 export const channels = {
   master: 'Volumen general',
   ui: 'Interfaz',
   fx: 'Efectos',
+  music: 'M\u00fasica',
   ambient: 'Ambiente',
 };
 type Channel = keyof typeof channels;
@@ -37,6 +40,7 @@ export const levels = {
   master: read('master', 75),
   ui: read('ui', 65),
   fx: read('fx', 80),
+  music: read('music', 38),
   ambient: read('ambient', 35),
 };
 let mixer: Partial<Record<Channel, GainNode>> = {};
@@ -119,7 +123,9 @@ export function createMixer() {
     source.buffer = b;
     source.loop = loop;
     source.playbackRate.value = rate;
-    gain.gain.value = level;
+    gain.gain.value = channel === 'music' ? 0 : level;
+    if (channel === 'music')
+      gain.gain.linearRampToValueAtTime(level, ctx.currentTime + 0.4);
     source.connect(gain).connect(mixer[channel]!);
     active++;
     source.onended = () => {
@@ -134,8 +140,10 @@ export function createMixer() {
       source,
       gain,
       stop() {
-        gain.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
-        source.stop(ctx.currentTime + 0.1);
+        const fade = channel === 'music' ? 0.32 : 0.1;
+        gain.gain.cancelScheduledValues(ctx.currentTime);
+        gain.gain.setTargetAtTime(0, ctx.currentTime, fade / 5);
+        source.stop(ctx.currentTime + fade);
       },
     };
   }

@@ -408,3 +408,22 @@ it('prepares broad-phase bounds while preserving liquid contacts on transformed 
     material.dispose();
   }
 });
+
+it('bounds collision queries per emitter independently of particle density', () => {
+  const queryCounts = [30, 400].map((rate) => {
+    const model = new LiquidModel({ rate });
+    let queries = 0;
+    for (let frame = 0; frame < 60; frame++) {
+      model.update(1 / 60, [emitter], () => {
+        queries++;
+        return null;
+      });
+    }
+    model.update(1 / 60, [], () => {
+      throw new Error('Released droplets must not query collisions');
+    });
+    return queries;
+  });
+  expect(queryCounts[0]).toBe(queryCounts[1]);
+  expect(queryCounts[1]).toBeLessThanOrEqual(200);
+});

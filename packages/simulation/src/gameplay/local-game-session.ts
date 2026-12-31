@@ -261,11 +261,11 @@ export class LocalGameSession {
     }
     this.goTicks = Math.max(0, this.goTicks - 1);
     if (humanInput) validateInput(humanInput);
-    const before = this.snapshot().participants;
+    const before = this.participantSnapshots();
     const loot = this.loot?.snapshot(this.lootActors());
     const commands = new Map<string, PlayerInput | undefined>();
-    for (const actor of this.participants) {
-      const own = before.find((p) => p.id === actor.id)!;
+    for (const [index, actor] of this.participants.entries()) {
+      const own = before[index]!;
       let command = actor.brain
         ? actor.brain.input(
             this.tick,
@@ -365,7 +365,14 @@ export class LocalGameSession {
       }
     }
     this.loot?.afterStep(this.config.fixedDelta, this.lootActors(), commands);
-    this.match?.step(this.snapshot().participants);
+    this.match?.step(
+      this.participants.map((actor) => ({
+        id: actor.id,
+        falls: actor.falls,
+        kos: this.kos.score(actor.id),
+        deliveries: this.loot?.deliveryCount(actor.id),
+      })),
+    );
     if (this.match && !this.match.playing) this.loot?.endRound();
   }
   private spawnPoints(): Vector3[] {
@@ -456,39 +463,40 @@ export class LocalGameSession {
       )
       .sort((a, b) => b.clearance - a.clearance)[0]?.position;
   }
+  private participantSnapshots(): ParticipantSnapshot[] {
+    return this.participants.map((p, i) => ({
+      id: p.id,
+      name: !p.brain
+        ? p.id === 'player-0'
+          ? this.humanIds.size > 1
+            ? 'Anfitrión'
+            : 'Tú'
+          : `Invitado ${i}`
+        : `Bot ${i}`,
+      color: PARTICIPANT_COLORS[i % PARTICIPANT_COLORS.length]!,
+      isBot: !!p.brain,
+      character: p.character.snapshot(),
+      bot: p.brain
+        ? p.respawning
+          ? { ...p.brain.debug(), state: 'Respawning', target: null }
+          : {
+              ...p.brain.debug(),
+              ...(this.navigators.has(p.id)
+                ? { routeChanges: this.navigators.get(p.id)!.changes }
+                : {}),
+            }
+        : null,
+      generation: p.generation,
+      respawning: p.respawning,
+      respawnRemaining: p.remaining,
+      falls: p.falls,
+      kos: this.kos.score(p.id),
+      ...(this.loot ? { deliveries: this.loot.deliveryCount(p.id) } : {}),
+    }));
+  }
   snapshot(): TrainingSnapshot {
     this.assertAlive();
-    const participants: ParticipantSnapshot[] = this.participants.map(
-      (p, i) => ({
-        id: p.id,
-        name: !p.brain
-          ? p.id === 'player-0'
-            ? this.humanIds.size > 1
-              ? 'Anfitrión'
-              : 'Tú'
-            : `Invitado ${i}`
-          : `Bot ${i}`,
-        color: PARTICIPANT_COLORS[i % PARTICIPANT_COLORS.length]!,
-        isBot: !!p.brain,
-        character: p.character.snapshot(),
-        bot: p.brain
-          ? p.respawning
-            ? { ...p.brain.debug(), state: 'Respawning', target: null }
-            : {
-                ...p.brain.debug(),
-                ...(this.navigators.has(p.id)
-                  ? { routeChanges: this.navigators.get(p.id)!.changes }
-                  : {}),
-              }
-          : null,
-        generation: p.generation,
-        respawning: p.respawning,
-        respawnRemaining: p.remaining,
-        falls: p.falls,
-        kos: this.kos.score(p.id),
-        ...(this.loot ? { deliveries: this.loot.deliveryCount(p.id) } : {}),
-      }),
-    );
+    const participants = this.participantSnapshots();
     return {
       ...(this.match ? { match: this.match.snapshot(participants) } : {}),
       ...(this.arena

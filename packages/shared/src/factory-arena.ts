@@ -311,26 +311,6 @@ for (const side of [-1, 1]) {
       ),
     );
 }
-for (let i = 0; i < 3; i++) {
-  const angle = (i * Math.PI * 2) / 3;
-  const polygon = (
-    [
-      [0, -0.08],
-      [2.1, -0.08],
-      [2.1, 0.08],
-      [0, 0.08],
-    ] as const
-  ).map(
-    ([x, z]) =>
-      [
-        -13 + x * Math.cos(angle) - z * Math.sin(angle),
-        x * Math.sin(angle) + z * Math.cos(angle),
-      ] as const,
-  );
-  solids.push(
-    prism(`future-arm-${i}`, polygon, 0.48, '#dfbf47', 'cover', 0, 0, 0.12),
-  );
-}
 for (const side of [-1, 1]) {
   solids.push(
     rect(
@@ -425,13 +405,54 @@ export function factoryVertices(p: FactoryPrism): Float32Array {
     ),
   );
 }
+const PRISM_CELL_SIZE = 4;
+// The exact polygon check tolerates tiny cross products at an edge.
+const PRISM_GRID_MARGIN = 0.0001;
+const emptyPrisms: readonly FactoryPrism[] = [];
+
+function indexPrisms(prisms: readonly FactoryPrism[]) {
+  const rows = new Map<number, Map<number, FactoryPrism[]>>();
+  for (const prism of prisms) {
+    const x = prism.polygon.map((vertex) => vertex[0]);
+    const z = prism.polygon.map((vertex) => vertex[1]);
+    const left = Math.floor(
+      (Math.min(...x) - PRISM_GRID_MARGIN) / PRISM_CELL_SIZE,
+    );
+    const right = Math.floor(
+      (Math.max(...x) + PRISM_GRID_MARGIN) / PRISM_CELL_SIZE,
+    );
+    const near = Math.floor(
+      (Math.min(...z) - PRISM_GRID_MARGIN) / PRISM_CELL_SIZE,
+    );
+    const far = Math.floor(
+      (Math.max(...z) + PRISM_GRID_MARGIN) / PRISM_CELL_SIZE,
+    );
+    for (let row = near; row <= far; row++) {
+      let cells = rows.get(row);
+      if (!cells) rows.set(row, (cells = new Map()));
+      for (let column = left; column <= right; column++) {
+        let cell = cells.get(column);
+        if (!cell) cells.set(column, (cell = []));
+        cell.push(prism);
+      }
+    }
+  }
+  return (x: number, z: number): readonly FactoryPrism[] =>
+    rows
+      .get(Math.floor(z / PRISM_CELL_SIZE))
+      ?.get(Math.floor(x / PRISM_CELL_SIZE)) ?? emptyPrisms;
+}
+
+const surfacesAt = indexPrisms(FACTORY_SURFACES);
+const solidsAt = indexPrisms(FACTORY_SOLIDS);
+
 export function factoryHeight(
   x: number,
   z: number,
   below = Infinity,
 ): number | null {
   let result: number | null = null;
-  for (const p of FACTORY_SURFACES) {
+  for (const p of surfacesAt(x, z)) {
     const y = factoryTop(p, x, z);
     if (y <= below + 0.05 && factoryContains(p, x, z))
       result = Math.max(result ?? -Infinity, y);
@@ -455,13 +476,9 @@ export function factoryWalkable(
       pz = z + dz!;
     const y = factoryHeight(px, pz, height + 0.3);
     if (y === null || Math.abs(y - height) > 0.3) return false;
-    if (
-      FACTORY_SOLIDS.some(
-        (p) =>
-          factoryContains(p, px, pz) && factoryTop(p, px, pz) > height + 0.2,
-      )
-    )
-      return false;
+    for (const p of solidsAt(px, pz))
+      if (factoryTop(p, px, pz) > height + 0.2 && factoryContains(p, px, pz))
+        return false;
   }
   return true;
 }

@@ -376,3 +376,14 @@ Ocho muestras originales de Sound en apps/client/public/sound. Web Audio local p
 ## Audio de acción
 
 Ocho muestras de Sound para salto, carga de vómito, dash, agarre, caída al vacío, trampa, golpe y aterrizaje. El tono de carga sigue la fracción local. El impacto de dash se estima por proximidad y cambio de velocidad porque el evento no enumera víctimas. Sin cambios de física ni red. Pendiente revisión de mezcla en partida.
+
+## Mejoras del playtest con amigos
+
+- Música original para menú y partida, control independiente de volumen y nuevos efectos de sonido.
+- Cámara con mayor rango de inclinación y zoom. Mando con foco azul, A para avanzar y X para volver.
+- Se eliminaron las aspas fijas duplicadas en El Botín.
+- Partidas grandes con sombras y efectos más ligeros. Orina y vómito comparten una trayectoria de impacto por chorro.
+
+## Rendimiento de la IA en El Botín
+
+El Botín indexa el suelo y los obstáculos por celdas para acelerar las consultas de navegación de los bots.

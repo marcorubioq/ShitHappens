@@ -4,6 +4,8 @@ import {
   FACTORY_CONFIG,
   FACTORY_SPAWNS,
   FACTORY_SURFACES,
+  FACTORY_SOLIDS,
+  factoryContains,
   FACTORY_STATIONS,
   factoryHeight,
   factoryTop,
@@ -32,6 +34,49 @@ it('uses real octagonal corners, four open fall sectors and lower recoverable la
     expect(factoryWalkable(p.x, p.z, p.y - 1.4, 0.5), JSON.stringify(p)).toBe(
       true,
     );
+});
+
+it('keeps the same floors and obstacles on spatial cell and polygon boundaries', () => {
+  function referenceHeight(x: number, z: number, below: number) {
+    let height: number | null = null;
+    for (const part of FACTORY_SURFACES) {
+      const y = factoryTop(part, x, z);
+      if (y <= below + 0.05 && factoryContains(part, x, z))
+        height = Math.max(height ?? -Infinity, y);
+    }
+    return height;
+  }
+  const samples = [...FACTORY_SURFACES, ...FACTORY_SOLIDS].flatMap((part) => [
+    ...part.polygon,
+  ]);
+  for (let x = -24; x <= 24; x += 4)
+    for (let z = -20; z <= 20; z += 4) samples.push([x, z]);
+  for (const [x, z] of samples) {
+    for (const below of [-2, 0, 0.7, 1.4, Infinity])
+      expect(factoryHeight(x, z, below)).toBe(referenceHeight(x, z, below));
+    const y = referenceHeight(x, z, Infinity);
+    if (y === null) continue;
+    const referenceWalkable = [
+      [0, 0],
+      [0.4, 0],
+      [-0.4, 0],
+      [0, 0.4],
+      [0, -0.4],
+    ].every(([dx = 0, dz = 0]) => {
+      const px = x + dx,
+        pz = z + dz;
+      const height = referenceHeight(px, pz, y + 0.3);
+      return (
+        height !== null &&
+        Math.abs(height - y) <= 0.3 &&
+        !FACTORY_SOLIDS.some(
+          (part) =>
+            factoryContains(part, px, pz) && factoryTop(part, px, pz) > y + 0.2,
+        )
+      );
+    });
+    expect(factoryWalkable(x, z, y)).toBe(referenceWalkable);
+  }
 });
 
 it('Rapier rays agree with the shared ramp surfaces and never find a hidden base', async () => {

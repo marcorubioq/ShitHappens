@@ -127,7 +127,7 @@ export class FactoryNavigator {
       ...FACTORY_NAVIGATION,
       forceRoute: this.avoided.size > 0,
       edgeCost: (a: number, b: number) =>
-        this.avoided.has(this.key(a, b)) ? Infinity : 0,
+        this.avoided.size && this.avoided.has(this.key(a, b)) ? Infinity : 0,
     };
     if (!this.anchor || (tick - this.lastTick) * dt > 0.5) {
       this.anchor = { ...from };

@@ -118,6 +118,7 @@ internal sealed class StaticServer : IDisposable
             case ".json": return "application/json";
             case ".wasm": return "application/wasm";
             case ".svg": return "image/svg+xml";
+            case ".wav": return "audio/wav";
             case ".png": return "image/png";
             case ".ico": return "image/x-icon";
             default: return "application/octet-stream";

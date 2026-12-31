@@ -5,12 +5,14 @@ export function Button({
   kind = 'primary',
   disabled = false,
   label,
+  menuAction,
 }: {
   children: ReactNode;
   onClick: () => void;
   kind?: 'primary' | 'secondary' | 'ghost';
   disabled?: boolean;
   label?: string;
+  menuAction?: 'next' | 'back';
 }) {
   return (
     <button
@@ -19,6 +21,7 @@ export function Button({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
+      data-menu-action={menuAction}
     >
       {children}
     </button>

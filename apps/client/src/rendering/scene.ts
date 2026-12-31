@@ -26,11 +26,14 @@ export function createScene(
   container: HTMLElement,
   config: Readonly<CharacterConfig>,
   map: 'flat' | 'vertical' | 'loot' = 'flat',
+  participantCount = 1,
 ) {
   const vertical = map !== 'flat';
   let controlsEnabled = false;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const pixelRatio = Math.min(window.devicePixelRatio, 2);
+  renderer.setPixelRatio(pixelRatio);
+  let manyParticipants = false;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setClearColor('#111713');
@@ -111,7 +114,8 @@ export function createScene(
   const cameraObstacles = arena ? arena.obstacles : undefined;
   const characters = new Map<string, ReturnType<typeof createCharacterView>>();
   const characterGenerations = new Map<string, number>();
-  const fart = createArenaFartView(scene);
+  const reducedEffects = participantCount >= 9;
+  const fart = createArenaFartView(scene, reducedEffects);
   const loot = map === 'loot' ? createLootView(scene) : null;
   const combat = createCombatView(
     scene,
@@ -127,6 +131,7 @@ export function createScene(
           height: factoryHeight,
         }
       : undefined,
+    reducedEffects,
   );
   const aimRay = new THREE.Raycaster();
   const movement = { x: 0, z: 0 };
@@ -234,6 +239,17 @@ export function createScene(
       lines?: { vertices: Float32Array; colors: Float32Array },
       effectsDelta = dt,
     ) {
+      const crowded = snapshot.participants.length >= 9;
+      if (crowded !== manyParticipants) {
+        manyParticipants = crowded;
+        renderer.setPixelRatio(
+          crowded ? Math.min(pixelRatio, 0.85) : pixelRatio,
+        );
+        sun.shadow.mapSize.setScalar(crowded ? 1024 : 2048);
+        sun.shadow.dispose();
+        sun.shadow.map = null;
+        sun.shadow.needsUpdate = true;
+      }
       const human = snapshot.participants[0]!;
       const frame = framing.update(human, dt, config.groundHalfExtent);
       renderer.domElement.dataset.respawnOverview = String(frame.overview);
@@ -321,6 +337,7 @@ export function createScene(
           characterGenerations.set(participant.id, participant.generation);
         }
         view.setVisible(!participant.respawning);
+        view.setSimpleShadows(manyParticipants && participant.id !== human.id);
         const cue = snapshot.combat.events
           .slice()
           .reverse()

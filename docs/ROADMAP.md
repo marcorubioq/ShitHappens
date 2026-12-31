@@ -305,3 +305,31 @@ Ocho muestras originales de Sound en apps/client/public/sound. Web Audio local p
 ## Audio de acción
 
 Ocho muestras de Sound para salto, carga de vómito, dash, agarre, caída al vacío, trampa, golpe y aterrizaje. El tono de carga sigue la fracción local. El impacto de dash se estima por proximidad y cambio de velocidad porque el evento no enumera víctimas. Sin cambios de física ni red. Pendiente revisión de mezcla en partida.
+
+## Respuesta de cámara
+
+Mouse, stick derecho y recentrado más rápidos en partida. Pendiente probar la sensibilidad con mouse y mando físicos.
+
+## Mando, audio y vista libre
+
+Stick izquierdo y cruceta para elegir por posición, A para confirmar y B para volver. Izquierda y derecha ajustan los niveles. La música de menú y partida tiene volumen propio. Zoom de 3,5 a 11 m e inclinación de -0,12 a 1,35 rad.
+
+## Mando y hélice de El Botín
+
+El foco azul indica el control del mando. Los sticks y la cruceta navegan en cuatro direcciones con retorno en los bordes. A avanza o activa el control, y X vuelve atrás. El Botín usa las aspas cinemáticas de la hélice.
+
+## Rendimiento con 12 bots
+
+Ajuste local para el lag reportado con doce bots. Build de Windows lista para repetir la prueba con el mismo mapa y equipo del usuario.
+
+## Rendimiento de los efectos
+
+Perfil visual reducido para partidas grandes tras una comparación con efectos activos y suspendidos en Combate libre con 12 bots.
+
+## Impactos visuales de los chorros
+
+Se sustituyeron las colisiones individuales de los efectos liquidos por muestras compartidas. Una prueba de regresion comprueba que aumentar la densidad no aumenta el numero de consultas.
+
+## Rendimiento de la IA en El Botín
+
+Se perfiló El Botín con 12 bots y se optimizaron las consultas geométricas de navegación identificadas durante la prueba.

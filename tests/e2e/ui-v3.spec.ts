@@ -61,15 +61,15 @@ test('V3 wizard launches real settings, edits the review and preserves essential
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
-test('V3 options persist reduced motion and do not pretend that unavailable audio works', async ({
+test('V3 options persist reduced motion and expose audio controls', async ({
   page,
 }, info) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'OPCIONES', exact: true }).click();
   await expect(
     page.getByLabel('Volumen general', { exact: true }),
-  ).toBeDisabled();
-  await expect(page.getByLabel('Música', { exact: true })).toBeDisabled();
+  ).toBeEnabled();
+  await expect(page.getByLabel('Música', { exact: true })).toBeEnabled();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.getByLabel('Reducir animaciones').check();
   await expect(page.locator('.v3-menu')).toHaveClass(/reduced/);

@@ -1,4 +1,4 @@
-param([switch]$SkipBuild)
+param([switch]$SkipBuild, [string]$NodeLicensePath, [string]$PortableServerPath)
 $ErrorActionPreference = 'Stop'
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $buildId = 'P2P10-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
@@ -47,12 +47,20 @@ $nodePath = (Get-Command node.exe).Source
 Copy-Item -LiteralPath $nodePath -Destination (Join-Path $runtime 'node.exe')
 $nodeVersion = (& $nodePath --version).Trim()
 $nodeLicense = Join-Path $licenses ('node-' + $nodeVersion + '.txt')
-Invoke-WebRequest -Uri ("https://raw.githubusercontent.com/nodejs/node/" + $nodeVersion + "/LICENSE") -OutFile $nodeLicense
-Push-Location $projectRoot
-try {
-    & $nodePath --input-type=module -e "import {build} from 'esbuild'; await build({entryPoints:['apps/server/src/portable.ts'],bundle:true,platform:'node',format:'cjs',outfile:process.argv[1],external:['bufferutil','utf-8-validate']});" (Join-Path $runtime 'salas.cjs')
-    if ($LASTEXITCODE -ne 0) { throw 'Fallo al compilar el servidor portatil.' }
-} finally { Pop-Location }
+if ($NodeLicensePath) {
+    Copy-Item -LiteralPath $NodeLicensePath -Destination $nodeLicense
+} else {
+    Invoke-WebRequest -Uri ("https://raw.githubusercontent.com/nodejs/node/" + $nodeVersion + "/LICENSE") -OutFile $nodeLicense
+}
+if ($PortableServerPath) {
+    Copy-Item -LiteralPath $PortableServerPath -Destination (Join-Path $runtime 'salas.cjs')
+} else {
+    Push-Location $projectRoot
+    try {
+        & $nodePath --input-type=module -e "import {build} from 'esbuild'; await build({entryPoints:['apps/server/src/portable.ts'],bundle:true,platform:'node',format:'cjs',outfile:process.argv[1],external:['bufferutil','utf-8-validate']});" (Join-Path $runtime 'salas.cjs')
+        if ($LASTEXITCODE -ne 0) { throw 'Fallo al compilar el servidor portatil.' }
+    } finally { Pop-Location }
+}
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'serve-game.mjs') -Destination (Join-Path $runtime 'juego.mjs')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Jugar.cmd') -Destination (Join-Path $packageRoot 'Jugar.cmd')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Servidor.cmd') -Destination (Join-Path $packageRoot 'Servidor.cmd')

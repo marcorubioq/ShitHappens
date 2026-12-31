@@ -83,6 +83,7 @@ async function start() {
           container!,
           frame.snapshot.participants[0]!.character.config,
           frame.snapshot.options.arena ?? 'flat',
+          frame.snapshot.participants.length,
         );
         view.dispose();
         view = nextView;
@@ -147,6 +148,7 @@ async function start() {
         container!,
         next.config,
         next.options.arena ?? 'flat',
+        (next.options.humans ?? 1) + next.options.bots,
       );
     } catch (error) {
       next.dispose();

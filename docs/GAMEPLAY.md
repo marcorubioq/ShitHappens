@@ -388,3 +388,27 @@ Navegación evita entrar en el área barrida y permite salir de ella; respawn la
 ## Primera integración de mando
 
 Stick izquierdo movimiento analógico; derecho cámara; A/✕ salto/subida, B/○ peo, X/□ recoger, LB/RB habilidades y RT/R2 usar/cargar/soltar. LT/L2 + stick derecho vertical zoom 5–8 m. Start abre menú; View mantiene marcador; cruceta izquierda alterna auxiliares. Zona muerta 0,18 y rearme en neutral tras interrupciones. No cambia balance, cooldowns ni fuerzas. Detalles y límites en GAMEPAD_VALIDATION.md.
+
+## Respuesta de cámara en partida
+
+El mouse en captura y en modo alternativo gira 0,008 rad/píxel en horizontal y 0,006 en vertical. El stick derecho gira hasta 3,8 rad/s en horizontal y 2,7 en vertical. C recentra con un máximo de 4,2 rad/s.
+
+## Mando, audio y vista libre
+
+Stick izquierdo y cruceta para elegir por posición, A para confirmar y B para volver. Izquierda y derecha ajustan los niveles. La música de menú y partida tiene volumen propio. Zoom de 3,5 a 11 m e inclinación de -0,12 a 1,35 rad.
+
+## Mando y hélice de El Botín
+
+El foco azul indica el control del mando. Los sticks y la cruceta navegan en cuatro direcciones con retorno en los bordes. A avanza o activa el control, y X vuelve atrás. El Botín usa las aspas cinemáticas de la hélice.
+
+## Rendimiento con 12 bots
+
+A partir de nueve participantes, la resolucion interna se limita al 85 % de la resolucion CSS y se reducen el mapa de sombras y las piezas que proyectan sombra en los rivales.
+
+## Rendimiento de los efectos
+
+Desde nueve participantes, se reduce la densidad de partículas de orina, vómito y gas. Los efectos conservan la dirección de las habilidades.
+
+## Impactos visuales de los chorros
+
+Cada emisor de liquido muestrea una trayectoria central como maximo diez veces por segundo. Las gotas usan ese impacto visual para cortar el chorro y generar salpicaduras acotadas.

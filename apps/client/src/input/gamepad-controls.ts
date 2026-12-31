@@ -1,5 +1,5 @@
 import { GamepadReader } from './gamepad-reader';
-import { gamepadMenu } from './gamepad-menu';
+import { createGamepadMenu } from './gamepad-menu';
 import type { createPlayerInput } from './player-input';
 import type { Ability } from '@sh/shared';
 export interface GamepadStatus {
@@ -17,6 +17,7 @@ export function createGamepadControls(actions: {
   recenter(): void;
 }) {
   const reader = new GamepadReader();
+  const menu = createGamepadMenu();
   const status: GamepadStatus = {
     connected: false,
     active: false,
@@ -36,6 +37,7 @@ export function createGamepadControls(actions: {
   const ui = (detail: { scoreboard?: boolean; toggleHud?: boolean }) =>
     window.dispatchEvent(new CustomEvent('sh:gamepad-ui', { detail }));
   const keyboard = () => {
+    menu.reset();
     status.active = false;
     neutral();
   };
@@ -79,13 +81,17 @@ export function createGamepadControls(actions: {
       status.supported = !!pad;
       if (hadPad && !pad) {
         actions.input.clear();
+        menu.reset();
         status.active = false;
         scoreboard = false;
         ui({ scoreboard: false });
       }
       hadPad = !!pad;
       const gameplay = actions.gameplay() && focused && !document.hidden;
-      if (gameplay !== wasGameplay) reader.reset();
+      if (gameplay !== wasGameplay) {
+        reader.reset();
+        menu.reset();
+      }
       wasGameplay = gameplay;
       const s = reader.sample(pad);
       neutral();
@@ -100,21 +106,22 @@ export function createGamepadControls(actions: {
       if (pressed[9]) {
         actions.input.clear();
         reader.reset();
-        if (actions.menuOpen()) gamepadMenu(0, false, true);
+        if (actions.menuOpen()) menu.update(0, 0, false, true);
         else actions.menu();
         return;
       }
       if (!gameplay) {
-        if (actions.menuOpen())
-          gamepadMenu(
-            pressed[12] || pressed[14]
-              ? -1
-              : pressed[13] || pressed[15]
-                ? 1
-                : 0,
+        if (actions.menuOpen()) {
+          const dx = Number(buttons[15]) - Number(buttons[14]);
+          const dy = Number(buttons[13]) - Number(buttons[12]);
+          const stick = move.x || move.y ? move : look;
+          menu.update(
+            dx || dy ? dx : stick.x,
+            dx || dy ? dy : stick.y,
             !!pressed[0],
-            !!pressed[1],
+            !!pressed[2],
           );
+        }
         return;
       }
       if (pressed[4] || pressed[5]) {
@@ -152,6 +159,7 @@ export function createGamepadControls(actions: {
       }
     },
     dispose() {
+      menu.reset();
       neutral();
       window.removeEventListener('keydown', keyboard);
       window.removeEventListener('pointerdown', keyboard);

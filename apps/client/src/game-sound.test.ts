@@ -46,6 +46,17 @@ function frame(charge?: number, event?: string, state = 'grounded') {
     },
   } as unknown as TrainingSnapshot;
 }
+it('switches music once per menu transition', () => {
+  const send = setup();
+  send(frame(), true);
+  send(frame(), true);
+  send(frame());
+  send(frame());
+  send(frame(), true);
+  expect(
+    play.mock.calls.map(([n]) => n).filter((n) => n.startsWith('music-')),
+  ).toEqual(['music-menu', 'music-arena', 'music-menu']);
+});
 function setup() {
   vi.clearAllMocks();
   const { update } = gameSound(() => ({}) as NetworkStatus);
@@ -69,7 +80,11 @@ it('una trampa no repite el impacto al persistir el evento', () => {
   send(frame());
   send(frame(undefined, 'trap-trigger', 'downed'));
   send(frame(undefined, 'trap-trigger', 'downed'));
-  expect(play.mock.calls.map(([n]) => n)).toEqual(['harbor', 'splat']);
+  expect(play.mock.calls.map(([n]) => n)).toEqual([
+    'music-arena',
+    'harbor',
+    'splat',
+  ]);
 });
 it('distingue agarrarse, recibir un golpe y caer al vacío', () => {
   const send = setup();
@@ -80,6 +95,7 @@ it('distingue agarrarse, recibir un golpe y caer al vacío', () => {
   s.participants[0]!.respawning = true;
   send(s);
   expect(play.mock.calls.map(([n]) => n)).toEqual([
+    'music-arena',
     'harbor',
     'grab',
     'punch',

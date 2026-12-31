@@ -159,6 +159,7 @@ export function MenuV3({ controller }: { controller: LabController }) {
   );
   return (
     <div
+      data-screen={screen}
       className={`v3-menu ${reduced ? 'reduced' : ''}`}
       role="dialog"
       aria-modal="true"
@@ -168,7 +169,7 @@ export function MenuV3({ controller }: { controller: LabController }) {
         <p className="gamepad-hint" role="status" aria-label="Estado del mando">
           {pad.connected
             ? pad.supported
-              ? 'Mando conectado · Cruceta: navegar · A/✕: confirmar · B/○: atrás'
+              ? 'Mando conectado | Stick o cruceta para mover | A siguiente | X atrás'
               : 'Mando sin mapeo estándar · Usa teclado y mouse'
             : 'Mando: conecta por USB/Bluetooth y pulsa un botón'}
         </p>
@@ -524,7 +525,12 @@ export function MenuV3({ controller }: { controller: LabController }) {
             </>
           ) : (
             <>
-              <Button kind="ghost" disabled={busy} onClick={back}>
+              <Button
+                kind="ghost"
+                disabled={busy}
+                onClick={back}
+                menuAction="back"
+              >
                 ‹ ATRÁS
               </Button>
               {index >= 0 && (
@@ -535,6 +541,7 @@ export function MenuV3({ controller }: { controller: LabController }) {
                       (guest ||
                         (network.role === 'host' && !network.connected)))
                   }
+                  menuAction="next"
                   onClick={() => void next()}
                 >
                   {busy

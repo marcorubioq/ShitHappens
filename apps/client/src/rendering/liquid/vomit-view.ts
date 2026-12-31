@@ -34,16 +34,17 @@ export function createVomitView(
     floorSupport(x: number, z: number): boolean;
     height(x: number, z: number, below: number): number | null;
   },
+  reducedEffects = false,
 ) {
   const model = new LiquidModel({
-    capacity: 1280,
-    rate: 400,
+    capacity: reducedEffects ? 480 : 1280,
+    rate: reducedEffects ? 170 : 400,
     gravity: 16,
     speed: 10.5,
     lift: 1,
     radius: 0.044,
     lifetime: 1.15,
-    splashCount: 5,
+    splashCount: reducedEffects ? 1 : 5,
   });
   const collision = new LiquidCollision(
     extent,
@@ -53,6 +54,7 @@ export function createVomitView(
   const food = new FoodModel(
     extent,
     surface?.height ?? (vertical ? arenaHeight : undefined),
+    reducedEffects ? 18 : 48,
   );
   const foodGeometry = new THREE.IcosahedronGeometry(1, 0);
   const foodMaterial = new THREE.MeshStandardMaterial({ roughness: 0.48 });
@@ -74,7 +76,7 @@ export function createVomitView(
   const material = new THREE.MeshPhysicalMaterial({
     color: '#ffffff',
     roughness: 0.29,
-    clearcoat: 0.85,
+    clearcoat: reducedEffects ? 0 : 0.85,
     clearcoatRoughness: 0.18,
     metalness: 0,
   });
@@ -163,11 +165,6 @@ export function createVomitView(
     stain.rotation = stainSerial * 2.399;
     stain.color = stainSerial++ % palette.length;
   }
-  const trace: typeof collision.trace = (from, to, owner, radius) => {
-    const hit = collision.trace(from, to, owner, radius);
-    if (hit) mark(hit, radius);
-    return hit;
-  };
   const point = (p: LiquidParticle, target: THREE.Vector3) =>
     target.set(
       p.previous.x + (p.position.x - p.previous.x) * model.alpha,
@@ -245,7 +242,7 @@ export function createVomitView(
           intensity: 0.45 + Math.sin(progress * Math.PI * 3) ** 2 * 1.05,
         });
       }
-      model.update(dt, emitters, trace);
+      model.update(dt, emitters, collision.trace, mark);
       food.update(dt, emitters);
       for (const burst of bursts) burst.remaining -= dt;
       bursts = bursts.filter((burst) => burst.remaining > 0);
@@ -270,6 +267,7 @@ export function createVomitView(
         blobs.setColorAt(blobCount++, palette[p.serial % palette.length]!);
         const older = model.particles[p.link];
         if (
+          (reducedEffects && p.serial % 2 !== 0) ||
           p.kind !== 'stream' ||
           p.age > 0.28 ||
           !older?.active ||
@@ -328,6 +326,7 @@ export function createVomitView(
       }
       foodMesh.count = foodCount;
       for (const mesh of [blobs, strings, stainMesh, foodMesh]) {
+        if (!mesh.count) continue;
         mesh.instanceMatrix.needsUpdate = true;
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       }

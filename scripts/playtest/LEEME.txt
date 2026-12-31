@@ -37,6 +37,8 @@ credenciales privadas al reenviar el ZIP. No hay garantia de Internet sin probar
 la red real. El rendimiento de diez PCs depende del anfitrion y su subida.
 
 CONTROLES
+Menu con mando: analogico o cruceta para mover el foco azul, A para avanzar o activar, X para volver.
+En Opciones, izquierda/derecha ajustan el volumen del control marcado.
 Clic en escenario captura mouse. Mover mouse gira camara, rueda zoom.
 WASD/flechas mueve; Espacio salta/sube borde tras tres segundos.
 Q/E/R seleccionan meao/vomito/trampa; clic izquierdo usa. Mantener carga vomito.

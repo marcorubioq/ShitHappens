@@ -74,7 +74,7 @@ test('gamepad navigates V3 without mouse and confirms a mode', async ({
   await expect(page.locator(':focus')).toBeVisible();
   await tap(page, 13);
   await expect(page.locator(':focus')).toBeVisible();
-  await tap(page, 1);
+  await tap(page, 2);
   await expect(
     page.getByRole('button', { name: 'JUGAR', exact: true }),
   ).toBeVisible();

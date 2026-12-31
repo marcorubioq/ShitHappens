@@ -13,6 +13,8 @@ export function gameSound(network: () => NetworkStatus) {
     blade = 0;
   type Voice = ReturnType<typeof play>;
   let ambient: Voice, stream: Voice, charge: Voice;
+  let music: Voice;
+  let track: 'music-menu' | 'music-arena' | undefined;
   const lastImpact = new Map<string, number>();
   function update(
     s: TrainingSnapshot,
@@ -20,6 +22,25 @@ export function gameSound(network: () => NetworkStatus) {
     paused: boolean,
     now: number,
   ) {
+    const nextTrack =
+      menu || (s.match && s.match.phase !== 'playing')
+        ? 'music-menu'
+        : paused
+          ? undefined
+          : 'music-arena';
+    if (track !== nextTrack) {
+      music?.stop();
+      music = undefined;
+      track = nextTrack;
+    }
+    if (track && !music)
+      music = play(
+        track,
+        track === 'music-menu' ? 0.65 : 0.48,
+        1,
+        'music',
+        true,
+      );
     if (now >= nextRoom) {
       nextRoom = now + 250;
       const r = network(),

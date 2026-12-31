@@ -79,18 +79,18 @@ test('free mouse orbit, bounded smooth zoom, camera-relative movement and safe c
   expect(
     Number(await canvas.getAttribute('data-camera-distance')),
   ).toBeLessThan(Number(await canvas.getAttribute('data-camera-zoom-target')));
-  for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 1000);
-  await expect(canvas).toHaveAttribute('data-camera-zoom-target', '8');
+  for (let i = 0; i < 14; i++) await page.mouse.wheel(0, 1000);
+  await expect(canvas).toHaveAttribute('data-camera-zoom-target', '11');
   await page.waitForTimeout(650);
   expect(Number(await canvas.getAttribute('data-camera-distance'))).toBeCloseTo(
-    8,
+    11,
     1,
   );
-  for (let i = 0; i < 8; i++) await page.mouse.wheel(0, -1000);
-  await expect(canvas).toHaveAttribute('data-camera-zoom-target', '5');
+  for (let i = 0; i < 14; i++) await page.mouse.wheel(0, -1000);
+  await expect(canvas).toHaveAttribute('data-camera-zoom-target', '3.5');
   await page.waitForTimeout(650);
   expect(Number(await canvas.getAttribute('data-camera-distance'))).toBeCloseTo(
-    5,
+    3.5,
     1,
   );
   expect(Number(await canvas.getAttribute('data-camera-yaw'))).toBeCloseTo(
@@ -142,6 +142,11 @@ test('camera and shooting remain usable when the browser denies pointer lock', a
   await startMatch(page);
   const canvas = page.locator('#scene canvas');
   await expect(canvas).toHaveAttribute('data-camera-fallback', 'true');
+  const before = Number(await canvas.getAttribute('data-camera-yaw'));
+  await canvas.dispatchEvent('mousemove', { movementX: 50, bubbles: true });
+  await expect
+    .poll(async () => Number(await canvas.getAttribute('data-camera-yaw')))
+    .toBeCloseTo(before - 0.4, 3);
   const yaw = Number(await canvas.getAttribute('data-camera-yaw'));
   await page.mouse.move(700, 450);
   await page.mouse.move(850, 450, { steps: 5 });

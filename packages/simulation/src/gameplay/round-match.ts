@@ -29,7 +29,11 @@ export class RoundMatch {
   get playing() {
     return this.phase === 'playing';
   }
-  step(players: readonly ParticipantSnapshot[]) {
+  step(
+    players: readonly (Pick<ParticipantSnapshot, 'id' | 'falls' | 'kos'> & {
+      deliveries?: number | undefined;
+    })[],
+  ) {
     if (!this.playing) return;
     this.ticks++;
     if (this.ticks < Math.round(this.config.roundSeconds / this.dt)) return;

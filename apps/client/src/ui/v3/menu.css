@@ -657,3 +657,49 @@
   outline: 3px solid #d2ff00;
   outline-offset: 3px;
 }
+
+[role='dialog'] [data-pad-focus='true']:focus,
+.v3-menu .settings label:has([data-pad-focus='true']:focus) {
+  position: relative;
+  z-index: 5;
+  outline: 5px solid #50b7ff !important;
+  outline-offset: 3px;
+  box-shadow:
+    0 0 0 3px #080909,
+    0 0 0 10px #080909,
+    0 0 24px 9px #268aff99 !important;
+  scroll-margin: 18px;
+}
+
+.v3-menu .settings label:has([data-pad-focus='true']:focus) {
+  background: #153b68;
+  color: white;
+}
+
+.v3-menu .settings input[data-pad-focus='true']:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.v3-menu button[data-pad-focus='true']:focus,
+.v3-menu button:not(:disabled):hover {
+  color: white;
+  background: #124a85;
+  border-color: #50b7ff;
+}
+
+.v3-menu button.btn[data-pad-focus='true']:focus {
+  color: white;
+  background: #1262ad;
+  filter: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [role='dialog']:not(.reduced) button[data-pad-focus='true']:focus {
+    scale: 1.045;
+  }
+
+  .v3-menu:not(.reduced) button.card[data-pad-focus='true']:focus {
+    scale: 1.025;
+  }
+}

@@ -111,7 +111,16 @@ export function createCharacterView(scene: THREE.Scene, color = '#d9f76a') {
   const visualOffset = new THREE.Vector3();
   const leanRotation = new THREE.Quaternion();
   const leanEuler = new THREE.Euler();
+  let simpleShadows = false;
   return {
+    setSimpleShadows(value: boolean) {
+      if (simpleShadows === value) return;
+      simpleShadows = value;
+      face.traverse((object) => {
+        if (object instanceof THREE.Mesh) object.castShadow = !value;
+      });
+      for (const mesh of [...limbs, ...hands, shorts]) mesh.castShadow = !value;
+    },
     get animationMode() {
       return String(root.userData.animation ?? 'idle');
     },

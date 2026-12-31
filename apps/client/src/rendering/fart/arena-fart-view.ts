@@ -5,12 +5,17 @@ import { FartVFX, buttSocket } from './fart-vfx';
 import { FartBodyAnimation } from './body-animation';
 
 /** Connects confirmed dash events to the reusable lab effect, without changing combat. */
-export function createArenaFartView(scene: THREE.Scene) {
+export function createArenaFartView(
+  scene: THREE.Scene,
+  reducedEffects = false,
+) {
   const effects = new FartVFX(scene);
   effects.configure({
     ...FART_DEFAULTS,
     opacity: 0.36,
-    cloudLife: 1.35,
+    cloudLife: reducedEffects ? 0.85 : 1.35,
+    density: reducedEffects ? 35 : FART_DEFAULTS.density,
+    speedLines: !reducedEffects && FART_DEFAULTS.speedLines,
     endSize: 0.72,
   });
   effects.setCameraClearance(3);
