@@ -135,13 +135,66 @@ test('the camera turns with the player without spinning', async ({ page }) => {
   await fingers(cdp, 'touchEnd', []);
 });
 
+test('walking over the loot picks it up without a button', async ({ page }) => {
+  test.setTimeout(90000);
+  await page.goto('/');
+  await selectArena(page, 'loot');
+  await selectBots(page, 0);
+  await startByTouch(page);
+  const hud = page.getByRole('status', { name: 'Mercancia' });
+  await expect(hud).toHaveAttribute('data-state', 'available');
+  const cdp = await page.context().newCDPSession(page);
+  const thumb = { x: 130, y: 220, id: 1 };
+  await fingers(cdp, 'touchStart', [thumb]);
+  const points = [
+    { x: -15.4, z: -14 },
+    { x: 0, z: -14 },
+    { x: 0, z: -2 },
+  ];
+  await expect(async () => {
+    const now = await page.evaluate(() => {
+      const read = (id: string) =>
+        Number(document.querySelector(`[data-testid="${id}"]`)?.textContent);
+      const loot = document.querySelector<HTMLElement>('.loot-hud')!.dataset;
+      return {
+        x: read('position-x'),
+        z: read('position-z'),
+        loot: { x: Number(loot.x), z: Number(loot.z) },
+        carrier: loot.carrier,
+        yaw: Number(
+          document.querySelector<HTMLElement>('#scene canvas')!.dataset
+            .cameraYaw,
+        ),
+      };
+    });
+    if (now.carrier) return;
+    const goal = points[0] ?? now.loot;
+    const dx = goal.x - now.x,
+      dz = goal.z - now.z;
+    if (points.length && Math.hypot(dx, dz) < 1.2) points.shift();
+    // Same turn as the game, from the world to the stick.
+    const right = dx * Math.cos(now.yaw) - dz * Math.sin(now.yaw);
+    const ahead = -dx * Math.sin(now.yaw) - dz * Math.cos(now.yaw);
+    const angle = Math.max(-1.9, Math.min(1.9, Math.atan2(right, ahead)));
+    await fingers(cdp, 'touchMove', [
+      {
+        ...thumb,
+        x: thumb.x + 40 * Math.sin(angle),
+        y: thumb.y - 40 * Math.cos(angle),
+      },
+    ]);
+    expect(now.carrier).toBeTruthy();
+  }).toPass({ intervals: [80], timeout: 70000 });
+  await fingers(cdp, 'touchEnd', []);
+});
+
 test('the landscape controls fit the screen without covering each other', async ({
   page,
 }) => {
   await page.goto('/');
   await selectArena(page, 'loot');
   await startByTouch(page);
-  const ids = ['pee', 'vomit', 'trap', 'dash', 'jump', 'grab'];
+  const ids = ['pee', 'vomit', 'trap', 'dash', 'jump'];
   const circles: { x: number; y: number; r: number }[] = [];
   for (const id of ids) {
     const box = (await state(page, id).boundingBox())!;

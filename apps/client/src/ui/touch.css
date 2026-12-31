@@ -110,10 +110,6 @@
   --x: -86px;
   --y: 29px;
 }
-.touch-button[data-testid='touch-grab'] {
-  --x: -150px;
-  --y: 27px;
-}
 .touch-button svg {
   position: absolute;
   inset: 0;

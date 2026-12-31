@@ -11,7 +11,7 @@ export function LootHud({
   touch?: boolean;
 }) {
   if (!session.loot) return null;
-  const key = touch ? '✋ Agarrar' : gamepad ? 'X/□' : 'F';
+  const key = gamepad ? 'X/□' : 'F';
   const actor = session.participants[0]!,
     item = session.loot.items[0];
   if (!item) return null;
@@ -40,9 +40,11 @@ export function LootHud({
               ? `${carrier.name} lleva la caca`
               : session.loot.targets[actor.id]
                 ? touch
-                  ? 'Toca ✋ para recoger la caca'
+                  ? 'Recogiendo la caca'
                   : `${key} - Recoger caca`
-                : `Busca la caca normal en el patio central - ${key} para recoger`}
+                : touch
+                  ? 'Busca la caca en el patio central y pasa sobre ella'
+                  : `Busca la caca normal en el patio central - ${key} para recoger`}
     </div>
   );
 }
