@@ -51,3 +51,45 @@ it('delivers pickup reliably exactly once', () => {
   buffer.receive(input, 20, true);
   expect(buffer.consume(30).interactPressed).toBe(false);
 });
+
+it('keeps a press through a slow host frame, but not held controls or old presses', () => {
+  const buffer = new RemoteInputBuffer();
+  const command = {
+    seq: 1,
+    moveX: 1,
+    moveZ: 0,
+    jumpPressed: true,
+    interactPressed: true,
+    aim: { x: 1, z: 0 },
+    abilities: {
+      ...NO_ABILITIES,
+      dashPressed: true,
+      peeHeld: true,
+      vomitHeld: true,
+    },
+  };
+  buffer.receive(command, 0, true);
+  const late = buffer.consume(400);
+  expect(late).toMatchObject({
+    moveX: 0,
+    jumpPressed: true,
+    interactPressed: true,
+    aim: { x: 1, z: 0 },
+    abilities: { dashPressed: true, peeHeld: false },
+  });
+  expect(late.abilities?.vomitHeld).toBeFalsy();
+  expect(buffer.consume(410)).toMatchObject({
+    jumpPressed: false,
+    interactPressed: false,
+    abilities: NO_ABILITIES,
+  });
+  buffer.receive({ ...command, seq: 2 }, 1000, true);
+  expect(buffer.consume(2100)).toMatchObject({
+    jumpPressed: false,
+    interactPressed: false,
+    abilities: NO_ABILITIES,
+  });
+  // The expired press must not come back with later movement.
+  buffer.receive({ ...command, seq: 3, jumpPressed: false }, 2110);
+  expect(buffer.consume(2120)).toMatchObject({ moveX: 1, jumpPressed: false });
+});
