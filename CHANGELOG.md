@@ -1,5 +1,12 @@
 # Changelog
 
+## Agarrar y lanzar enemigos
+
+- Agarrar (F, X/□ o el botón ✊ del celular) toma al enemigo que tienes delante durante 2 s y luego lo lanza hacia donde miras. Al que agarran no puede moverse ni atacar. Si derriban o aturden a quien agarra, lo suelta sin lanzarlo.
+- Caer al vacío después de un agarre o un lanzamiento cuenta como KO de quien agarró. Un portador agarrado suelta la caca al ser lanzado.
+- En El Botín, F y X/□ siguen recogiendo la caca cuando está al alcance. Con la caca encima no se puede agarrar. Los bots todavía no agarran.
+- Protocolo P2P versión 4: todos los jugadores deben usar la misma versión del juego.
+
 ## Controles táctiles
 
 - En un celular aparecen una palanca, los botones de las habilidades y el de saltar. En El Botín la caca se recoge sola al pasar sobre ella. Arrastrar el lado derecho, o un botón apretado, gira la cámara. Cada botón muestra su recarga, y la carga del vómito o la orina que queda.

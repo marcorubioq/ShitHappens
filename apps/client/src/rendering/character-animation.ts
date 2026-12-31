@@ -7,6 +7,7 @@ import type {
 export interface CharacterPose {
   mode:
     | 'stun'
+    | 'grabbed'
     | 'idle'
     | 'walk'
     | 'takeoff'
@@ -194,6 +195,22 @@ export class CharacterAnimation {
       desired.mouth = 2.5;
       desired.swing = [-0.45, -0.45, 0, 0];
       desired.roll = Math.sin(this.clock * 26) * 0.025;
+    }
+    if (!passive && !body.grip && combat?.grabbedBy) {
+      const flail = Math.sin(this.clock * 17);
+      desired.mode = 'grabbed';
+      desired.gait = 0;
+      desired.stretch = 1.04;
+      desired.lean = -0.12;
+      desired.roll = Math.sin(this.clock * 9) * 0.12;
+      desired.spread = 0.6;
+      desired.mouth = 2.8;
+      desired.swing = [
+        -1.6 + flail * 0.5,
+        -1.6 - flail * 0.5,
+        flail * 0.9,
+        -flail * 0.9,
+      ];
     }
     const alpha = 1 - Math.exp(-18 * dt);
     for (const key of [

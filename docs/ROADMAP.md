@@ -353,3 +353,7 @@ F2 mide los FPS de la ventana y la cadencia de recepción de estados en el invit
 ## Controles táctiles
 
 Controles en pantalla, recarga visible en cada botón y menús para celular horizontal. Probados con multitáctil emulado; pendientes la prueba en un Android real, los FPS y la descarga inicial de sonidos (unos 19 MB) en la versión web.
+
+## Agarrar y lanzar enemigos
+
+Mecánica pedida por el usuario para el botón de recoger: 2 s de agarre y lanzamiento hacia donde se mira, en teclado, mando, celular y P2P. Pendientes el ajuste con prueba humana y decidir si los bots la usan.

@@ -222,7 +222,7 @@ export function App({ controller }: { controller: LabController }) {
           {!touch && (
             <div className="mouse-camera-hint">
               {pad.active
-                ? 'Mando · sticks: mover / mirar · A/✕: saltar · X/□: recoger · Start: menú'
+                ? 'Mando · sticks: mover / mirar · A/✕: saltar · X/□: agarrar · Start: menú'
                 : session.options.arena === 'loot' && inspection !== 'gameplay'
                   ? `Inspeccion: ${inspection} - F6 siguiente vista`
                   : mouseFallback

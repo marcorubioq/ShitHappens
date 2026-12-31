@@ -387,7 +387,7 @@ Navegación evita entrar en el área barrida y permite salir de ella; respawn la
 
 ## Primera integración de mando
 
-Stick izquierdo movimiento analógico; derecho cámara; A/✕ salto/subida, B/○ peo, X/□ recoger, LB/RB habilidades y RT/R2 usar/cargar/soltar. LT/L2 + stick derecho vertical zoom 5–8 m. Start abre menú; View mantiene marcador; cruceta izquierda alterna auxiliares. Zona muerta 0,18 y rearme en neutral tras interrupciones. No cambia balance, cooldowns ni fuerzas. Detalles y límites en GAMEPAD_VALIDATION.md.
+Stick izquierdo movimiento analógico; derecho cámara; A/✕ salto/subida, B/○ peo, X/□ agarrar o recoger, LB/RB habilidades y RT/R2 usar/cargar/soltar. LT/L2 + stick derecho vertical zoom 5–8 m. Start abre menú; View mantiene marcador; cruceta izquierda alterna auxiliares. Zona muerta 0,18 y rearme en neutral tras interrupciones. No cambia balance, cooldowns ni fuerzas. Detalles y límites en GAMEPAD_VALIDATION.md.
 
 ## Respuesta de cámara en partida
 
@@ -416,3 +416,7 @@ Cada emisor de liquido muestrea una trayectoria central como maximo diez veces p
 ## Controles táctiles
 
 Palanca flotante a la izquierda (zona muerta 0,14 y velocidad analógica). A la derecha, peo como botón principal, con mear, vomitar y cagar en arco encima, y saltar al lado. En El Botín, la caca se recoge sola al tenerla al alcance (1,35 m); con mouse, teclado y mando sigue siendo una tecla. Arrastrar gira la cámara con la sensibilidad del mouse, también desde un botón apretado. La cámara gira sola con la parte lateral de la palanca (hasta 2,2 rad/s). Con la palanca hacia atrás, el personaje da media vuelta una vez y la cámara queda a su espalda. Con la palanca suelta vuelve detrás del personaje. Espera 0,5 s después de arrastrar. Mear dura mientras se mantiene; vomitar carga al mantener y sale al soltar; cagar arma y usa. No cambia balance, cooldowns ni fuerzas. Sensibilidad, tamaños y FPS pendientes de revisión humana en un celular real.
+
+## Agarrar y lanzar
+
+Alcance 1,6 m entre centros, delante del personaje (semiángulo 1,2 rad), sin paredes de por medio. Sujeta 2 s con movilidad 0,65 y sin otras habilidades; quien agarra mira hacia la mira o la cámara. Lanza con 560 N·s horizontales y 260 verticales, y derriba. Recarga 4 s; fallar no gasta. No toma a derribados, colgados, ya agarrados ni protegidos. Se suelta sin lanzar si quien agarra queda derribado, aturdido, colgado o agarrado, o si algo los separa más de 2,2 m. La sujeción es una fuerza acotada: no escribe velocidad ni posición. La recogida de la caca tiene prioridad en la misma tecla. Los bots no lo usan. Ajustable en F2; fuerza y recarga pendientes de revisión humana.

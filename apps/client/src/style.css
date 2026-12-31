@@ -636,7 +636,7 @@ summary {
 }
 .ability-slots {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 7px;
 }
 .ability {
@@ -646,6 +646,10 @@ summary {
   padding: 12px 8px;
   min-height: 87px;
   text-align: left;
+}
+div.ability {
+  border-radius: 4px;
+  line-height: normal;
 }
 .ability small {
   font: 8px monospace;
