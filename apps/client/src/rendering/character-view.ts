@@ -56,6 +56,17 @@ const STYLE = {
     slack: 0.004,
   },
   /** A kid's easy stance, arms a little open. */
+  mia: {
+    runLean: 0.5,
+    lookUp: 0.35,
+    armsOpen: 0.45,
+    legsOpen: 0.08,
+    stance: 0.04,
+    stride: 0.28,
+    lift: 0.8,
+    slack: 0.004,
+  },
+  /** A kid's easy stance, arms a little open. */
   rider: {
     runLean: 0.5,
     lookUp: 0.35,

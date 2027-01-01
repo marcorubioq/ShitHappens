@@ -179,6 +179,50 @@ function terryPalette(): Record<Swatch, string> {
     shine: '#ffffff',
   };
 }
+/** Mia keeps the photo's colours; only the bow in her hair changes. */
+function miaPalette(): Record<Swatch, string> {
+  return {
+    // The white T-shirt.
+    body: '#f6f4f0',
+    arm: '#e3a983',
+    // The blue jeans.
+    leg: '#5d7fb3',
+    // Pink shoes.
+    claw: '#ff7fb6',
+    ink: INK,
+    // The long dark hair.
+    tongue: '#2e1d14',
+    cheek: '#f58fa0',
+    maw: '#5a1a22',
+    shine: '#ffffff',
+  };
+}
+/** The first player wears a pink bow. */
+const bowColor = (color: string) =>
+  color === FIRST_PLAYER ? '#ff5cb8' : color;
+/** White cotton printed with little pink cherries, six across, three down. */
+function cherryPrint(x: number, y: number): string {
+  const gx = (x + 1) * 3,
+    gy = (y + 1) * 1.5;
+  const u = gx - Math.floor(gx) - 0.5,
+    v = gy - Math.floor(gy) - 0.5;
+  // Two round cherries hanging from a forked stem.
+  const fruit = Math.min(
+    Math.hypot(u + 0.13, v + 0.12),
+    Math.hypot(u - 0.13, v + 0.12),
+  );
+  if (fruit < 0.11) return '#ff6f9a';
+  if (fruit < 0.14) return '#d43c6a';
+  const stem = Math.min(
+    Math.abs(u + 0.13 * (1 - (v + 0.12) / 0.34)) +
+      (v < -0.08 || v > 0.22 ? 1 : 0),
+    Math.abs(u - 0.13 * (1 - (v + 0.12) / 0.34)) +
+      (v < -0.08 || v > 0.22 ? 1 : 0),
+  );
+  if (stem < 0.025) return '#d43c6a';
+  return '#f6f4f0';
+}
+
 /** The rider keeps the photo's colours; only the helmet changes. */
 function riderPalette(): Record<Swatch, string> {
   return {
@@ -339,6 +383,7 @@ function commonPictures(look: Look): Uint8Array {
   else if (look === 'dog') {
     /* The dog draws no eye, hair or carrot pictures. */
   } else if (look === 'terry') paint(data, HALF, 0, hatched);
+  else if (look === 'mia') paint(data, HALF, 0, cherryPrint);
   else if (look === 'rider') {
     paint(data, HALF, 0, kneeFabric);
     paint(data, HALF, HALF, () => '#c6ff2e');
@@ -373,7 +418,9 @@ export function createSkinTexture(
               ? boxcatPalette()
               : look === 'rider'
                 ? riderPalette()
-                : palette(color);
+                : look === 'mia'
+                  ? miaPalette()
+                  : palette(color);
   for (let y = 0; y < HALF; y++)
     for (let x = 0; x < HALF; x++) {
       const index = Math.floor(x / 32) + 4 * Math.floor(y / 32);
@@ -386,6 +433,9 @@ export function createSkinTexture(
   } else if (look === 'unicorn') {
     const love = heartColor(color);
     paint(data, 0, HALF, (x, y) => heart(x, y, love));
+  } else if (look === 'mia') {
+    const bow = bowColor(color);
+    paint(data, 0, HALF, () => bow);
   } else if (look === 'rider') {
     const helmet = helmetColor(color);
     paint(data, 0, HALF, () => helmet);
