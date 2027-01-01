@@ -19,6 +19,8 @@ it.each([
   ['rider', 'light', 3100],
   ['mia', 'full', 6000],
   ['mia', 'light', 3100],
+  ['hoodie', 'full', 6000],
+  ['hoodie', 'light', 3100],
 ] as const)(
   'builds one cheap %s %s mesh that fits the physical capsule',
   (look, detail, triangles) => {
@@ -61,6 +63,7 @@ it.each([
   'boxcat',
   'rider',
   'mia',
+  'hoodie',
 ] as const)(
   'dresses the %s apart from the cat, with the same bones',
   (look) => {

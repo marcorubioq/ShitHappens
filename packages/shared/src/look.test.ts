@@ -12,7 +12,8 @@ it('uses the chosen character and alternates the rest', () => {
   expect(lookOf(looks, 'player-5')).toBe('boxcat');
   expect(lookOf(looks, 'player-6')).toBe('rider');
   expect(lookOf(looks, 'player-7')).toBe('mia');
-  expect(lookOf(looks, 'player-8')).toBe('cat');
+  expect(lookOf(looks, 'player-8')).toBe('hoodie');
+  expect(lookOf(looks, 'player-9')).toBe('cat');
   expect(lookOf(undefined, 'player-0')).toBe('cat');
 });
 it('rejects unknown characters and participants', () => {

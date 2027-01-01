@@ -48,6 +48,7 @@ it.each([
   'boxcat',
   'rider',
   'mia',
+  'hoodie',
 ] as const)(
   'runs with bent knees and feet along the heading as a %s',
   (look) => {
