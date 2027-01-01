@@ -7,7 +7,7 @@ import { disc, egg, stick } from './terry';
 import type { Egg } from './terry';
 
 /**
- * The girl in black, as a cartoon in the same style as the others: a big round
+ * Anto, the girl in black, as a cartoon in the same style as the others: a big round
  * head with shoulder-length wavy dark hair and a fringe, kawaii black eyes
  * with white glints, an oversized black hoodie printed with little pink hearts
  * and stars, lilac edges so its outline reads on black, dark trousers and
