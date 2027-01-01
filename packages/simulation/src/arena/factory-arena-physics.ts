@@ -1,11 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat';
-import {
-  FACTORY_SURFACES,
-  FACTORY_SOLIDS,
-  factoryVertices,
-  factoryRotorHazard,
-} from '@sh/shared';
-import type { Vector3 } from '@sh/shared';
+import { FACTORY_LAYOUT, factoryVertices } from '@sh/shared';
+import type { FactoryLayout, Vector3 } from '@sh/shared';
 import type { HazardActor } from './arena-hazards';
 import { FactoryRotor } from './factory-rotor';
 
@@ -15,9 +10,12 @@ export class FactoryArenaPhysics {
   get angle() {
     return this.rotor.angle;
   }
-  constructor(world: RAPIER.World) {
-    this.rotor = new FactoryRotor(world);
-    for (const part of [...FACTORY_SURFACES, ...FACTORY_SOLIDS]) {
+  constructor(
+    world: RAPIER.World,
+    private readonly layout: FactoryLayout = FACTORY_LAYOUT,
+  ) {
+    this.rotor = new FactoryRotor(world, layout.rotor);
+    for (const part of [...layout.surfaces, ...layout.solids]) {
       const collider = RAPIER.ColliderDesc.convexHull(factoryVertices(part));
       if (!collider) throw new Error(`Invalid factory primitive: ${part.id}`);
       world.createCollider(
@@ -30,7 +28,8 @@ export class FactoryArenaPhysics {
   }
   dangerous(position: Vector3, padding = 1): boolean {
     return (
-      position.y < 2 && factoryRotorHazard(position.x, position.z, padding)
+      position.y < this.layout.rotor.floor + 2 &&
+      this.layout.rotorHazard(position.x, position.z, padding)
     );
   }
   step(dt: number, actors: readonly HazardActor[]): void {

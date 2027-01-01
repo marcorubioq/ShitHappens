@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { NORMAL_LOOT_POINTS } from '@sh/shared';
 import type { LabController } from '../controller';
 import {
+  LOOT_MAP_CARDS,
   MODES,
   STEPS,
   initialConfig,
@@ -39,6 +40,7 @@ export function MenuV3({ controller }: { controller: LabController }) {
     guest && network.settings
       ? {
           arena: network.settings.arena,
+          lootMap: network.settings.lootMap,
           capacity: network.settings.capacity ?? network.settings.bots + 2,
           botConfig: network.settings.botConfig,
           match: network.settings.match,
@@ -52,6 +54,11 @@ export function MenuV3({ controller }: { controller: LabController }) {
   const humans = roster.length;
   const bots = Math.max(0, active.capacity - humans),
     mode = modeFor(active.arena),
+    lootCard =
+      active.arena === 'loot'
+        ? (LOOT_MAP_CARDS.find((c) => c.id === (active.lootMap ?? 'factory')) ??
+          LOOT_MAP_CARDS[0]!)
+        : null,
     index = STEPS.indexOf(screen as (typeof STEPS)[number]);
   useEffect(() => {
     const timer = setInterval(() => {
@@ -104,6 +111,7 @@ export function MenuV3({ controller }: { controller: LabController }) {
         settings.botConfig,
         settings.arena,
         settings.match,
+        settings.arena === 'loot' ? settings.lootMap : undefined,
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo iniciar.');
@@ -153,8 +161,8 @@ export function MenuV3({ controller }: { controller: LabController }) {
   const preview = (
     <div className="preview">
       <img
-        src={asset(`/ui-v3/map-${active.arena}.png`)}
-        alt={`Vista real de ${mode.map}`}
+        src={asset(`/ui-v3/${lootCard?.image ?? `map-${active.arena}`}.png`)}
+        alt={`Vista real de ${lootCard?.name ?? mode.map}`}
       />
     </div>
   );
@@ -319,20 +327,42 @@ export function MenuV3({ controller }: { controller: LabController }) {
                 <div className="main">
                   {preview}
                   <div className="maplist">
-                    {MODES.map((m) => (
-                      <button
-                        type="button"
-                        key={m.arena}
-                        className={`card ${m.arena === active.arena ? 'selected' : ''}`}
-                        aria-pressed={m.arena === active.arena}
-                        disabled={m.arena !== active.arena || guest}
-                      >
-                        <h2>{m.map}</h2>
-                        <span>
-                          {m.arena === active.arena ? '✓' : 'No compatible'}
-                        </span>
-                      </button>
-                    ))}
+                    {active.arena === 'loot' &&
+                      LOOT_MAP_CARDS.map((card) => (
+                        <button
+                          type="button"
+                          key={card.id}
+                          className={`card ${card.id === lootCard!.id ? 'selected' : ''}`}
+                          aria-pressed={card.id === lootCard!.id}
+                          disabled={guest}
+                          onClick={() =>
+                            setConfig((previous) => ({
+                              ...previous,
+                              lootMap: card.id,
+                            }))
+                          }
+                        >
+                          <h2>{card.name}</h2>
+                          <span>
+                            {card.id === lootCard!.id ? '✓' : 'Elegir'}
+                          </span>
+                        </button>
+                      ))}
+                    {active.arena !== 'loot' &&
+                      MODES.map((m) => (
+                        <button
+                          type="button"
+                          key={m.arena}
+                          className={`card ${m.arena === active.arena ? 'selected' : ''}`}
+                          aria-pressed={m.arena === active.arena}
+                          disabled={m.arena !== active.arena || guest}
+                        >
+                          <h2>{m.map}</h2>
+                          <span>
+                            {m.arena === active.arena ? '✓' : 'No compatible'}
+                          </span>
+                        </button>
+                      ))}
                     <p className="note">
                       Captura del mapa real. El modo seleccionado determina la
                       arena.
@@ -411,7 +441,7 @@ export function MenuV3({ controller }: { controller: LabController }) {
                           `${humans} humano(s) + ${bots} bots`,
                           'players',
                         ],
-                        ['Arena', mode.map, 'map'],
+                        ['Arena', lootCard?.name ?? mode.map, 'map'],
                         [
                           'Rondas',
                           `${active.match.rounds} × ${active.match.roundSeconds} s`,

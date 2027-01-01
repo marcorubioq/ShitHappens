@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import {
   lootCarryPosition,
-  factoryHeight,
-  factoryWalkable,
+  lootLayout,
   arenaBaseSafe,
   lookOf,
 } from '@sh/shared';
 import { headPoopContact } from '@sh/simulation';
 import type {
+  LootMap,
   CharacterConfig,
   TrainingSnapshot,
   Vector3,
@@ -28,7 +28,9 @@ export function createScene(
   config: Readonly<CharacterConfig>,
   map: 'flat' | 'vertical' | 'loot' = 'flat',
   participantCount = 1,
+  lootMap?: LootMap,
 ) {
+  const layout = lootLayout(lootMap);
   const vertical = map !== 'flat';
   let controlsEnabled = false;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -106,7 +108,7 @@ export function createScene(
   if (map !== 'loot') scene.add(border);
   const arena =
     map === 'loot'
-      ? createFactoryArenaView(scene)
+      ? createFactoryArenaView(scene, layout)
       : vertical
         ? createArenaView(scene)
         : null;
@@ -126,10 +128,10 @@ export function createScene(
     map === 'loot'
       ? {
           floorSupport: (x: number, z: number) => {
-            const y = factoryHeight(x, z, 0);
+            const y = layout.height(x, z, 0);
             return y !== null && Math.abs(y) < 0.05;
           },
-          height: factoryHeight,
+          height: layout.height,
         }
       : undefined,
     reducedEffects,
@@ -366,7 +368,7 @@ export function createScene(
             edge:
               participant.character.grounded &&
               (map === 'loot'
-                ? !factoryWalkable(
+                ? !layout.walkable(
                     participant.character.body.position.x,
                     participant.character.body.position.z,
                     participant.character.body.position.y - 0.7,

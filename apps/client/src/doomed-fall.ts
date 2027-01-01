@@ -1,8 +1,7 @@
 import {
   arenaHeight,
   arenaLedge,
-  factoryHeight,
-  factoryLedge,
+  lootLayout,
   type ParticipantSnapshot,
   type TrainingSnapshot,
 } from '@sh/shared';
@@ -44,9 +43,10 @@ export function doomedFall(
     return false;
   const { config } = c;
   const loot = options.arena === 'loot';
+  const layout = lootLayout(options.lootMap);
   const extent = config.groundHalfExtent;
   const height = loot
-    ? factoryHeight
+    ? layout.height
     : options.arena === 'vertical'
       ? arenaHeight
       : (x: number, z: number, below = Infinity) =>
@@ -54,7 +54,7 @@ export function doomedFall(
             ? 0
             : null;
   const ledge = loot
-    ? factoryLedge
+    ? layout.ledge
     : options.arena === 'vertical'
       ? arenaLedge
       : () => null;

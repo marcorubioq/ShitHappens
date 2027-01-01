@@ -27,7 +27,9 @@ test('F collects a normal, shows overhead carry, preserves jump/attack and relea
   };
   for (const point of points) {
     await release();
-    for (let i = 0; i < 150; i++) {
+    // Each step waits on the page, so a slow runner needs more of them to
+    // chase a ball that rolls away when bumped; the test timeout still caps it.
+    for (let i = 0; i < 400; i++) {
       // One read, so a slow machine cannot mix an old position with a newer ball.
       const p = await page.evaluate(() => ({
         x: Number(

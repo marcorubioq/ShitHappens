@@ -423,7 +423,7 @@ Palanca flotante a la izquierda (zona muerta 0,14 y velocidad analógica). A la 
 
 Valores en LEDGE_REACH (shared/arena), medidos desde el centro del torso. Sobre una caída de 1,6 m o más, o empujando hacia el borde, se alcanza hasta 1,2 m a los lados y 1,4 m por debajo del borde. En un hueco interior, cada lado cubre como máximo el 30 % del ancho (0,9 m en uno de 3 m), así que caer por el centro sigue siendo mortal. En los demás casos siguen los límites anteriores: 0,48 m y 1 m. Un cuerpo hasta 0,5 m más allá de una esquina también se agarra.
 
-En El Botín también sirven los costados de las rampas, las barandas y los muros. Con suelo cerca, un muro de más de 1,1 m solo se agarra en el aire y empujando hacia él; quien lleva la caca no se cuelga así, porque colgarse la suelta. No se agarra un muro si al otro lado está el vacío. Si hay una baranda sobre el borde, la subida gana la altura necesaria para pasarla.
+En El Botín también sirven los costados de las rampas, las barandas y los muros. Con suelo cerca, un muro de más de 1,1 m solo se agarra en el aire y empujando hacia él; quien lleva la caca no se cuelga así, porque colgarse la suelta. Quien lleva la caca tampoco se agarra nunca al borde de una rampa, ni al caer (pedido de Adrian, 2027-01-01). No se agarra un muro si al otro lado está el vacío. Si hay una baranda sobre el borde, la subida gana la altura necesaria para pasarla.
 
 ## Puntos y trampas de caca
 

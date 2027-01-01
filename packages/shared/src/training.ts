@@ -1,4 +1,5 @@
 import type { LookChoices } from './look';
+import type { LootMap } from './factory-arena';
 import type { CharacterSnapshot } from './index';
 import type { LootConfig, LootSnapshot } from './loot';
 import type { CombatSnapshot } from './combat';
@@ -52,6 +53,8 @@ export interface TrainingOptions {
   looks?: LookChoices;
   match?: MatchConfig;
   arena?: 'flat' | 'vertical' | 'loot';
+  /** Which map El Botín uses; La Fábrica when left out. */
+  lootMap?: LootMap | undefined;
   bots: number;
   botConfig: BotConfig;
   killPlane: number;

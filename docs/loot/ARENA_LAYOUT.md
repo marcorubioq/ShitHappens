@@ -31,3 +31,34 @@ Las proporciones horizontales estan expresadas en H en las tablas de primitivas;
 F6 alterna gameplay, ortografica isometrica pura (45 grados azimut / 35.264 elevacion), superior y camara libre orbital con desplazamiento. En libre: arrastrar izquierdo orbita, derecho desplaza, rueda acerca/aleja. Son controles de inspeccion, separados del mouse libre capturado del gameplay. Volver con F6 a gameplay y hacer clic para capturar mouse.
 
 Colliders: F2, reutilizar casilla de visualizacion existente. No se ha hecho playtest humano ni se ha aprobado el mapa.
+
+# La torre central - layout T1
+
+Segundo mapa de El Botín, elegido por Adrian (2026-12-31). Misma envolvente que La Fábrica (30 H x 24 H). Datos en packages/shared/src/tower-arena.ts con las mismas primitivas; `lootLayout(map)` (shared/loot-maps) entrega el mapa que usan física, navegación, mercancía, vista y sonido. `TrainingOptions.lootMap` y `RoomSettings.lootMap` lo eligen; sin valor, La Fábrica.
+
+| Elemento            | Dimensiones / posicion actual                                   |
+| ------------------- | --------------------------------------------------------------- |
+| Suelo               | Cota 0 alrededor de la torre; la huella de la torre queda fuera |
+| Bases               | 5 H x 9 H en X = ±12,5 H, cota 3 H; estaciones oeste y este     |
+| Pasarelas           | 1,5 H de ancho entre X = ±7,5 H y ±3,7 H, cota 2 H              |
+| Rampa base-pasarela | 2,5 H de largo, pendiente 0,4                                   |
+| Rampas suelo-base   | Dos por base, 7,5 H de largo, 1,5 H de ancho, pendiente 0,4     |
+| Torre               | 4,4 H x 4,4 H, cima a 3,5 H; hueco de 1,5 H desde cada pasarela |
+| Hélice              | La misma de La Fábrica, sobre la cima de la torre               |
+
+Pendiente: montacargas, cintas, ventiladores y chorro sorpresa; modo por equipos; playtest humano y aprobación del mapa. La vista previa del menú es un dibujo esquemático generado desde los datos, no una captura.
+
+# El zigzag - layout Z1
+
+Tercer mapa de El Botín, el más difícil (pedido de Adrian, 2027-01-01). Datos en packages/shared/src/zigzag-arena.ts. El mapa es simétrico al girarlo media vuelta: bases en las esquinas noroeste y sureste.
+
+| Elemento      | Dimensiones / posicion actual                                                  |
+| ------------- | ------------------------------------------------------------------------------ |
+| Bases         | 5 H x 7 H en (±12,5 H, ±8,5 H), cota 3 H, con muro en los dos lados exteriores |
+| Rampa alta    | 5 H de largo y 1 H de ancho, de 3 H a 2 H                                      |
+| Descanso      | 4 H x 2 H, cota 2 H                                                            |
+| Rampa baja    | 6 H de largo y 1 H de ancho, de 2 H al suelo central                           |
+| Suelo central | 8 H x 6 H, cota 0, con la hélice en el centro a ras de suelo                   |
+| Piedras       | Cinco de 1,2 H, subiendo 0,5 H cada una desde el suelo central hasta la base   |
+
+Pendiente: ascensor central único y plataformas que van y vienen; playtest humano.
