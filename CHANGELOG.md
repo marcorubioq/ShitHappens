@@ -1,5 +1,12 @@
 # Changelog
 
+## Mia
+
+- Octavo personaje, Mia en caricatura, a partir de la foto que pasó Adrian: pelo largo, oscuro y ondulado con chasquilla, ojos kawaii negros con brillos blancos, cachetes rosados y sonrisa, polera blanca con cerezas rosadas y bordes ondulados, jeans anchos azules y zapatillas rosadas.
+- Mismo estilo que los demás: formas lisas y líneas negras en los bordes ondulados y en la basta de los jeans.
+- Un lacito en el pelo es rosado para el primer jugador y toma el color de cada jugador en los demás.
+- Sube la versión del protocolo entre pares a 14.
+
 ## Sofía ciclista
 
 - Séptimo personaje, Sofía, un personaje cartoon a partir de la foto que pasó Adrian: casco de bici rosado con borde verde limón y ventilas, pelo largo y ondulado, ojos kawaii negros con brillos blancos, cachetes rosados y sonrisa, polera blanca con un estampado, short negro, rodilleras rosadas con tela morada de puntitos y zapatillas rosadas. Sin skate.
