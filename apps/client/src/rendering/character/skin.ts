@@ -167,11 +167,23 @@ const heartColor = (color: string) =>
   color === FIRST_PLAYER ? '#ff2fae' : color;
 /** A soft heart on the hot pink chest. */
 function heart(x: number, y: number, color: string): string {
-  // The classic heart curve, filling most of the picture.
-  const px = x * 1.25,
-    py = y * 1.25 + 0.15;
-  const a = px * px + py * py - 1;
-  return a * a * a - px * px * py * py * py < 0 ? color : '#ff5ccf';
+  // The classic heart curve, drawn with a black outline like the features.
+  const inside = (scale: number) => {
+    const px = x * scale,
+      py = y * scale + 0.15;
+    const a = px * px + py * py - 1;
+    return a * a * a - px * px * py * py * py < 0;
+  };
+  if (inside(1.42)) return color;
+  if (inside(1.25)) return INK;
+  return '#ff5ccf';
+}
+/** Rainbow bands split by thin black lines, for the horn and the ears. */
+function inkedRainbow(y: number): string {
+  const t = 0.5 + y / 2;
+  const band = t * 6;
+  const edge = Math.abs(band - Math.round(band));
+  return edge < 0.09 && band > 0.5 && band < 5.5 ? INK : stripe(t);
 }
 
 /** The first player wears the drawing's green backpack. */
@@ -251,7 +263,7 @@ function commonPictures(look: Look): Uint8Array {
     /* The dog draws no eye, hair or carrot pictures. */
   } else if (look === 'unicorn')
     // Rainbow bands for the horn and the inside of the ears.
-    paint(data, HALF, HALF, (_, y) => stripe(0.5 + y / 2));
+    paint(data, HALF, HALF, (_, y) => inkedRainbow(y));
   else {
     paint(data, HALF, 0, eye);
     paint(data, HALF, HALF, (x) => stripe(0.5 + x / 2));
