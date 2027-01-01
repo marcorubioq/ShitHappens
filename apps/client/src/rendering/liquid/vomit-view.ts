@@ -19,6 +19,7 @@ const MOUTH_HEIGHT: Record<Look, number> = {
   unicorn: 0.19,
   terry: 0.18,
   boxcat: 0.27,
+  rider: 0.32,
 };
 
 interface Burst {

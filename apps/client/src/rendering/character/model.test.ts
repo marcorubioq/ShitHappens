@@ -15,6 +15,8 @@ it.each([
   ['terry', 'light', 3100],
   ['boxcat', 'full', 6000],
   ['boxcat', 'light', 3100],
+  ['rider', 'full', 6000],
+  ['rider', 'light', 3100],
 ] as const)(
   'builds one cheap %s %s mesh that fits the physical capsule',
   (look, detail, triangles) => {
@@ -49,7 +51,7 @@ it.each([
   },
 );
 
-it.each(['snowman', 'dog', 'unicorn', 'terry', 'boxcat'] as const)(
+it.each(['snowman', 'dog', 'unicorn', 'terry', 'boxcat', 'rider'] as const)(
   'dresses the %s apart from the cat, with the same bones',
   (look) => {
     const cat = createCharacterModel('#a800ff'),

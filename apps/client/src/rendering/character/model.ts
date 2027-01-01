@@ -38,6 +38,7 @@ import {
   BOXCAT_REST,
   BOXCAT_RIG,
 } from './boxcat';
+import { buildRider, buildRiderShadow, RIDER_REST, RIDER_RIG } from './rider';
 
 /**
  * The main character, modelled from the front, side and back views Adrian provided.
@@ -464,6 +465,12 @@ const LOOKS = {
     rig: BOXCAT_RIG,
     rest: BOXCAT_REST,
     shadow: buildBoxcatShadow,
+  },
+  rider: {
+    build: buildRider,
+    rig: RIDER_RIG,
+    rest: RIDER_REST,
+    shadow: buildRiderShadow,
   },
 } as const;
 const geometries = new Map<string, THREE.BufferGeometry>();

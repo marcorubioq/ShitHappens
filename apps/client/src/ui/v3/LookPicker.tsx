@@ -10,6 +10,7 @@ const NAMES: readonly (readonly [Look, string])[] = [
   ['unicorn', 'Gato unicornio'],
   ['terry', 'Terry'],
   ['boxcat', 'Gato caja'],
+  ['rider', 'Adrian'],
 ];
 /** Every player picks their own, guests included. */
 export function LookPicker({
