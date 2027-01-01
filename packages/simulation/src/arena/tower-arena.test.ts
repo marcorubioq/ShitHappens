@@ -165,3 +165,36 @@ it('accepts only known maps in room settings', () => {
     validateRoomSettings({ ...settings, lootMap: 'castle' as never }),
   ).toThrow();
 });
+
+it('never lets the loot carrier catch a ramp edge, on either map', () => {
+  let found = 0;
+  for (const layout of [FACTORY_LAYOUT, TOWER_LAYOUT])
+    for (const ramp of layout.surfaces.filter((p) => p.role === 'ramp')) {
+      const poly = ramp.polygon;
+      const cx = poly.reduce((n, v) => n + v[0], 0) / poly.length;
+      const cz = poly.reduce((n, v) => n + v[1], 0) / poly.length;
+      for (let i = 0; i < poly.length; i++) {
+        const [ax, az] = poly[i]!,
+          [bx, bz] = poly[(i + 1) % poly.length]!;
+        const mx = (ax + bx) / 2,
+          mz = (az + bz) / 2;
+        const len = Math.hypot(mx - cx, mz - cz);
+        const nx = (cx - mx) / len,
+          nz = (cz - mz) / len;
+        const lip = ramp.top + ramp.slopeX * mx + ramp.slopeZ * mz;
+        const position = { x: mx - nx * 0.35, y: lip - 0.5, z: mz - nz * 0.35 };
+        const velocity = { x: 0, y: -2, z: 0 };
+        const push = { x: nx, z: nz };
+        const free = layout.ledge(position, velocity, push);
+        if (!free || Math.abs(free.anchor.y - lip) > 0.05) continue;
+        found++;
+        const carried = layout.ledge(position, velocity, undefined, false);
+        expect(
+          carried === null || Math.abs(carried.anchor.y - lip) > 0.05,
+          `${layout.id} ${ramp.id}`,
+        ).toBe(true);
+      }
+    }
+  // The check must have met real ramp lips to mean anything.
+  expect(found).toBeGreaterThan(0);
+});

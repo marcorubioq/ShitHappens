@@ -557,12 +557,15 @@ export function createFactoryLayout(data: FactoryLayoutData) {
     position: Vector3,
     velocity: Vector3,
     push?: { x: number; z: number },
+    /** Whoever carries the loot never catches a ramp's edge. */
+    ramps = true,
   ): LedgeGrip | null {
     if (velocity.y > -0.1) return null;
     const R = LEDGE_REACH;
     let best: LedgeGrip | null = null,
       nearest = Infinity;
     for (const p of ledgesNear(position.x, position.z)) {
+      if (!ramps && p.role === 'ramp') continue;
       const wall = p.role === 'cover' || p.role === 'rail';
       const cx = p.polygon.reduce((n, v) => n + v[0], 0) / p.polygon.length;
       const cz = p.polygon.reduce((n, v) => n + v[1], 0) / p.polygon.length;
