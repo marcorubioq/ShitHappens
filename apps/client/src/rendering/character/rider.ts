@@ -7,7 +7,7 @@ import { decal, disc, egg, stick } from './terry';
 import type { Egg } from './terry';
 
 /**
- * Adrian as a cartoon rider, in the same style as the others: a big round head
+ * Sofía as a cartoon rider, in the same style as the others: a big round head
  * under a pink bike helmet with a lime green rim, long wavy dark hair, kawaii
  * black eyes with white glints, a white T-shirt with a small print, black
  * shorts, pink knee pads with purple patterned straps and pink trainers.

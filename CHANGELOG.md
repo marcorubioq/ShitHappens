@@ -1,8 +1,8 @@
 # Changelog
 
-## Adrian ciclista
+## Sofía ciclista
 
-- Séptimo personaje, un personaje cartoon de Adrian a partir de su foto: casco de bici rosado con borde verde limón y ventilas, pelo largo y ondulado, ojos kawaii negros con brillos blancos, cachetes rosados y sonrisa, polera blanca con un estampado, short negro, rodilleras rosadas con tela morada de puntitos y zapatillas rosadas. Sin skate.
+- Séptimo personaje, Sofía, un personaje cartoon a partir de la foto que pasó Adrian: casco de bici rosado con borde verde limón y ventilas, pelo largo y ondulado, ojos kawaii negros con brillos blancos, cachetes rosados y sonrisa, polera blanca con un estampado, short negro, rodilleras rosadas con tela morada de puntitos y zapatillas rosadas. Sin skate.
 - Mismo estilo que los demás: formas lisas y líneas negras en el casco, el estampado y las zapatillas.
 - El casco es rosado para el primer jugador y toma el color de cada jugador en los demás.
 - Sube la versión del protocolo entre pares a 13.
