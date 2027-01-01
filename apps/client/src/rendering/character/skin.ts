@@ -179,6 +179,41 @@ function terryPalette(): Record<Swatch, string> {
     shine: '#ffffff',
   };
 }
+/** The rider keeps the photo's colours; only the helmet changes. */
+function riderPalette(): Record<Swatch, string> {
+  return {
+    // The white T-shirt.
+    body: '#f4f3ee',
+    // Skin.
+    arm: '#e8b48e',
+    leg: '#e8b48e',
+    // Pink knee pads and trainers.
+    claw: '#ff5cb0',
+    ink: INK,
+    // The long dark hair.
+    tongue: '#3a2418',
+    cheek: '#f58fa0',
+    maw: '#5a1a22',
+    shine: '#ffffff',
+  };
+}
+/** The first player wears the photo's pink helmet. */
+const helmetColor = (color: string) =>
+  color === FIRST_PLAYER ? '#ff5cb8' : color;
+/** The knee pads' purple fabric, printed with pink and white dots. */
+function kneeFabric(x: number, y: number): string {
+  const gx = (x + 1) * 4,
+    gy = (y + 1) * 4;
+  const dx = gx - Math.round(gx),
+    dy = gy - Math.round(gy);
+  const dot = Math.hypot(dx, dy) < 0.22;
+  return dot
+    ? (Math.round(gx) + Math.round(gy)) % 2
+      ? '#ffffff'
+      : '#ff7ad1'
+    : '#7b3fcf';
+}
+
 /** The box cat keeps the drawing's colours; only the collar changes. */
 function boxcatPalette(): Record<Swatch, string> {
   return {
@@ -304,7 +339,10 @@ function commonPictures(look: Look): Uint8Array {
   else if (look === 'dog') {
     /* The dog draws no eye, hair or carrot pictures. */
   } else if (look === 'terry') paint(data, HALF, 0, hatched);
-  else if (look === 'boxcat') {
+  else if (look === 'rider') {
+    paint(data, HALF, 0, kneeFabric);
+    paint(data, HALF, HALF, () => '#c6ff2e');
+  } else if (look === 'boxcat') {
     /* The box cat draws no eye, hair or carrot pictures. */
   } else if (look === 'unicorn')
     // Rainbow bands for the horn and the inside of the ears.
@@ -333,7 +371,9 @@ export function createSkinTexture(
             ? terryPalette()
             : look === 'boxcat'
               ? boxcatPalette()
-              : palette(color);
+              : look === 'rider'
+                ? riderPalette()
+                : palette(color);
   for (let y = 0; y < HALF; y++)
     for (let x = 0; x < HALF; x++) {
       const index = Math.floor(x / 32) + 4 * Math.floor(y / 32);
@@ -346,6 +386,9 @@ export function createSkinTexture(
   } else if (look === 'unicorn') {
     const love = heartColor(color);
     paint(data, 0, HALF, (x, y) => heart(x, y, love));
+  } else if (look === 'rider') {
+    const helmet = helmetColor(color);
+    paint(data, 0, HALF, () => helmet);
   } else if (look === 'boxcat') {
     const collar = collarColor(color);
     paint(data, 0, HALF, () => collar);

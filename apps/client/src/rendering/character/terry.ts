@@ -46,7 +46,7 @@ export const egg = ({ c, r }: Egg, cut: Cut, segments = 32) =>
   ball(c[0]!, c[1]!, c[2]!, [r[0]!, r[1]!, r[2]!], cuts(cut, segments));
 
 /** Point and outward normal of an ellipsoid, seen from `dir`. */
-function surface({ c, r }: Egg, dir: readonly number[]) {
+export function surface({ c, r }: Egg, dir: readonly number[]) {
   const d = new THREE.Vector3(
     dir[0]! / r[0]!,
     dir[1]! / r[1]!,
@@ -65,7 +65,7 @@ function surface({ c, r }: Egg, dir: readonly number[]) {
   return { p, n };
 }
 /** Lays a part modelled facing +Z onto an ellipsoid, facing out along `dir`. */
-function stick(
+export function stick(
   geometry: THREE.BufferGeometry,
   shape: Egg,
   dir: readonly number[],

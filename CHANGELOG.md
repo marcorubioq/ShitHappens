@@ -1,5 +1,12 @@
 # Changelog
 
+## Sofía ciclista
+
+- Séptimo personaje, Sofía, un personaje cartoon a partir de la foto que pasó Adrian: casco de bici rosado con borde verde limón y ventilas, pelo largo y ondulado, ojos kawaii negros con brillos blancos, cachetes rosados y sonrisa, polera blanca con un estampado, short negro, rodilleras rosadas con tela morada de puntitos y zapatillas rosadas. Sin skate.
+- Mismo estilo que los demás: formas lisas y líneas negras en el casco, el estampado y las zapatillas.
+- El casco es rosado para el primer jugador y toma el color de cada jugador en los demás.
+- Sube la versión del protocolo entre pares a 13.
+
 ## Gato caja
 
 - Sexto personaje, a partir del dibujo que pasó Adrian: un gato café con la cabeza cuadrada, dos orejas puntiagudas arriba y dos orejas caídas a los lados, ojos grandes con pupila negra y brillos blancos, nariz y boquita pequeñas, cuerpo ovalado, manchas blancas en el pecho y la espalda, brazos abiertos, piernas largas y cola esponjosa con punta blanca.
