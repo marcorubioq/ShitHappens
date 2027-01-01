@@ -1,5 +1,12 @@
 # Changelog
 
+## Gato caja
+
+- Sexto personaje, a partir del dibujo que pasó Adrian: un gato café con la cabeza cuadrada, dos orejas puntiagudas arriba y dos orejas caídas a los lados, ojos grandes con pupila negra y brillos blancos, nariz y boquita pequeñas, cuerpo ovalado, manchas blancas en el pecho y la espalda, brazos abiertos, piernas largas y cola esponjosa con punta blanca.
+- Mismo estilo que los demás: líneas negras en todas las aristas de la cabeza, en las orejas y alrededor de los ojos y las manchas.
+- Lleva un collar del color de cada jugador, rojo para el primero.
+- Sube la versión del protocolo entre pares a 12.
+
 ## Terry
 
 - Quinto personaje, a partir del dibujo que pasó Adrian: Terry, un perrito ángel dorado con orejas caídas rosadas por dentro, ojos kawaii negros con brillos blancos, cejitas, hocico crema con nariz café y boca ω, guata crema, manchas rayadas en el costado y la espalda, bracitos estirados con almohadillas rosadas, alitas blancas con plumas, colita peluda y aureola.

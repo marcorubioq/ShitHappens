@@ -179,6 +179,23 @@ function terryPalette(): Record<Swatch, string> {
     shine: '#ffffff',
   };
 }
+/** The box cat keeps the drawing's colours; only the collar changes. */
+function boxcatPalette(): Record<Swatch, string> {
+  return {
+    body: '#b29774',
+    arm: '#b29774',
+    leg: '#b29774',
+    claw: '#ffffff',
+    ink: INK,
+    tongue: '#ff6f7d',
+    cheek: '#f0a79b',
+    maw: '#3a1810',
+    shine: '#ffffff',
+  };
+}
+/** The first player wears a red collar. */
+const collarColor = (color: string) =>
+  color === FIRST_PLAYER ? '#e0263a' : color;
 /** The first player wears the drawing's golden halo. */
 const haloColor = (color: string) =>
   color === FIRST_PLAYER ? '#ffd81a' : color;
@@ -287,7 +304,9 @@ function commonPictures(look: Look): Uint8Array {
   else if (look === 'dog') {
     /* The dog draws no eye, hair or carrot pictures. */
   } else if (look === 'terry') paint(data, HALF, 0, hatched);
-  else if (look === 'unicorn')
+  else if (look === 'boxcat') {
+    /* The box cat draws no eye, hair or carrot pictures. */
+  } else if (look === 'unicorn')
     // Rainbow bands for the horn and the inside of the ears.
     paint(data, HALF, HALF, (_, y) => inkedRainbow(y));
   else {
@@ -312,7 +331,9 @@ export function createSkinTexture(
           ? unicornPalette()
           : look === 'terry'
             ? terryPalette()
-            : palette(color);
+            : look === 'boxcat'
+              ? boxcatPalette()
+              : palette(color);
   for (let y = 0; y < HALF; y++)
     for (let x = 0; x < HALF; x++) {
       const index = Math.floor(x / 32) + 4 * Math.floor(y / 32);
@@ -325,6 +346,9 @@ export function createSkinTexture(
   } else if (look === 'unicorn') {
     const love = heartColor(color);
     paint(data, 0, HALF, (x, y) => heart(x, y, love));
+  } else if (look === 'boxcat') {
+    const collar = collarColor(color);
+    paint(data, 0, HALF, () => collar);
   } else if (look === 'terry') {
     const halo = haloColor(color);
     paint(data, 0, HALF, () => halo);

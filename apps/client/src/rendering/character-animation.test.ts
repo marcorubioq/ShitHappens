@@ -39,7 +39,7 @@ const combat = (): CombatStateSnapshot => ({
   airDashUsed: false,
 });
 
-it.each(['cat', 'snowman', 'dog', 'unicorn', 'terry'] as const)(
+it.each(['cat', 'snowman', 'dog', 'unicorn', 'terry', 'boxcat'] as const)(
   'runs with bent knees and feet along the heading as a %s',
   (look) => {
     for (const facing of [0, 1, Math.PI, -2]) {
