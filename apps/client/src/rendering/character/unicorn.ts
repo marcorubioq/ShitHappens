@@ -82,44 +82,60 @@ function head(cut: Cut): THREE.BufferGeometry[] {
   return parts;
 }
 
+/** Lays a flat part onto the head at a point of the drawing, facing out. */
+function onHead(geometry: THREE.BufferGeometry, x: number, y: number) {
+  const z = front(skull, x, y);
+  const normal = new THREE.Vector3(
+    x / 0.27 ** 2,
+    (y - 0.3) / 0.24 ** 2,
+    (z - 0.01) / 0.23 ** 2,
+  ).normalize();
+  return geometry
+    .applyQuaternion(
+      new THREE.Quaternion().setFromUnitVectors(
+        new THREE.Vector3(0, 0, 1),
+        normal,
+      ),
+    )
+    .translate(x, y, z);
+}
+
 function face(cut: Cut): THREE.BufferGeometry[] {
   const parts: THREE.BufferGeometry[] = [];
-  // Big open eye in a dark patch, on the character's left.
-  const z = front(skull, EYE.x, EYE.y);
+  // The big open eye, on the character's left: a white dome with a large
+  // pupil and a glint, in a dark patch that is widest on the outer side.
+  // Each layer stands a little proud of the one below, so none sinks into
+  // the head when it is meshed coarsely or seen from the side.
+  const eye = (
+    geometry: THREE.BufferGeometry,
+    swatch: 'ink' | 'shine',
+  ): THREE.BufferGeometry =>
+    finish(onHead(geometry, EYE.x, EYE.y), swatch, only('eye-right'));
+  // Thin stacked discs, with enough segments to stay round even on the
+  // lighter model: domes would cut through each other.
+  const round = Math.max(16, cuts(cut, 20));
   parts.push(
-    finish(
-      ball(EYE.x + 0.01, EYE.y, z - 0.02, [0.11, 0.105, 0.03], cuts(cut, 14)),
-      'ink',
-      only('eye-right'),
-    ),
-    finish(
-      ball(EYE.x - 0.005, EYE.y + 0.005, z + 0.003, [0.075, 0.075, 0.02], 12),
-      'shine',
-      only('eye-right'),
-    ),
-    finish(
-      ball(EYE.x + 0.015, EYE.y - 0.01, z + 0.016, [0.045, 0.05, 0.012], 10),
-      'ink',
-      only('eye-right'),
-    ),
-    finish(
-      ball(EYE.x - 0.005, EYE.y + 0.02, z + 0.026, [0.014, 0.014, 0.006], 6),
-      'shine',
-      only('eye-right'),
-    ),
+    eye(ball(0.018, -0.004, 0.002, [0.118, 0.112, 0.006], round), 'ink'),
+    eye(ball(0, 0, 0.012, [0.086, 0.088, 0.006], round), 'shine'),
+    eye(ball(0.014, -0.01, 0.022, [0.056, 0.06, 0.006], round), 'ink'),
+    eye(ball(-0.008, 0.022, 0.031, [0.018, 0.018, 0.004], 10), 'shine'),
+    eye(ball(0.034, -0.03, 0.031, [0.009, 0.009, 0.003], 8), 'shine'),
   );
-  // The winking eye: a short closed line.
-  const wz = front(skull, -EYE.x, EYE.y);
+  // The winking eye: a thick closed line, laid on the head.
   parts.push(
     finish(
-      tube(
-        [
-          [-EYE.x - 0.06, EYE.y + 0.01, wz - 0.004],
-          [-EYE.x, EYE.y, wz + 0.004],
-          [-EYE.x + 0.05, EYE.y + 0.005, wz - 0.004],
-        ],
-        0.008,
-        cuts(cut, 12),
+      onHead(
+        tube(
+          [
+            [-0.065, 0.012, 0.004],
+            [-0.02, 0.004, 0.012],
+            [0.03, 0.01, 0.004],
+          ],
+          0.012,
+          cuts(cut, 12),
+        ),
+        -EYE.x,
+        EYE.y,
       ),
       'ink',
       only('eye-left'),
@@ -221,8 +237,9 @@ function limbs(cut: Cut, side: -1 | 1): THREE.BufferGeometry[] {
     wrist = shoulder.y - arm;
   const armField = blend(
     0.03,
-    limb([sx, shoulder.y, 0], [sx, wrist + 0.03, 0], 0.045, 0.04),
-    ellipsoid([sx, wrist, 0.005], [0.055, 0.05, 0.05]),
+    limb([sx, shoulder.y, 0], [sx, wrist + 0.03, 0], 0.058, 0.052),
+    // Round mitten hands, as drawn.
+    ellipsoid([sx, wrist - 0.005, 0.008], [0.072, 0.068, 0.064]),
   );
   const armSkin: Skin = (p) => [
     `arm-${name}`,
@@ -255,7 +272,7 @@ function limbs(cut: Cut, side: -1 | 1): THREE.BufferGeometry[] {
     finish(
       meshField(
         armField,
-        box(sx - 0.1, wrist - 0.1, -0.1, sx + 0.1, shoulder.y + 0.08, 0.1),
+        box(sx - 0.12, wrist - 0.12, -0.12, sx + 0.12, shoulder.y + 0.1, 0.12),
         cut.arm,
       ),
       'arm',
