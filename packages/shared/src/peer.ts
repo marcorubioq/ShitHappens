@@ -22,7 +22,7 @@ import type {
 import type { BodySnapshot } from './index';
 import type { MatchConfig } from './match';
 
-export const PEER_VERSION = 10;
+export const PEER_VERSION = 11;
 export const MAX_PEER_MESSAGE = 120_000;
 export interface RoomSettings {
   capacity?: number;

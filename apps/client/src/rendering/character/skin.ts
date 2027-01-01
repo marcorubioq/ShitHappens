@@ -162,6 +162,31 @@ function unicornPalette(): Record<Swatch, string> {
     shine: '#ffffff',
   };
 }
+/** Terry keeps the drawing's colours; only the halo tells players apart. */
+function terryPalette(): Record<Swatch, string> {
+  return {
+    body: '#fad291',
+    // The brown nose.
+    arm: '#8d5a45',
+    leg: '#fad291',
+    // Pink pads and the inside of the ears.
+    claw: '#f6b2a6',
+    ink: INK,
+    tongue: '#ff6f7d',
+    // The cream muzzle and belly.
+    cheek: '#fff0d6',
+    maw: '#4a2014',
+    shine: '#ffffff',
+  };
+}
+/** The first player wears the drawing's golden halo. */
+const haloColor = (color: string) =>
+  color === FIRST_PLAYER ? '#ffd81a' : color;
+/** A round spot hatched with black lines, outlined by the model. */
+function hatched(x: number, y: number): string {
+  return Math.abs((((x + y) * 3.2 + 10) % 1) - 0.5) < 0.12 ? INK : '#e9b46a';
+}
+
 /** The first player wears the drawing's pink heart. */
 const heartColor = (color: string) =>
   color === FIRST_PLAYER ? '#ff2fae' : color;
@@ -261,7 +286,8 @@ function commonPictures(look: Look): Uint8Array {
     paint(data, HALF, HALF, (_, y) => carrot(y, snowPalette().claw));
   else if (look === 'dog') {
     /* The dog draws no eye, hair or carrot pictures. */
-  } else if (look === 'unicorn')
+  } else if (look === 'terry') paint(data, HALF, 0, hatched);
+  else if (look === 'unicorn')
     // Rainbow bands for the horn and the inside of the ears.
     paint(data, HALF, HALF, (_, y) => inkedRainbow(y));
   else {
@@ -284,7 +310,9 @@ export function createSkinTexture(
         ? dogPalette()
         : look === 'unicorn'
           ? unicornPalette()
-          : palette(color);
+          : look === 'terry'
+            ? terryPalette()
+            : palette(color);
   for (let y = 0; y < HALF; y++)
     for (let x = 0; x < HALF; x++) {
       const index = Math.floor(x / 32) + 4 * Math.floor(y / 32);
@@ -297,6 +325,9 @@ export function createSkinTexture(
   } else if (look === 'unicorn') {
     const love = heartColor(color);
     paint(data, 0, HALF, (x, y) => heart(x, y, love));
+  } else if (look === 'terry') {
+    const halo = haloColor(color);
+    paint(data, 0, HALF, () => halo);
   } else if (look === 'dog') {
     const pack = packColor(color);
     paint(data, 0, HALF, (x, y) => bone(x, y, pack));
