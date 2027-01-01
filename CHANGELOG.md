@@ -1,5 +1,12 @@
 # Changelog
 
+## Anto
+
+- Noveno personaje, Anto en caricatura, a partir del video que pasó Adrian: pelo oscuro ondulado hasta los hombros con chasquilla, ojos kawaii negros con brillos blancos, cachetes rosados y sonrisa, polerón negro holgado con capucha y corazones rosados y estrellas lilas, pantalón oscuro y zapatillas lilas.
+- Mismo estilo que los demás: formas lisas, con bordes lilas en el polerón para que su contorno se vea sobre el negro.
+- Las puntas de los cordones del polerón son rosadas para el primer jugador y toman el color de cada jugador en los demás.
+- Sube la versión del protocolo entre pares a 15.
+
 ## Mia
 
 - Octavo personaje, Mia en caricatura, a partir de la foto que pasó Adrian: pelo largo, oscuro y ondulado con chasquilla, ojos kawaii negros con brillos blancos, cachetes rosados y sonrisa, polera blanca con cerezas rosadas y bordes ondulados, jeans anchos azules y zapatillas rosadas.

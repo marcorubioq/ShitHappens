@@ -10,6 +10,7 @@ export const LOOKS = [
   'boxcat',
   'rider',
   'mia',
+  'hoodie',
 ] as const;
 export type Look = (typeof LOOKS)[number];
 /** Chosen characters by participant id. */

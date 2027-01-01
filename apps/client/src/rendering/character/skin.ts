@@ -179,6 +179,49 @@ function terryPalette(): Record<Swatch, string> {
     shine: '#ffffff',
   };
 }
+/** The girl in black keeps the video's colours; only the string tips change. */
+function hoodiePalette(): Record<Swatch, string> {
+  return {
+    // The black hoodie.
+    body: '#1d1a24',
+    arm: '#e0a57f',
+    // Dark trousers.
+    leg: '#3a3744',
+    // Lilac edges and trainers.
+    claw: '#c8a2f2',
+    ink: INK,
+    // The dark hair.
+    tongue: '#2a1a12',
+    cheek: '#f58fa0',
+    maw: '#5a1a22',
+    shine: '#f2eef8',
+  };
+}
+/** The first player's string tips are pink. */
+const tipColor = (color: string) =>
+  color === FIRST_PLAYER ? '#ff5cb8' : color;
+/** Black cotton printed with little pink hearts and lilac stars. */
+function hoodiePrint(x: number, y: number): string {
+  const gx = (x + 1) * 3,
+    gy = (y + 1) * 2;
+  const cx = Math.floor(gx),
+    cy = Math.floor(gy);
+  const u = (gx - cx - 0.5) * 2.4,
+    v = (gy - cy - 0.5) * 2.4;
+  if ((cx + cy) % 2 === 0) {
+    // A heart.
+    const a = u * u + (v + 0.15) ** 2 - 0.35;
+    if (a * a * a - u * u * (v + 0.15) ** 3 < 0) return '#ff7ab8';
+  } else {
+    // A five-pointed star.
+    const r = Math.hypot(u, v),
+      t = Math.atan2(u, v);
+    const edge = 0.32 + 0.16 * Math.cos(5 * t);
+    if (r < edge) return '#c8a2f2';
+  }
+  return '#1d1a24';
+}
+
 /** Mia keeps the photo's colours; only the bow in her hair changes. */
 function miaPalette(): Record<Swatch, string> {
   return {
@@ -384,6 +427,7 @@ function commonPictures(look: Look): Uint8Array {
     /* The dog draws no eye, hair or carrot pictures. */
   } else if (look === 'terry') paint(data, HALF, 0, hatched);
   else if (look === 'mia') paint(data, HALF, 0, cherryPrint);
+  else if (look === 'hoodie') paint(data, HALF, 0, hoodiePrint);
   else if (look === 'rider') {
     paint(data, HALF, 0, kneeFabric);
     paint(data, HALF, HALF, () => '#c6ff2e');
@@ -420,7 +464,9 @@ export function createSkinTexture(
                 ? riderPalette()
                 : look === 'mia'
                   ? miaPalette()
-                  : palette(color);
+                  : look === 'hoodie'
+                    ? hoodiePalette()
+                    : palette(color);
   for (let y = 0; y < HALF; y++)
     for (let x = 0; x < HALF; x++) {
       const index = Math.floor(x / 32) + 4 * Math.floor(y / 32);
@@ -433,6 +479,9 @@ export function createSkinTexture(
   } else if (look === 'unicorn') {
     const love = heartColor(color);
     paint(data, 0, HALF, (x, y) => heart(x, y, love));
+  } else if (look === 'hoodie') {
+    const tip = tipColor(color);
+    paint(data, 0, HALF, () => tip);
   } else if (look === 'mia') {
     const bow = bowColor(color);
     paint(data, 0, HALF, () => bow);
