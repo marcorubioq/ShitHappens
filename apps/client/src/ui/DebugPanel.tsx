@@ -28,7 +28,7 @@ const fields: [
   ['reversalBraking', 'Freno al invertir', '×', 0.05],
   ['reboundAirControl', 'Control del rebote', '0–1', 0.05],
   ['airControl', 'Control aéreo', '0–1', 0.05],
-  ['jumpHeight', 'Altura de salto', 'm', 0.1],
+  ['jumpHeight', 'Altura de salto', 'm', 0.01],
   ['jumpGravityScale', 'Rapidez del salto', '× gravedad', 0.1],
   ['aimTurnSpeed', 'Rapidez de giro al apuntar', 'x', 0.1],
   ['turnStrength', 'Respuesta de giro', 'N·m/rad', 5],
