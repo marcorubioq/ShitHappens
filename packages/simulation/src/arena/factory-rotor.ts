@@ -1,5 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat';
-import { FACTORY_ROTOR as R } from '@sh/shared';
+import { FACTORY_ROTOR } from '@sh/shared';
+import type { FactoryRotorSpec } from '@sh/shared';
 import type { HazardActor } from './arena-hazards';
 
 /** One shared kinematic body; bounded impulses never move actor transforms. */
@@ -7,7 +8,9 @@ export class FactoryRotor {
   private readonly body: RAPIER.RigidBody;
   private readonly locks = new Map<string, number>();
   angle = 0;
-  constructor(world: RAPIER.World) {
+  private readonly R: FactoryRotorSpec;
+  constructor(world: RAPIER.World, spec: FactoryRotorSpec = FACTORY_ROTOR) {
+    const R = (this.R = spec);
     this.body = world.createRigidBody(
       RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(
         R.x,
@@ -32,6 +35,7 @@ export class FactoryRotor {
     }
   }
   step(dt: number, actors: readonly HazardActor[]) {
+    const R = this.R;
     this.angle = (this.angle + R.speed * dt) % (Math.PI * 2);
     this.body.setNextKinematicRotation({
       x: 0,

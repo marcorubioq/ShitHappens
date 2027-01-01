@@ -1,5 +1,6 @@
 import { FACTORY_STATIONS } from '@sh/shared';
 import type {
+  FactoryStation,
   CharacterSnapshot,
   LootSnapshot,
   ParticipantSnapshot,
@@ -25,6 +26,7 @@ export function lootGoal(
   own: CharacterSnapshot,
   others: readonly ParticipantSnapshot[],
   loot?: LootSnapshot,
+  stations: readonly FactoryStation[] = FACTORY_STATIONS,
 ): LootGoal | null {
   const item = loot?.items[0];
   if (!item || item.state === 'recovery_pending') return null;
@@ -42,11 +44,9 @@ export function lootGoal(
   }
   if (item.carrierId === id) {
     const p = own.body.position;
-    const distance = ({ position }: (typeof FACTORY_STATIONS)[number]) =>
+    const distance = ({ position }: FactoryStation) =>
       Math.hypot(position.x - p.x, position.z - p.z);
-    const station = [...FACTORY_STATIONS].sort(
-      (a, b) => distance(a) - distance(b),
-    )[0]!;
+    const station = [...stations].sort((a, b) => distance(a) - distance(b))[0]!;
     return {
       kind: 'CarryLoot',
       position: {

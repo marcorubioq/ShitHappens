@@ -1,109 +1,113 @@
-import {
-  FACTORY_CONFIG,
-  FACTORY_EXTENT,
-  FACTORY_SURFACES,
-  factoryContains,
-  factoryTop,
-  factoryHeight,
-  factoryWalkable,
-  factoryRotorHazard,
-} from '@sh/shared';
-import type { Vector3 } from '@sh/shared';
+import { FACTORY_CONFIG, FACTORY_EXTENT, FACTORY_LAYOUT } from '@sh/shared';
+import { factoryContains, factoryTop } from '@sh/shared';
+import type { FactoryLayout, Vector3 } from '@sh/shared';
 import { arenaSteer, arenaRoute } from './arena-navigation';
 import { LOOT_BOT_TUNING } from '../bots/loot-goal';
 
 const step = FACTORY_CONFIG.height * FACTORY_CONFIG.navigationStepH;
-const nodes: Vector3[] = [];
-const cells = new Map<string, number[]>();
-for (let row = -12; row <= 12; row++)
-  for (let col = -15; col <= 15; col++) {
-    const x = col * step,
-      z = row * step;
-    for (const surface of FACTORY_SURFACES) {
-      const y = factoryTop(surface, x, z);
-      if (!factoryContains(surface, x, z) || !factoryWalkable(x, z, y))
-        continue;
-      const key = `${col}:${row}`;
-      const indices = cells.get(key) ?? [];
-      if (indices.some((i) => Math.abs(nodes[i]!.y - y) < 0.1)) continue;
-      indices.push(nodes.length);
-      cells.set(key, indices);
-      nodes.push({ x, y, z });
+type Navigation = ReturnType<typeof buildNavigation>;
+function buildNavigation(layout: FactoryLayout) {
+  const rotorFloor = layout.rotor.floor;
+  const nodes: Vector3[] = [];
+  const cells = new Map<string, number[]>();
+  for (let row = -12; row <= 12; row++)
+    for (let col = -15; col <= 15; col++) {
+      const x = col * step,
+        z = row * step;
+      for (const surface of layout.surfaces) {
+        const y = factoryTop(surface, x, z);
+        if (!factoryContains(surface, x, z) || !layout.walkable(x, z, y))
+          continue;
+        const key = `${col}:${row}`;
+        const indices = cells.get(key) ?? [];
+        if (indices.some((i) => Math.abs(nodes[i]!.y - y) < 0.1)) continue;
+        indices.push(nodes.length);
+        cells.set(key, indices);
+        nodes.push({ x, y, z });
+      }
     }
-  }
-const links: [number, number][] = [];
-nodes.forEach((a, i) => {
-  const col = Math.round(a.x / step),
-    row = Math.round(a.z / step);
-  for (const [dx, dz] of [
-    [1, 0],
-    [0, 1],
-    [1, 1],
-    [-1, 1],
-  ])
-    for (const j of cells.get(`${col + dx!}:${row + dz!}`) ?? []) {
-      const b = nodes[j]!;
-      if (Math.abs(a.y - b.y) > step * 0.65) continue;
-      let safe = true;
-      for (let n = 0; n <= 8; n++) {
-        const t = n / 8;
-        if (
-          (!factoryRotorHazard(a.x, a.z, 0.5) &&
-            Math.abs(a.y) < 0.5 &&
-            factoryRotorHazard(
+  const links: [number, number][] = [];
+  nodes.forEach((a, i) => {
+    const col = Math.round(a.x / step),
+      row = Math.round(a.z / step);
+    for (const [dx, dz] of [
+      [1, 0],
+      [0, 1],
+      [1, 1],
+      [-1, 1],
+    ])
+      for (const j of cells.get(`${col + dx!}:${row + dz!}`) ?? []) {
+        const b = nodes[j]!;
+        if (Math.abs(a.y - b.y) > step * 0.65) continue;
+        let safe = true;
+        for (let n = 0; n <= 8; n++) {
+          const t = n / 8;
+          if (
+            (!layout.rotorHazard(a.x, a.z, 0.5) &&
+              Math.abs(a.y - rotorFloor) < 0.5 &&
+              layout.rotorHazard(
+                a.x + (b.x - a.x) * t,
+                a.z + (b.z - a.z) * t,
+                0.5,
+              )) ||
+            !layout.walkable(
               a.x + (b.x - a.x) * t,
               a.z + (b.z - a.z) * t,
-              0.5,
-            )) ||
-          !factoryWalkable(
-            a.x + (b.x - a.x) * t,
-            a.z + (b.z - a.z) * t,
-            a.y + (b.y - a.y) * t,
-          )
-        ) {
-          safe = false;
-          break;
+              a.y + (b.y - a.y) * t,
+            )
+          ) {
+            safe = false;
+            break;
+          }
         }
+        if (safe) links.push([i, j]);
       }
-      if (safe) links.push([i, j]);
-    }
-});
-export function factoryCanTraverse(from: Vector3, to: Vector3): boolean {
-  const count = Math.max(
-    1,
-    Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.2),
-  );
-  for (let i = 0; i <= count; i++) {
-    const t = i / count,
-      x = from.x + (to.x - from.x) * t,
-      z = from.z + (to.z - from.z) * t;
-    const expected = from.y - 0.7 + (to.y - from.y) * t;
-    if (!factoryWalkable(x, z, expected, 0.35)) return false;
-    // Allow escape from the swept zone, but avoid entering it on ordinary routes.
-    if (
-      expected > -0.5 &&
-      expected < 0.5 &&
-      !factoryRotorHazard(from.x, from.z, 0.5) &&
-      factoryRotorHazard(x, z, 0.5)
-    )
-      return false;
-  }
-  return true;
-}
-export const FACTORY_NAVIGATION = {
-  canTraverse: factoryCanTraverse,
-  nodes,
-  links,
-  height: (x: number, z: number) => factoryHeight(x, z),
-  hazard: (x: number, z: number, padding: number) => {
-    const y = factoryHeight(x, z);
-    return (
-      y === null ||
-      !factoryWalkable(x, z, y, padding) ||
-      (Math.abs(y) < 0.5 && factoryRotorHazard(x, z, padding))
+  });
+  function canTraverse(from: Vector3, to: Vector3): boolean {
+    const count = Math.max(
+      1,
+      Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.2),
     );
-  },
-};
+    for (let i = 0; i <= count; i++) {
+      const t = i / count,
+        x = from.x + (to.x - from.x) * t,
+        z = from.z + (to.z - from.z) * t;
+      const expected = from.y - 0.7 + (to.y - from.y) * t;
+      if (!layout.walkable(x, z, expected, 0.35)) return false;
+      // Allow escape from the swept zone, but avoid entering it on ordinary routes.
+      if (
+        Math.abs(expected - rotorFloor) < 0.5 &&
+        !layout.rotorHazard(from.x, from.z, 0.5) &&
+        layout.rotorHazard(x, z, 0.5)
+      )
+        return false;
+    }
+    return true;
+  }
+  return {
+    canTraverse,
+    nodes,
+    links,
+    height: (x: number, z: number) => layout.height(x, z),
+    hazard: (x: number, z: number, padding: number) => {
+      const y = layout.height(x, z);
+      return (
+        y === null ||
+        !layout.walkable(x, z, y, padding) ||
+        (Math.abs(y - rotorFloor) < 0.5 && layout.rotorHazard(x, z, padding))
+      );
+    },
+  };
+}
+const built = new Map<string, Navigation>();
+/** Each map's graph is built once, the first time a match uses it. */
+export function factoryNavigation(layout: FactoryLayout = FACTORY_LAYOUT) {
+  let navigation = built.get(layout.id);
+  if (!navigation) built.set(layout.id, (navigation = buildNavigation(layout)));
+  return navigation;
+}
+export const FACTORY_NAVIGATION = factoryNavigation();
+export const factoryCanTraverse = FACTORY_NAVIGATION.canTraverse;
 export function factorySteer(from: Vector3, to: Vector3): Vector3 | null {
   // The same route solver and bot rules are used for both maps.
   return arenaSteer(from, to, FACTORY_NAVIGATION);
@@ -112,6 +116,10 @@ export { FACTORY_EXTENT };
 
 /** Per-bot memory: temporarily avoid an edge after genuine lack of progress. */
 export class FactoryNavigator {
+  private readonly navigation: Navigation;
+  constructor(layout: FactoryLayout = FACTORY_LAYOUT) {
+    this.navigation = factoryNavigation(layout);
+  }
   private anchor: Vector3 | null = null;
   private anchorTick = 0;
   private lastTick = -1;
@@ -124,7 +132,7 @@ export class FactoryNavigator {
     for (const [key, until] of this.avoided)
       if (tick >= until) this.avoided.delete(key);
     const map = {
-      ...FACTORY_NAVIGATION,
+      ...this.navigation,
       forceRoute: this.avoided.size > 0,
       edgeCost: (a: number, b: number) =>
         this.avoided.size && this.avoided.has(this.key(a, b)) ? Infinity : 0,
@@ -146,11 +154,11 @@ export class FactoryNavigator {
       ) {
         const route = arenaRoute(from, to, map);
         if (route.length > 1) {
-          const a = nodes.findIndex(
+          const a = this.navigation.nodes.findIndex(
             (n) =>
               n.x === route[0]!.x && n.y === route[0]!.y && n.z === route[0]!.z,
           );
-          const b = nodes.findIndex(
+          const b = this.navigation.nodes.findIndex(
             (n) =>
               n.x === route[1]!.x && n.y === route[1]!.y && n.z === route[1]!.z,
           );

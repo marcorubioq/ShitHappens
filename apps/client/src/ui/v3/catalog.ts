@@ -6,6 +6,7 @@ import {
 } from '@sh/shared';
 import type {
   BotConfig,
+  LootMap,
   MatchConfig,
   RoomSettings,
   TrainingSnapshot,
@@ -34,11 +35,21 @@ export const MODES = [
     map: 'Plataforma de entrenamiento',
   },
 ] as const;
+/** El Botín's maps, picked on the arena step. */
+export const LOOT_MAP_CARDS: readonly {
+  id: LootMap;
+  name: string;
+  image: string;
+}[] = [
+  { id: 'factory', name: 'La Fábrica', image: 'map-loot' },
+  { id: 'tower', name: 'La torre central', image: 'map-loot-tower' },
+];
 export const STEPS = ['mode', 'players', 'map', 'rounds', 'review'] as const;
 export type Step = (typeof STEPS)[number];
 export type Screen = Step | 'home' | 'settings' | 'credits';
 export interface MenuConfig {
   arena: Arena;
+  lootMap?: LootMap | undefined;
   capacity: number;
   botConfig: BotConfig;
   match: MatchConfig;
@@ -50,6 +61,7 @@ export function initialConfig(
   if (settings)
     return {
       arena: settings.arena,
+      lootMap: settings.lootMap,
       capacity: settings.capacity ?? settings.bots + 2,
       botConfig: { ...settings.botConfig },
       match: { ...settings.match },
@@ -57,6 +69,7 @@ export function initialConfig(
   const active = !!session.options.match;
   return {
     arena: active ? (session.options.arena ?? 'vertical') : 'vertical',
+    lootMap: active ? session.options.lootMap : undefined,
     capacity: active ? session.participants.length : 13,
     botConfig: { ...(session.options.botConfig ?? DEFAULT_BOTS) },
     match: { ...(session.options.match ?? DEFAULT_MATCH) },

@@ -7,6 +7,8 @@ import { isLook, validateLooks } from './look';
 import type { Look } from './look';
 import { validateLoot } from './loot';
 import { validateCombat } from './combat';
+import { isLootMap } from './factory-arena';
+import type { LootMap } from './factory-arena';
 import type {
   PlayerInput,
   CharacterConfig,
@@ -20,12 +22,14 @@ import type {
 import type { BodySnapshot } from './index';
 import type { MatchConfig } from './match';
 
-export const PEER_VERSION = 8;
+export const PEER_VERSION = 9;
 export const MAX_PEER_MESSAGE = 120_000;
 export interface RoomSettings {
   capacity?: number;
   bots: number;
   arena: 'flat' | 'vertical' | 'loot';
+  /** El Botín's map; La Fábrica when left out. */
+  lootMap?: LootMap | undefined;
   botConfig: BotConfig;
   match: MatchConfig;
 }
@@ -71,6 +75,7 @@ export function validateRoomSettings(settings: RoomSettings) {
     settings.bots < 0 ||
     settings.bots > 12 ||
     !['flat', 'vertical', 'loot'].includes(settings.arena) ||
+    (settings.lootMap !== undefined && !isLootMap(settings.lootMap)) ||
     (settings.capacity !== undefined &&
       (!Number.isInteger(settings.capacity) ||
         settings.capacity < 1 ||
@@ -370,6 +375,8 @@ export function decodePeerMessage(
       return null;
     validateBots(s.options.botConfig);
     validateLooks(s.options.looks);
+    if (s.options.lootMap !== undefined && !isLootMap(s.options.lootMap))
+      return null;
     if (
       !s.combat ||
       !Array.isArray(s.combat.events) ||

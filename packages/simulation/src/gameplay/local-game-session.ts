@@ -7,11 +7,8 @@ import {
   validateCharacter,
   validateInput,
   ARENA_SPAWNS,
-  FACTORY_SPAWNS,
   FACTORY_EXTENT,
-  factoryHeight,
-  factoryWalkable,
-  factoryLedge,
+  lootLayout,
   arenaHeight,
   arenaLedge,
   ARENA_EXTENT,
@@ -25,6 +22,7 @@ import type {
   TrainingSnapshot,
   Vector3,
   CombatConfig,
+  FactoryLayout,
 } from '@sh/shared';
 import { CharacterSimulation } from '../characters/character-simulation';
 import { createLabWorld } from '../physics/lab-world';
@@ -68,6 +66,8 @@ export class LocalGameSession {
   private readonly kos = new KoTracker();
   private humanIds = new Set<string>();
   private readonly navigators = new Map<string, FactoryNavigator>();
+  /** El Botín's map; unused by the other modes. */
+  private readonly layout: FactoryLayout;
   private constructor(
     private readonly world: RAPIER.World,
     readonly config: Readonly<CharacterConfig>,
@@ -77,8 +77,10 @@ export class LocalGameSession {
     this.countdownTicks = options.match
       ? Math.round((options.countdownSeconds ?? 0) / config.fixedDelta)
       : 0;
-    this.surface = options.arena === 'loot' ? factoryHeight : arenaHeight;
-    this.walkable = options.arena === 'loot' ? factoryWalkable : arenaWalkable;
+    this.layout = lootLayout(options.lootMap);
+    this.surface = options.arena === 'loot' ? this.layout.height : arenaHeight;
+    this.walkable =
+      options.arena === 'loot' ? this.layout.walkable : arenaWalkable;
     this.match = options.match
       ? new RoundMatch(
           options.match,
@@ -88,7 +90,7 @@ export class LocalGameSession {
       : null;
     this.arena =
       options.arena === 'loot'
-        ? new FactoryArenaPhysics(world)
+        ? new FactoryArenaPhysics(world, this.layout)
         : options.arena === 'vertical'
           ? new ArenaPhysics(world)
           : null;
@@ -123,7 +125,7 @@ export class LocalGameSession {
     for (let i = 0; i < options.bots + humans; i++) {
       const id = `player-${i}`;
       if (options.arena === 'loot')
-        this.navigators.set(id, new FactoryNavigator());
+        this.navigators.set(id, new FactoryNavigator(this.layout));
       const spawn = pads[i]!;
       const groups = participantGroups(i, options.bots + humans);
       const character = CharacterSimulation.attach(world, config, {
@@ -144,6 +146,7 @@ export class LocalGameSession {
               config.fixedDelta,
               this.combat.config,
               i - 1,
+              this.layout.stations,
             )
           : null,
         generation: 0,
@@ -161,6 +164,7 @@ export class LocalGameSession {
             this.lootActors(),
             options.lootConfig,
             options.killPlane,
+            this.layout,
           )
         : null;
   }
@@ -351,7 +355,7 @@ export class LocalGameSession {
             : undefined;
         const grip =
           this.options.arena === 'loot'
-            ? factoryLedge(body.position, body.velocity, push)
+            ? this.layout.ledge(body.position, body.velocity, push)
             : arenaLedge(body.position, body.velocity);
         if (grip)
           actor.character.grabLedge(grip.anchor, grip.inward, grip.clear);
@@ -400,7 +404,7 @@ export class LocalGameSession {
   }
   private spawnPoints(): Vector3[] {
     if (this.options.arena === 'loot')
-      return FACTORY_SPAWNS.map((p) => ({ ...p }));
+      return this.layout.spawns.map((p) => ({ ...p }));
     if (this.options.bots + (this.options.humans ?? 1) > 4)
       return stressSpawnPoints(this.config, !!this.arena);
     if (this.arena) return ARENA_SPAWNS.map((p) => ({ ...p }));
@@ -568,6 +572,7 @@ export class LocalGameSession {
           this.config.fixedDelta,
           this.combat.config,
           Number(actor.id.slice(7)) - 1,
+          this.layout.stations,
         );
       }
     }

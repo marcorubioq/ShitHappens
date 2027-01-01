@@ -28,6 +28,8 @@ export const FACTORY_ROTOR = Object.freeze({
   hitSpeed: 8,
   liftSpeed: 2.2,
   cooldown: 0.9,
+  /** Height of the floor the blades sweep over. */
+  floor: 0,
 });
 export function factoryRotorHazard(x: number, z: number, padding = 0): boolean {
   return (
@@ -46,7 +48,7 @@ export interface FactoryPrism {
   color: string;
   role: 'floor' | 'ramp' | 'cover' | 'rail';
 }
-function prism(
+export function prism(
   id: string,
   polygonH: readonly (readonly [number, number])[],
   topH: number,
@@ -67,7 +69,7 @@ function prism(
     role,
   };
 }
-function rect(
+export function rect(
   id: string,
   x: number,
   z: number,
@@ -439,158 +441,210 @@ function indexPrisms(
       ?.get(Math.floor(x / PRISM_CELL_SIZE)) ?? emptyPrisms;
 }
 
-const surfacesAt = indexPrisms(FACTORY_SURFACES);
-const solidsAt = indexPrisms(FACTORY_SOLIDS);
-/** Everything with an edge within arm's reach. */
-const ledgesNear = indexPrisms([...FACTORY_SURFACES, ...FACTORY_SOLIDS], 1.3);
+/** A loot map: which greybox El Botín is played on. */
+export const LOOT_MAPS = ['factory', 'tower'] as const;
+export type LootMap = (typeof LOOT_MAPS)[number];
+export const isLootMap = (value: unknown): value is LootMap =>
+  LOOT_MAPS.includes(value as LootMap);
+export type FactoryRotorSpec = Readonly<{
+  [K in keyof typeof FACTORY_ROTOR]: number;
+}>;
+export interface FactoryStation {
+  id: string;
+  position: Vector3;
+  radius: number;
+}
+export interface FactoryLayoutData {
+  id: LootMap;
+  surfaces: readonly FactoryPrism[];
+  solids: readonly FactoryPrism[];
+  stations: readonly FactoryStation[];
+  lootMarkers: readonly Vector3[];
+  spawns: readonly Vector3[];
+  rotor: FactoryRotorSpec;
+}
+export type FactoryLayout = ReturnType<typeof createFactoryLayout>;
 
-export function factoryHeight(
-  x: number,
-  z: number,
-  below = Infinity,
-): number | null {
-  let result: number | null = null;
-  for (const p of surfacesAt(x, z)) {
-    const y = factoryTop(p, x, z);
-    if (y <= below + 0.05 && factoryContains(p, x, z))
-      result = Math.max(result ?? -Infinity, y);
+/** Queries over one map's prisms; every map shares the same rules. */
+export function createFactoryLayout(data: FactoryLayoutData) {
+  const { surfaces: SURFACES, solids: SOLIDS, rotor: ROTOR } = data;
+  const surfacesAt = indexPrisms(SURFACES);
+  const solidsAt = indexPrisms(SOLIDS);
+  /** Everything with an edge within arm's reach. */
+  const ledgesNear = indexPrisms([...SURFACES, ...SOLIDS], 1.3);
+  function rotorHazard(x: number, z: number, padding = 0): boolean {
+    return Math.hypot(x - ROTOR.x, z - ROTOR.z) < ROTOR.length + padding;
   }
-  return result;
-}
-export function factoryWalkable(
-  x: number,
-  z: number,
-  height: number,
-  padding = 0.4,
-): boolean {
-  for (const [dx, dz] of [
-    [0, 0],
-    [padding, 0],
-    [-padding, 0],
-    [0, padding],
-    [0, -padding],
-  ]) {
-    const px = x + dx!,
-      pz = z + dz!;
-    const y = factoryHeight(px, pz, height + 0.3);
-    if (y === null || Math.abs(y - height) > 0.3) return false;
-    for (const p of solidsAt(px, pz))
-      if (factoryTop(p, px, pz) > height + 0.2 && factoryContains(p, px, pz))
-        return false;
-  }
-  return true;
-}
-/** Highest solid standing just inside a lip, in metres above it, capped at 2. */
-function lipObstacle(
-  x: number,
-  z: number,
-  nx: number,
-  nz: number,
-  y: number,
-): number {
-  let height = 0;
-  for (const inside of [0.05, 0.3, 0.6, 0.9]) {
-    const px = x + nx * inside,
-      pz = z + nz * inside;
-    for (const p of solidsAt(px, pz)) {
-      const top = factoryTop(p, px, pz);
-      if (top - p.thickness < y + 1 && factoryContains(p, px, pz))
-        height = Math.max(height, top - y);
+
+  function factoryHeight(
+    x: number,
+    z: number,
+    below = Infinity,
+  ): number | null {
+    let result: number | null = null;
+    for (const p of surfacesAt(x, z)) {
+      const y = factoryTop(p, x, z);
+      if (y <= below + 0.05 && factoryContains(p, x, z))
+        result = Math.max(result ?? -Infinity, y);
     }
+    return result;
   }
-  return Math.min(height, 2);
-}
-/** A wall top is graspable only when climbing it ends on nearby ground, never in the void. */
-function wallLanding(
-  x: number,
-  z: number,
-  nx: number,
-  nz: number,
-  y: number,
-): boolean {
-  // Tops buried under a slab are supports, not walls.
-  if ((factoryHeight(x + nx * 0.15, z + nz * 0.15) ?? -Infinity) > y - 0.05)
-    return false;
-  return [1, 1.8].every((inside) => {
-    const ground = factoryHeight(x + nx * inside, z + nz * inside, y);
-    return ground !== null && y - ground < LEDGE_REACH.deepDrop;
-  });
-}
-/**
- * `push` is the movement the player asks for. The full reach applies when falling
- * into a deep drop, or when pushing toward the lip. Walls always need that push,
- * except over a deep drop.
- */
-export function factoryLedge(
-  position: Vector3,
-  velocity: Vector3,
-  push?: { x: number; z: number },
-): LedgeGrip | null {
-  if (velocity.y > -0.1) return null;
-  const R = LEDGE_REACH;
-  let best: LedgeGrip | null = null,
-    nearest = Infinity;
-  for (const p of ledgesNear(position.x, position.z)) {
-    const wall = p.role === 'cover' || p.role === 'rail';
-    const cx = p.polygon.reduce((n, v) => n + v[0], 0) / p.polygon.length;
-    const cz = p.polygon.reduce((n, v) => n + v[1], 0) / p.polygon.length;
-    for (let i = 0; i < p.polygon.length; i++) {
-      const [ax, az] = p.polygon[i]!,
-        [bx, bz] = p.polygon[(i + 1) % p.polygon.length]!;
-      const length = Math.hypot(bx - ax, bz - az);
-      const ux = (bx - ax) / length,
-        uz = (bz - az) / length;
-      const along = ledgeAlong(
-        (position.x - ax) * ux + (position.z - az) * uz,
-        length,
-      );
-      if (along === null) continue;
-      const ex = ax + ux * along,
-        ez = az + uz * along;
-      const y = factoryTop(p, ex, ez);
-      if (position.y < y - R.below || position.y > y + R.above) continue;
-      let nx = -uz,
-        nz = ux;
-      if (nx * (cx - ex) + nz * (cz - ez) < 0) {
-        nx = -nx;
-        nz = -nz;
-      }
-      const distance = (ex - position.x) * nx + (ez - position.z) * nz;
-      if (distance < R.minOut || distance > R.out) continue;
-      const reach = Math.hypot(
-        ex - position.x,
-        y - position.y,
-        ez - position.z,
-      );
-      if (reach >= nearest) continue;
-      // Around a corner, the ground under the body can differ from the ground at the lip.
-      const below = Math.max(
-        factoryHeight(ex - nx * 0.55, ez - nz * 0.55, y + 0.1) ?? -Infinity,
-        factoryHeight(position.x, position.z, y + 0.1) ?? -Infinity,
-      );
-      if (below >= y - (wall ? R.wall : 0.35)) continue;
-      const wanted =
-        below < y - R.deepDrop || (!!push && push.x * nx + push.z * nz > 0.3);
-      if (
-        !wanted &&
-        (wall || distance > R.nearOut || position.y < y - R.nearBelow)
-      )
-        continue;
-      let clear = 0;
-      if (wall) {
-        if (!wallLanding(ex, ez, nx, nz, y)) continue;
-      } else {
-        const ground = factoryHeight(ex + nx * 0.65, ez + nz * 0.65, y + 0.3);
-        if (ground === null || Math.abs(ground - y) > 0.3) continue;
-        clear = lipObstacle(ex, ez, nx, nz, y);
-      }
-      nearest = reach;
-      best = {
-        anchor: { x: ex - nx * 0.38, y, z: ez - nz * 0.38 },
-        inward: { x: nx, y: 0, z: nz },
-        ...(clear > 0 ? { clear } : {}),
-      };
+  function factoryWalkable(
+    x: number,
+    z: number,
+    height: number,
+    padding = 0.4,
+  ): boolean {
+    for (const [dx, dz] of [
+      [0, 0],
+      [padding, 0],
+      [-padding, 0],
+      [0, padding],
+      [0, -padding],
+    ]) {
+      const px = x + dx!,
+        pz = z + dz!;
+      const y = factoryHeight(px, pz, height + 0.3);
+      if (y === null || Math.abs(y - height) > 0.3) return false;
+      for (const p of solidsAt(px, pz))
+        if (factoryTop(p, px, pz) > height + 0.2 && factoryContains(p, px, pz))
+          return false;
     }
+    return true;
   }
-  return best;
+  /** Highest solid standing just inside a lip, in metres above it, capped at 2. */
+  function lipObstacle(
+    x: number,
+    z: number,
+    nx: number,
+    nz: number,
+    y: number,
+  ): number {
+    let height = 0;
+    for (const inside of [0.05, 0.3, 0.6, 0.9]) {
+      const px = x + nx * inside,
+        pz = z + nz * inside;
+      for (const p of solidsAt(px, pz)) {
+        const top = factoryTop(p, px, pz);
+        if (top - p.thickness < y + 1 && factoryContains(p, px, pz))
+          height = Math.max(height, top - y);
+      }
+    }
+    return Math.min(height, 2);
+  }
+  /** A wall top is graspable only when climbing it ends on nearby ground, never in the void. */
+  function wallLanding(
+    x: number,
+    z: number,
+    nx: number,
+    nz: number,
+    y: number,
+  ): boolean {
+    // Tops buried under a slab are supports, not walls.
+    if ((factoryHeight(x + nx * 0.15, z + nz * 0.15) ?? -Infinity) > y - 0.05)
+      return false;
+    return [1, 1.8].every((inside) => {
+      const ground = factoryHeight(x + nx * inside, z + nz * inside, y);
+      return ground !== null && y - ground < LEDGE_REACH.deepDrop;
+    });
+  }
+  /**
+   * `push` is the movement the player asks for. The full reach applies when falling
+   * into a deep drop, or when pushing toward the lip. Walls always need that push,
+   * except over a deep drop.
+   */
+  function factoryLedge(
+    position: Vector3,
+    velocity: Vector3,
+    push?: { x: number; z: number },
+  ): LedgeGrip | null {
+    if (velocity.y > -0.1) return null;
+    const R = LEDGE_REACH;
+    let best: LedgeGrip | null = null,
+      nearest = Infinity;
+    for (const p of ledgesNear(position.x, position.z)) {
+      const wall = p.role === 'cover' || p.role === 'rail';
+      const cx = p.polygon.reduce((n, v) => n + v[0], 0) / p.polygon.length;
+      const cz = p.polygon.reduce((n, v) => n + v[1], 0) / p.polygon.length;
+      for (let i = 0; i < p.polygon.length; i++) {
+        const [ax, az] = p.polygon[i]!,
+          [bx, bz] = p.polygon[(i + 1) % p.polygon.length]!;
+        const length = Math.hypot(bx - ax, bz - az);
+        const ux = (bx - ax) / length,
+          uz = (bz - az) / length;
+        const along = ledgeAlong(
+          (position.x - ax) * ux + (position.z - az) * uz,
+          length,
+        );
+        if (along === null) continue;
+        const ex = ax + ux * along,
+          ez = az + uz * along;
+        const y = factoryTop(p, ex, ez);
+        if (position.y < y - R.below || position.y > y + R.above) continue;
+        let nx = -uz,
+          nz = ux;
+        if (nx * (cx - ex) + nz * (cz - ez) < 0) {
+          nx = -nx;
+          nz = -nz;
+        }
+        const distance = (ex - position.x) * nx + (ez - position.z) * nz;
+        if (distance < R.minOut || distance > R.out) continue;
+        const reach = Math.hypot(
+          ex - position.x,
+          y - position.y,
+          ez - position.z,
+        );
+        if (reach >= nearest) continue;
+        // Around a corner, the ground under the body can differ from the ground at the lip.
+        const below = Math.max(
+          factoryHeight(ex - nx * 0.55, ez - nz * 0.55, y + 0.1) ?? -Infinity,
+          factoryHeight(position.x, position.z, y + 0.1) ?? -Infinity,
+        );
+        if (below >= y - (wall ? R.wall : 0.35)) continue;
+        const wanted =
+          below < y - R.deepDrop || (!!push && push.x * nx + push.z * nz > 0.3);
+        if (
+          !wanted &&
+          (wall || distance > R.nearOut || position.y < y - R.nearBelow)
+        )
+          continue;
+        let clear = 0;
+        if (wall) {
+          if (!wallLanding(ex, ez, nx, nz, y)) continue;
+        } else {
+          const ground = factoryHeight(ex + nx * 0.65, ez + nz * 0.65, y + 0.3);
+          if (ground === null || Math.abs(ground - y) > 0.3) continue;
+          clear = lipObstacle(ex, ez, nx, nz, y);
+        }
+        nearest = reach;
+        best = {
+          anchor: { x: ex - nx * 0.38, y, z: ez - nz * 0.38 },
+          inward: { x: nx, y: 0, z: nz },
+          ...(clear > 0 ? { clear } : {}),
+        };
+      }
+    }
+    return best;
+  }
+  return {
+    ...data,
+    height: factoryHeight,
+    walkable: factoryWalkable,
+    ledge: factoryLedge,
+    rotorHazard,
+  };
 }
+
+/** The first map, as the approved reference image lays it out. */
+export const FACTORY_LAYOUT = createFactoryLayout({
+  id: 'factory',
+  surfaces: FACTORY_SURFACES,
+  solids: FACTORY_SOLIDS,
+  stations: FACTORY_STATIONS,
+  lootMarkers: FACTORY_LOOT_MARKERS,
+  spawns: FACTORY_SPAWNS,
+  rotor: FACTORY_ROTOR,
+});
+export const factoryHeight = FACTORY_LAYOUT.height;
+export const factoryWalkable = FACTORY_LAYOUT.walkable;
+export const factoryLedge = FACTORY_LAYOUT.ledge;

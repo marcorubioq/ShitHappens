@@ -1,14 +1,11 @@
 import * as THREE from 'three';
 import {
-  FACTORY_SURFACES,
-  FACTORY_SOLIDS,
-  FACTORY_STATIONS,
-  FACTORY_LOOT_MARKERS,
   FACTORY_CONFIG,
-  FACTORY_ROTOR,
+  FACTORY_LAYOUT,
   factoryVertices,
   factoryContains,
 } from '@sh/shared';
+import type { FactoryLayout } from '@sh/shared';
 import type { FactoryPrism } from '@sh/shared';
 
 /** Convex prisms share their exact vertices with the simulation. */
@@ -39,7 +36,11 @@ function geometry(part: FactoryPrism): THREE.BufferGeometry {
   result.computeVertexNormals();
   return result;
 }
-export function createFactoryArenaView(scene: THREE.Scene) {
+export function createFactoryArenaView(
+  scene: THREE.Scene,
+  layout: FactoryLayout = FACTORY_LAYOUT,
+) {
+  const FACTORY_ROTOR = layout.rotor;
   const group = new THREE.Group();
   group.name = 'factory-greybox';
   scene.add(group);
@@ -56,7 +57,7 @@ export function createFactoryArenaView(scene: THREE.Scene) {
     }
     return m;
   };
-  for (const part of [...FACTORY_SURFACES, ...FACTORY_SOLIDS]) {
+  for (const part of [...layout.surfaces, ...layout.solids]) {
     const g = geometry(part);
     geometries.add(g);
     const surfaceMaterial = material(part.color).clone();
@@ -92,11 +93,11 @@ export function createFactoryArenaView(scene: THREE.Scene) {
     return mesh;
   };
   const H = FACTORY_CONFIG.height;
-  for (const station of FACTORY_STATIONS) {
+  for (const station of layout.stations) {
     const { x, y, z } = station.position;
     const pad = add(
       new THREE.BoxGeometry(2 * H, 0.035, 2 * H),
-      station.id === 'north' ? '#81bf77' : '#8fa2b7',
+      station.id === 'north' || station.id === 'west' ? '#81bf77' : '#8fa2b7',
       x,
       y + 0.025,
       z,
@@ -124,13 +125,14 @@ export function createFactoryArenaView(scene: THREE.Scene) {
     add(
       new THREE.BoxGeometry(1.1, 1.2, 0.35),
       '#dce3e0',
-      x,
+      // The tank stands on the side away from the middle of the map.
+      x + (Math.abs(x) > Math.abs(z) ? Math.sign(x) * 0.65 : 0),
       y + 0.6,
-      z + (station.id === 'north' ? -0.65 : 0.65),
+      z + (Math.abs(x) > Math.abs(z) ? 0 : Math.sign(z) * 0.65),
       `toilet-tank-${station.id}`,
     );
   }
-  for (const [i, p] of FACTORY_LOOT_MARKERS.entries()) {
+  for (const [i, p] of layout.lootMarkers.entries()) {
     const mesh = add(
       new THREE.RingGeometry(0.32, 0.39, 24),
       '#e1d79b',
@@ -171,31 +173,33 @@ export function createFactoryArenaView(scene: THREE.Scene) {
   add(
     new THREE.CylinderGeometry(0.32, 0.42, 0.75, 12),
     '#777f83',
-    -13 * H,
-    0.375,
-    0,
+    FACTORY_ROTOR.x,
+    FACTORY_ROTOR.floor + 0.375,
+    FACTORY_ROTOR.z,
     'rotor-base',
   );
-  const pipe = add(
-    new THREE.CylinderGeometry(0.65, 0.65, 1.3, 12, 1, true),
-    '#78858a',
-    14.2 * H,
-    1.3,
-    0,
-    'future-discharge-pipe',
-  );
-  pipe.rotation.z = Math.PI / 2;
-  const discharge = add(
-    new THREE.BoxGeometry(3.7 * H, 0.02, 1.2 * H),
-    '#7cab67',
-    12.8 * H,
-    0.02,
-    0,
-    'future-discharge-zone',
-  );
-  discharge.receiveShadow = true;
+  if (layout.id === 'factory') {
+    const pipe = add(
+      new THREE.CylinderGeometry(0.65, 0.65, 1.3, 12, 1, true),
+      '#78858a',
+      14.2 * H,
+      1.3,
+      0,
+      'future-discharge-pipe',
+    );
+    pipe.rotation.z = Math.PI / 2;
+    const discharge = add(
+      new THREE.BoxGeometry(3.7 * H, 0.02, 1.2 * H),
+      '#7cab67',
+      12.8 * H,
+      0.02,
+      0,
+      'future-discharge-zone',
+    );
+    discharge.receiveShadow = true;
+  }
   // A local scale grid per planar surface avoids a phantom floor over the voids.
-  for (const p of FACTORY_SURFACES.filter(
+  for (const p of layout.surfaces.filter(
     (p) => p.slopeX === 0 && p.slopeZ === 0,
   )) {
     const minX = Math.min(...p.polygon.map((v) => v[0])),

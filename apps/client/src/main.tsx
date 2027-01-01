@@ -30,6 +30,8 @@ async function start() {
       container,
       simulation.config,
       simulation.options.arena ?? 'flat',
+      1,
+      simulation.options.lootMap,
     );
   } catch (error) {
     simulation.dispose();
@@ -91,6 +93,7 @@ async function start() {
           frame.snapshot.participants[0]!.character.config,
           frame.snapshot.options.arena ?? 'flat',
           frame.snapshot.participants.length,
+          frame.snapshot.options.lootMap,
         );
         view.dispose();
         view = nextView;
@@ -163,6 +166,7 @@ async function start() {
         next.config,
         next.options.arena ?? 'flat',
         (next.options.humans ?? 1) + next.options.bots,
+        next.options.lootMap,
       );
     } catch (error) {
       next.dispose();
@@ -215,6 +219,9 @@ async function start() {
           capacity: 10,
           bots: 9,
           arena: simulation.options.arena ?? 'vertical',
+          ...(simulation.options.lootMap
+            ? { lootMap: simulation.options.lootMap }
+            : {}),
           botConfig: { ...simulation.options.botConfig },
           match: simulation.options.match ?? DEFAULT_MATCH,
         },
@@ -270,12 +277,13 @@ async function start() {
       botConfig = { ...simulation.options.botConfig },
       arena = simulation.options.arena ?? 'vertical',
       match = simulation.options.match ?? DEFAULT_MATCH,
+      lootMap = simulation.options.lootMap,
     ) {
       if (guest()) throw new Error('El anfitrión inicia la partida.');
       if (host()) {
         if (!peer.room.snapshot().connected)
           throw new Error('Espera a que se conecte el invitado.');
-        validateRoomSettings({ bots, botConfig, arena, match });
+        validateRoomSettings({ bots, botConfig, arena, match, lootMap });
       }
       // Before the first await, while the tap still allows it.
       if (touch.active()) void enterFullscreen();
@@ -291,6 +299,7 @@ async function start() {
             bots,
             botConfig,
             arena,
+            lootMap: arena === 'loot' ? lootMap : undefined,
             match,
             humans: humanIds.length,
             humanIds,

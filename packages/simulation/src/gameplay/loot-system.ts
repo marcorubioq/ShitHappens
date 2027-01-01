@@ -1,13 +1,12 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import {
   DEFAULT_LOOT,
-  FACTORY_LOOT_MARKERS,
-  FACTORY_STATIONS,
-  factoryWalkable,
+  FACTORY_LAYOUT,
   lootCarryPosition,
   validateLoot,
 } from '@sh/shared';
 import type {
+  FactoryLayout,
   LootConfig,
   LootEvent,
   LootItemSnapshot,
@@ -16,7 +15,7 @@ import type {
 } from '@sh/shared';
 import type { CombatActor } from '../abilities/combat-system';
 import { CombatGeometry } from '../abilities/combat-geometry';
-import { FACTORY_NAVIGATION } from '../arena/factory-navigation';
+import { factoryNavigation } from '../arena/factory-navigation';
 
 export interface LootActor extends CombatActor {
   stunned?: boolean;
@@ -49,6 +48,7 @@ export class LootSystem {
     actors: readonly LootActor[],
     config: Partial<LootConfig> = {},
     private readonly killPlane = -8,
+    private readonly layout: FactoryLayout = FACTORY_LAYOUT,
   ) {
     this.config = Object.freeze({ ...DEFAULT_LOOT, ...config });
     validateLoot(this.config);
@@ -81,7 +81,7 @@ export class LootSystem {
       revision: 0,
       carrierId: null,
       lastCarrierId: null,
-      position: { ...FACTORY_LOOT_MARKERS[0]! },
+      position: { ...this.layout.lootMarkers[0]! },
       rotation: { ...identity },
       velocity: { ...emptyVelocity },
       protectionRemaining: 0,
@@ -98,12 +98,12 @@ export class LootSystem {
     });
   }
   private trySpawn(actors: readonly LootActor[]): boolean {
-    for (let i = 0; i < FACTORY_LOOT_MARKERS.length; i++) {
-      const index = (this.spawnCursor + i) % FACTORY_LOOT_MARKERS.length;
-      const p = FACTORY_LOOT_MARKERS[index]!;
+    for (let i = 0; i < this.layout.lootMarkers.length; i++) {
+      const index = (this.spawnCursor + i) % this.layout.lootMarkers.length;
+      const p = this.layout.lootMarkers[index]!;
       const position = { ...p, y: p.y + this.config.radius + 0.04 };
       if (
-        !factoryWalkable(p.x, p.z, p.y, this.config.radius + 0.1) ||
+        !this.layout.walkable(p.x, p.z, p.y, this.config.radius + 0.1) ||
         actors.some(
           (a) =>
             !a.respawning &&
@@ -121,7 +121,7 @@ export class LootSystem {
         )
       )
         continue;
-      this.spawnCursor = (index + 1) % FACTORY_LOOT_MARKERS.length;
+      this.spawnCursor = (index + 1) % this.layout.lootMarkers.length;
       this.body.setTranslation(position, true);
       this.body.setRotation(identity, true);
       this.body.setLinvel(emptyVelocity, true);
@@ -279,7 +279,7 @@ export class LootSystem {
         if (
           body.grounded &&
           !carrier.stunned &&
-          FACTORY_STATIONS.some(
+          this.layout.stations.some(
             ({ position, radius }) =>
               Math.abs(feet - position.y) <= 0.4 &&
               Math.hypot(p.x - position.x, p.z - position.z) <= radius,
@@ -306,7 +306,7 @@ export class LootSystem {
         new RAPIER.Ball(this.config.radius * 0.6),
         RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC,
       );
-      const reachable = FACTORY_NAVIGATION.nodes.some(
+      const reachable = factoryNavigation(this.layout).nodes.some(
         (n) =>
           Math.hypot(n.x - p.x, n.y + 0.7 - p.y, n.z - p.z) <
             this.config.pickupRange + 0.6 &&

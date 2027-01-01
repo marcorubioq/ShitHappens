@@ -10,6 +10,7 @@ import type {
   NetworkStatus,
   RoomSettings,
   Look,
+  LootMap,
 } from '@sh/shared';
 import type { GamepadStatus } from '../input/gamepad-controls';
 import type { TouchControls } from '../input/touch-controls';
@@ -46,6 +47,7 @@ export interface LabController {
     config?: BotConfig,
     arena?: 'flat' | 'vertical' | 'loot',
     match?: MatchConfig,
+    lootMap?: LootMap,
   ): Promise<void>;
   metrics(): LabMetrics;
   reset(): void;

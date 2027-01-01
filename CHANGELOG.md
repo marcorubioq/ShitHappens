@@ -1,5 +1,11 @@
 # Changelog
 
+## El Botín: La torre central (cajas grises)
+
+- Segundo mapa de El Botín, elegido por Adrian: bases altas al oeste y al este, pasarelas hacia una torre central con la hélice arriba, y rampas del suelo a cada base. Se elige en el paso Mapa del menú; La Fábrica sigue siendo el mapa por defecto.
+- Por ahora rampas y agarre de bordes sustituyen a montacargas, cintas y ventiladores, que llegarán después. La cima de la torre se alcanza saltando desde una pasarela y agarrando el borde; los bots no suben a ella.
+- La física, los bots, la mercancía y la vista leen el mapa elegido; La Fábrica no cambia. Protocolo P2P versión 9.
+
 ## Perro mochilero y salto más alto
 
 - Tercer personaje, a partir del dibujo que pasó Adrian: perro de cabeza cuadrada con ojos grandes, orejas largas (la izquierda doblada), sombrerito blanco, collar negro, manchas marrones en la cabeza, la panza y el costado, cola y mochila con un hueso.
