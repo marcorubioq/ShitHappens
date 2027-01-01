@@ -303,6 +303,27 @@ export function App({ controller }: { controller: LabController }) {
                 <kbd>C</kbd>Centrar detrás del personaje
               </p>
               <p>
+                <kbd>SHIFT</kbd> Impulso rápido
+              </p>
+              <p>
+                <kbd>F</kbd> Agarrar o recoger la caca
+              </p>
+              <p>
+                <kbd>Q E R</kbd> Orina, vómito o trampa
+              </p>
+              <p>
+                <kbd>CLIC</kbd> Usar la elegida
+              </p>
+              <p>
+                <kbd>TAB</kbd> Marcador
+              </p>
+              <p>
+                <kbd>H</kbd> Ocultar la interfaz
+              </p>
+              <p>
+                <kbd>F11</kbd> Pantalla completa
+              </p>
+              <p>
                 <kbd>I</kbd> Impulso de prueba
               </p>
               <p>
