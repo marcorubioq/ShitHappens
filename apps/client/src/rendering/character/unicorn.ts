@@ -111,15 +111,23 @@ function face(cut: Cut): THREE.BufferGeometry[] {
     swatch: 'ink' | 'shine',
   ): THREE.BufferGeometry =>
     finish(onHead(geometry, EYE.x, EYE.y), swatch, only('eye-right'));
-  // Thin stacked discs, with enough segments to stay round even on the
-  // lighter model: domes would cut through each other.
-  const round = Math.max(16, cuts(cut, 20));
+  // Flat stacked discs, round even on the lighter model and cheap:
+  // domes would cut through each other.
+  const disc = (
+    x: number,
+    y: number,
+    z: number,
+    rx: number,
+    ry: number,
+    segments = 24,
+  ) =>
+    new THREE.CircleGeometry(1, segments).scale(rx, ry, 1).translate(x, y, z);
   parts.push(
-    eye(ball(0.018, -0.004, 0.002, [0.118, 0.112, 0.006], round), 'ink'),
-    eye(ball(0, 0, 0.012, [0.086, 0.088, 0.006], round), 'shine'),
-    eye(ball(0.014, -0.01, 0.022, [0.056, 0.06, 0.006], round), 'ink'),
-    eye(ball(-0.008, 0.022, 0.031, [0.018, 0.018, 0.004], 10), 'shine'),
-    eye(ball(0.034, -0.03, 0.031, [0.009, 0.009, 0.003], 8), 'shine'),
+    eye(disc(0.018, -0.004, 0.004, 0.118, 0.112), 'ink'),
+    eye(disc(0, 0, 0.012, 0.086, 0.088), 'shine'),
+    eye(disc(0.014, -0.01, 0.02, 0.056, 0.06), 'ink'),
+    eye(disc(-0.008, 0.022, 0.027, 0.018, 0.018, 12), 'shine'),
+    eye(disc(0.034, -0.03, 0.027, 0.009, 0.009, 8), 'shine'),
   );
   // The winking eye: a thick closed line, laid on the head.
   parts.push(
