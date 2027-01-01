@@ -26,7 +26,7 @@ export const TERRY_RIG: Rig = {
   ankle: 0.08,
   sole: -0.7,
 };
-type Egg = { c: readonly number[]; r: readonly number[] };
+export type Egg = { c: readonly number[]; r: readonly number[] };
 const HEAD: Egg = { c: [0, 0.3, 0.01], r: [0.25, 0.235, 0.22] };
 const BODY: Egg = { c: [0, -0.2, 0], r: [0.16, 0.25, 0.145] };
 const MUZZLE: Egg = { c: [0, 0.205, 0.195], r: [0.095, 0.072, 0.065] };
@@ -42,7 +42,7 @@ export const TERRY_REST = restPose(TERRY_RIG, {
 });
 
 /** A smooth ellipsoid, cut fine enough that its outline stays clean. */
-const egg = ({ c, r }: Egg, cut: Cut, segments = 32) =>
+export const egg = ({ c, r }: Egg, cut: Cut, segments = 32) =>
   ball(c[0]!, c[1]!, c[2]!, [r[0]!, r[1]!, r[2]!], cuts(cut, segments));
 
 /** Point and outward normal of an ellipsoid, seen from `dir`. */
@@ -105,7 +105,7 @@ function hug(geometry: THREE.BufferGeometry, { c, r }: Egg, lift: number) {
  * A patch that follows the body's curve, and the black line around it.
  * The patch reads its picture flat, as drawn.
  */
-function decal(
+export function decal(
   shape: Egg,
   dir: readonly number[],
   rx: number,
@@ -149,10 +149,15 @@ function decal(
   ];
 }
 /** A flat disc facing +Z. */
-const disc = (rx: number, ry: number, segments: number, z = 0) =>
+export const disc = (rx: number, ry: number, segments: number, z = 0) =>
   new THREE.CircleGeometry(1, segments).scale(rx, ry, 1).translate(0, 0, z);
 /** A black ring around a flat disc, the same size. */
-const rim = (rx: number, ry: number, thick: number, segments: number) => {
+export const rim = (
+  rx: number,
+  ry: number,
+  thick: number,
+  segments: number,
+) => {
   const points: number[][] = [];
   for (let i = 0; i <= segments; i++) {
     const a = (i / segments) * Math.PI * 2;

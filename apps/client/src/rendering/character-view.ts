@@ -55,6 +55,17 @@ const STYLE = {
     lift: 0.8,
     slack: 0.004,
   },
+  /** Arms held out and long legs, as drawn. */
+  boxcat: {
+    runLean: 0.5,
+    lookUp: 0.35,
+    armsOpen: 1.15,
+    legsOpen: 0.14,
+    stance: 0.05,
+    stride: 0.3,
+    lift: 0.8,
+    slack: 0.004,
+  },
   /** Arms held straight out, as in all three views. */
   terry: {
     runLean: 0.55,
