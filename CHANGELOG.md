@@ -35,6 +35,7 @@
 - La mochila es verde para el primer jugador, como en el dibujo; los demás la llevan de su color. Los bots alternan entre los tres personajes.
 - Solo cambia lo visual: choques, velocidad y alcance son los mismos. Protocolo P2P versión 8: todos los jugadores deben usar la misma versión del juego.
 - El salto sube un 20 %: `jumpHeight` pasa de 1,1 a 1,32 m (medido ≈1,28 m). Afecta a todos los modos, humanos y bots.
+- El perro está hecho con formas lisas (caja de bordes redondeados, orejas, brazos y piernas de tubo) en vez de superficies de rejilla, así que ya no se ven polígonos duros. Las manchas tienen borde negro, y la mochila es maciza con el hueso grande en la espalda: antes se veía hueca por detrás.
 
 ## Agarre justo: fallar, soltarse y patada
 
