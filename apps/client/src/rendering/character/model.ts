@@ -31,6 +31,7 @@ import {
   UNICORN_REST,
   UNICORN_RIG,
 } from './unicorn';
+import { buildTerry, buildTerryShadow, TERRY_REST, TERRY_RIG } from './terry';
 
 /**
  * The main character, modelled from the front, side and back views Adrian provided.
@@ -445,6 +446,12 @@ const LOOKS = {
     rig: UNICORN_RIG,
     rest: UNICORN_REST,
     shadow: buildUnicornShadow,
+  },
+  terry: {
+    build: buildTerry,
+    rig: TERRY_RIG,
+    rest: TERRY_REST,
+    shadow: buildTerryShadow,
   },
 } as const;
 const geometries = new Map<string, THREE.BufferGeometry>();

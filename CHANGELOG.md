@@ -1,5 +1,12 @@
 # Changelog
 
+## Terry
+
+- Quinto personaje, a partir del dibujo que pasó Adrian: Terry, un perrito ángel dorado con orejas caídas rosadas por dentro, ojos kawaii negros con brillos blancos, cejitas, hocico crema con nariz café y boca ω, guata crema, manchas rayadas en el costado y la espalda, bracitos estirados con almohadillas rosadas, alitas blancas con plumas, colita peluda y aureola.
+- Mismo estilo que los demás: formas lisas y bordes negros en el hocico, la guata, las manchas, las orejas, las alas y la aureola.
+- La aureola es dorada para el primer jugador y toma el color de cada jugador en los demás.
+- Sube la versión del protocolo entre pares a 11.
+
 ## Gato unicornio
 
 - Cuarto personaje, a partir del dibujo que pasó Adrian: en el mismo estilo que el primer gato: formas lisas y bordes limpios, ojos kawaii negros con brillos blancos, boca ω con trazo grueso, cuerno y orejas arcoíris con líneas negras (rojas por detrás), cuerpo fucsia con un corazón con borde negro, mancha blanca a rayas en el costado, bracitos redondos rosa claro, piernas ciruela y colita de chancho en tirabuzón.
