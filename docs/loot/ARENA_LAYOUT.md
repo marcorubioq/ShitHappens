@@ -47,3 +47,18 @@ Segundo mapa de El Botín, elegido por Adrian (2026-12-31). Misma envolvente que
 | Hélice              | La misma de La Fábrica, sobre la cima de la torre               |
 
 Pendiente: montacargas, cintas, ventiladores y chorro sorpresa; modo por equipos; playtest humano y aprobación del mapa. La vista previa del menú es un dibujo esquemático generado desde los datos, no una captura.
+
+# El zigzag - layout Z1
+
+Tercer mapa de El Botín, el más difícil (pedido de Adrian, 2027-01-01). Datos en packages/shared/src/zigzag-arena.ts. El mapa es simétrico al girarlo media vuelta: bases en las esquinas noroeste y sureste.
+
+| Elemento      | Dimensiones / posicion actual                                                  |
+| ------------- | ------------------------------------------------------------------------------ |
+| Bases         | 5 H x 7 H en (±12,5 H, ±8,5 H), cota 3 H, con muro en los dos lados exteriores |
+| Rampa alta    | 5 H de largo y 1 H de ancho, de 3 H a 2 H                                      |
+| Descanso      | 4 H x 2 H, cota 2 H                                                            |
+| Rampa baja    | 6 H de largo y 1 H de ancho, de 2 H al suelo central                           |
+| Suelo central | 8 H x 6 H, cota 0, con la hélice en el centro a ras de suelo                   |
+| Piedras       | Cinco de 1,2 H, subiendo 0,5 H cada una desde el suelo central hasta la base   |
+
+Pendiente: ascensor central único y plataformas que van y vienen; playtest humano.

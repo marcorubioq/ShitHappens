@@ -442,7 +442,7 @@ function indexPrisms(
 }
 
 /** A loot map: which greybox El Botín is played on. */
-export const LOOT_MAPS = ['factory', 'tower'] as const;
+export const LOOT_MAPS = ['factory', 'tower', 'zigzag'] as const;
 export type LootMap = (typeof LOOT_MAPS)[number];
 export const isLootMap = (value: unknown): value is LootMap =>
   LOOT_MAPS.includes(value as LootMap);

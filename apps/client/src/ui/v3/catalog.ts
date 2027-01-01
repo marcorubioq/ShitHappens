@@ -43,6 +43,7 @@ export const LOOT_MAP_CARDS: readonly {
 }[] = [
   { id: 'factory', name: 'La Fábrica', image: 'map-loot' },
   { id: 'tower', name: 'La torre central', image: 'map-loot-tower' },
+  { id: 'zigzag', name: 'El zigzag', image: 'map-loot-zigzag' },
 ];
 export const STEPS = ['mode', 'players', 'map', 'rounds', 'review'] as const;
 export type Step = (typeof STEPS)[number];

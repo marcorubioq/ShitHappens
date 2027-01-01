@@ -4,6 +4,7 @@
 
 - Segundo mapa de El Botín, elegido por Adrian: bases altas al oeste y al este, pasarelas hacia una torre central con la hélice arriba, y rampas del suelo a cada base. Se elige en el paso Mapa del menú; La Fábrica sigue siendo el mapa por defecto.
 - Por ahora rampas y agarre de bordes sustituyen a montacargas, cintas y ventiladores, que llegarán después. La cima de la torre se alcanza saltando desde una pasarela y agarrando el borde; los bots no suben a ella.
+- Tercer mapa, El zigzag, el más difícil: bases en esquinas opuestas, rampas estrechas de un personaje de ancho que bajan en zigzag hasta un suelo central pequeño con la hélice a ras de suelo, y una fila de piedras para subir saltando. No hay piso inferior: caer es caer.
 - Quien lleva la caca ya no se agarra a los bordes de las rampas, en ningún mapa.
 - La física, los bots, la mercancía y la vista leen el mapa elegido; La Fábrica no cambia. Protocolo P2P versión 9.
 

@@ -12,6 +12,7 @@ export * from './fart-lab';
 export * from './arena';
 export * from './factory-arena';
 export * from './tower-arena';
+export * from './zigzag-arena';
 export * from './loot-maps';
 export * from './loot';
 export * from './match';
