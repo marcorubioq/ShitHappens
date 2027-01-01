@@ -147,6 +147,45 @@ function dogPalette(): Record<Swatch, string> {
     shine: '#ffffff',
   };
 }
+/** The unicorn cat keeps the drawing's colours; only the heart changes. */
+function unicornPalette(): Record<Swatch, string> {
+  return {
+    body: '#ff5ccf',
+    arm: '#ffb6e8',
+    leg: '#8a0f5c',
+    // The red backs of the ears.
+    claw: '#ff2410',
+    ink: INK,
+    tongue: '#ff2a12',
+    cheek: '#ff8fd6',
+    maw: '#5a0b33',
+    shine: '#ffffff',
+  };
+}
+/** The first player wears the drawing's pink heart. */
+const heartColor = (color: string) =>
+  color === FIRST_PLAYER ? '#ff2fae' : color;
+/** A soft heart on the hot pink chest. */
+function heart(x: number, y: number, color: string): string {
+  // The classic heart curve, drawn with a black outline like the features.
+  const inside = (scale: number) => {
+    const px = x * scale,
+      py = y * scale + 0.15;
+    const a = px * px + py * py - 1;
+    return a * a * a - px * px * py * py * py < 0;
+  };
+  if (inside(1.42)) return color;
+  if (inside(1.25)) return INK;
+  return '#ff5ccf';
+}
+/** Rainbow bands split by thin black lines, for the horn and the ears. */
+function inkedRainbow(y: number): string {
+  const t = 0.5 + y / 2;
+  const band = t * 6;
+  const edge = Math.abs(band - Math.round(band));
+  return edge < 0.09 && band > 0.5 && band < 5.5 ? INK : stripe(t);
+}
+
 /** The first player wears the drawing's green backpack. */
 const packColor = (color: string) =>
   color === FIRST_PLAYER ? '#2fe02f' : color;
@@ -222,7 +261,10 @@ function commonPictures(look: Look): Uint8Array {
     paint(data, HALF, HALF, (_, y) => carrot(y, snowPalette().claw));
   else if (look === 'dog') {
     /* The dog draws no eye, hair or carrot pictures. */
-  } else {
+  } else if (look === 'unicorn')
+    // Rainbow bands for the horn and the inside of the ears.
+    paint(data, HALF, HALF, (_, y) => inkedRainbow(y));
+  else {
     paint(data, HALF, 0, eye);
     paint(data, HALF, HALF, (x) => stripe(0.5 + x / 2));
   }
@@ -240,7 +282,9 @@ export function createSkinTexture(
       ? snowPalette()
       : look === 'dog'
         ? dogPalette()
-        : palette(color);
+        : look === 'unicorn'
+          ? unicornPalette()
+          : palette(color);
   for (let y = 0; y < HALF; y++)
     for (let x = 0; x < HALF; x++) {
       const index = Math.floor(x / 32) + 4 * Math.floor(y / 32);
@@ -250,6 +294,9 @@ export function createSkinTexture(
   if (look === 'snowman') {
     const wool = scarfColor(color);
     paint(data, 0, HALF, (x) => scarf(x, wool));
+  } else if (look === 'unicorn') {
+    const love = heartColor(color);
+    paint(data, 0, HALF, (x, y) => heart(x, y, love));
   } else if (look === 'dog') {
     const pack = packColor(color);
     paint(data, 0, HALF, (x, y) => bone(x, y, pack));
