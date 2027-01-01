@@ -1,5 +1,11 @@
 # Changelog
 
+## Gato unicornio
+
+- Cuarto personaje, a partir del dibujo que pasó Adrian: cabeza redonda rosa claro con un ojo guiñado y el otro grande dentro de una mancha oscura, boca ω, cuerno y orejas arcoíris (rojas por detrás), cuerpo fucsia con un corazón, mancha blanca a rayas en el costado, brazos rosa claro, piernas ciruela y cola en espiral.
+- El corazón es rosa para el primer jugador, como en el dibujo; los demás lo llevan de su color. Los bots alternan entre los cuatro personajes.
+- Solo cambia lo visual. Protocolo P2P versión 10.
+
 ## El Botín: La torre central (cajas grises)
 
 - Segundo mapa de El Botín, elegido por Adrian: bases altas al oeste y al este, pasarelas hacia una torre central con la hélice arriba, y rampas del suelo a cada base. Se elige en el paso Mapa del menú; La Fábrica sigue siendo el mapa por defecto.

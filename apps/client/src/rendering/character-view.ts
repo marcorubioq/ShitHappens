@@ -55,6 +55,17 @@ const STYLE = {
     lift: 0.8,
     slack: 0.004,
   },
+  /** Arms held out wide and short legs, as drawn. */
+  unicorn: {
+    runLean: 0.55,
+    lookUp: 0.4,
+    armsOpen: 1.1,
+    legsOpen: 0.12,
+    stance: 0.045,
+    stride: 0.24,
+    lift: 0.8,
+    slack: 0.004,
+  },
 } as const;
 /** Shrunk away; an exact zero would break the bone's matrix. */
 const HIDDEN = 0.001;
