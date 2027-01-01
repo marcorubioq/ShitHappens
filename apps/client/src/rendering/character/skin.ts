@@ -132,6 +132,37 @@ function snowPalette(): Record<Swatch, string> {
     shine: '#ffffff',
   };
 }
+/** The dog keeps the drawing's colours; only the backpack tells players apart. */
+function dogPalette(): Record<Swatch, string> {
+  return {
+    body: '#f9ddb3',
+    arm: '#f9ddb3',
+    leg: '#f9ddb3',
+    // The brown spots on the head, belly and flank.
+    claw: '#7b5a3a',
+    ink: INK,
+    tongue: '#ff6f7d',
+    cheek: '#f7c0a8',
+    maw: '#3a1810',
+    shine: '#ffffff',
+  };
+}
+/** The first player wears the drawing's green backpack. */
+const packColor = (color: string) =>
+  color === FIRST_PLAYER ? '#2fe02f' : color;
+/** The back of the backpack: a white bone with an ink outline. */
+function bone(x: number, y: number, color: string): string {
+  const shape = Math.min(
+    segment(x, y, -0.42, 0, 0.42, 0) - 0.07,
+    ...[-1, 1].flatMap((sx) =>
+      [-1, 1].map((sy) => Math.hypot(x - sx * 0.47, y - sy * 0.09) - 0.1),
+    ),
+  );
+  if (shape < -0.035) return '#ffffff';
+  if (shape < 0.01) return INK;
+  return color;
+}
+
 /** Black knitting lines across the scarf, six per picture. */
 const scarf = (x: number, color: string) =>
   Math.abs((((x + 1) * 3) % 1) - 0.5) < 0.11 ? INK : color;
@@ -189,7 +220,9 @@ function commonPictures(look: Look): Uint8Array {
   const data = new Uint8Array(SIZE * SIZE * 4);
   if (look === 'snowman')
     paint(data, HALF, HALF, (_, y) => carrot(y, snowPalette().claw));
-  else {
+  else if (look === 'dog') {
+    /* The dog draws no eye, hair or carrot pictures. */
+  } else {
     paint(data, HALF, 0, eye);
     paint(data, HALF, HALF, (x) => stripe(0.5 + x / 2));
   }
@@ -202,7 +235,12 @@ export function createSkinTexture(
   look: Look = 'cat',
 ): THREE.DataTexture {
   const data = (common[look] ??= commonPictures(look)).slice();
-  const colors = look === 'snowman' ? snowPalette() : palette(color);
+  const colors =
+    look === 'snowman'
+      ? snowPalette()
+      : look === 'dog'
+        ? dogPalette()
+        : palette(color);
   for (let y = 0; y < HALF; y++)
     for (let x = 0; x < HALF; x++) {
       const index = Math.floor(x / 32) + 4 * Math.floor(y / 32);
@@ -212,6 +250,9 @@ export function createSkinTexture(
   if (look === 'snowman') {
     const wool = scarfColor(color);
     paint(data, 0, HALF, (x) => scarf(x, wool));
+  } else if (look === 'dog') {
+    const pack = packColor(color);
+    paint(data, 0, HALF, (x, y) => bone(x, y, pack));
   } else {
     const light = `#${new THREE.Color(color)
       .lerp(new THREE.Color('#ffffff'), 0.4)

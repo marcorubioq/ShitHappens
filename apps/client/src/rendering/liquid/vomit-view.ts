@@ -12,7 +12,11 @@ import { arenaHeight, arenaBaseSafe, lookOf } from '@sh/shared';
 import type { LiquidEmitter, LiquidHit, LiquidParticle } from './model';
 
 /** Metres above the centre of the capsule. */
-const MOUTH_HEIGHT: Record<Look, number> = { cat: 0.44, snowman: 0.3 };
+const MOUTH_HEIGHT: Record<Look, number> = {
+  cat: 0.44,
+  snowman: 0.3,
+  dog: 0.2,
+};
 
 interface Burst {
   range: number;

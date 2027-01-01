@@ -1,5 +1,13 @@
 # Changelog
 
+## Perro mochilero y salto más alto
+
+- Tercer personaje, a partir del dibujo que pasó Adrian: perro de cabeza cuadrada con ojos grandes, orejas largas (la izquierda doblada), sombrerito blanco, collar negro, manchas marrones en la cabeza, la panza y el costado, cola y mochila con un hueso.
+- La mochila es verde para el primer jugador, como en el dibujo; los demás la llevan de su color. Los bots alternan entre los tres personajes.
+- Solo cambia lo visual: choques, velocidad y alcance son los mismos. Protocolo P2P versión 8: todos los jugadores deben usar la misma versión del juego.
+- El salto sube un 20 %: `jumpHeight` pasa de 1,1 a 1,32 m (medido ≈1,28 m). Afecta a todos los modos, humanos y bots.
+- El perro está hecho con formas lisas (caja de bordes redondeados, orejas, brazos y piernas de tubo) en vez de superficies de rejilla, así que ya no se ven polígonos duros. Las manchas tienen borde negro, y la mochila es maciza con el hueso grande en la espalda: antes se veía hueca por detrás.
+
 ## Agarre justo: fallar, soltarse y patada
 
 - El botón de agarrar funciona siempre, haya o no alguien cerca, y ya no se ilumina cuando hay un enemigo al alcance. Fallar deja al jugador quieto y sin poder actuar 0,8 s, y gasta la recarga de 4 s.

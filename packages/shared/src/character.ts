@@ -76,7 +76,7 @@ export const DEFAULT_CHARACTER: Readonly<CharacterConfig> = Object.freeze({
   jumpBufferTime: 0.12,
   moveResponse: 9,
   reversalBraking: 1.25,
-  jumpHeight: 1.1,
+  jumpHeight: 1.32,
   jumpGravityScale: 1.4,
   aimTurnSpeed: 2,
   turnStrength: 90,
