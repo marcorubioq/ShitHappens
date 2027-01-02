@@ -16,11 +16,6 @@ test('ranged selection keeps movement facing until firing aligns to the reticle'
     .poll(async () => Number(await canvas.getAttribute('data-aim-alignment')))
     .toBeLessThan(-0.9);
   await page.keyboard.press('KeyQ');
-  await page.waitForTimeout(250);
-  expect(Number(await canvas.getAttribute('data-aim-alignment'))).toBeLessThan(
-    -0.9,
-  );
-  await page.mouse.down();
   await expect
     .poll(async () => Number(await canvas.getAttribute('data-aim-alignment')), {
       timeout: 2000,
@@ -36,7 +31,6 @@ test('ranged selection keeps movement facing until firing aligns to the reticle'
     Number(await canvas.getAttribute('data-aim-alignment')),
   ).toBeGreaterThan(0.98);
   await page.keyboard.up('KeyS');
-  await page.mouse.up();
 });
 
 test('free mouse orbit, bounded smooth zoom, camera-relative movement and safe cursor recovery', async ({
@@ -53,12 +47,7 @@ test('free mouse orbit, bounded smooth zoom, camera-relative movement and safe c
     .poll(() => page.evaluate(() => !!document.pointerLockElement))
     .toBe(true);
   await expect(canvas).toHaveAttribute('data-camera-distance', '6.5');
-  await page.keyboard.press('KeyE');
   await captureMouse(page);
-  await expect(page.getByTestId('ability-vomit')).toHaveAttribute(
-    'data-cooldown',
-    '0.00',
-  );
   const yaw = Number(await canvas.getAttribute('data-camera-yaw'));
   await page.mouse.move(900, 450, { steps: 5 });
   await expect
@@ -101,14 +90,12 @@ test('free mouse orbit, bounded smooth zoom, camera-relative movement and safe c
   await expect(
     page.getByRole('dialog', { name: 'Lobby de partida' }),
   ).not.toBeVisible();
-  await page.keyboard.press('KeyE');
   await captureMouse(page);
   await expect(page.getByTestId('ability-vomit')).toHaveAttribute(
     'data-cooldown',
     '0.00',
   );
-  await page.mouse.down();
-  await page.mouse.up();
+  await page.keyboard.press('KeyE');
   await expect
     .poll(async () =>
       Number(
@@ -156,11 +143,8 @@ test('camera and shooting remain usable when the browser denies pointer lock', a
     )
     .toBeGreaterThan(0.2);
   await page.keyboard.press('KeyQ');
-  await page.mouse.down();
   await expect(page.locator('.combat-status')).toContainText('Chorro');
-  await page.mouse.up();
   await page.keyboard.press('KeyE');
-  await page.mouse.click(850, 450);
   await expect
     .poll(async () =>
       Number(
@@ -184,7 +168,6 @@ test('losing window focus releases confinement and returning requires one safe r
   await expect
     .poll(() => page.evaluate(() => !!document.pointerLockElement))
     .toBe(true);
-  await page.keyboard.press('KeyE');
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await expect
     .poll(() => page.evaluate(() => !!document.pointerLockElement))
@@ -198,8 +181,7 @@ test('losing window focus releases confinement and returning requires one safe r
     'data-cooldown',
     '0.00',
   );
-  await page.mouse.down();
-  await page.mouse.up();
+  await page.keyboard.press('KeyE');
   await expect
     .poll(async () =>
       Number(

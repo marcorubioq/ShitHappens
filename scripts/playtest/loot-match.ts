@@ -56,7 +56,6 @@ let opening = 0,
   lastDash = -10,
   lastSample = -1,
   lastScreen = -1,
-  chargeUntil = -1,
   lastPhase = '';
 const waypoints: Vector3[] = [
   { x: -15.4, y: 0.7, z: -14 },
@@ -207,19 +206,8 @@ while (performance.now() - began < 240000) {
         nearest.character.body.position.z - p.z,
       )
     : Infinity;
-  if (chargeUntil >= 0 && t >= chargeUntil) {
-    await page.mouse.up();
-    chargeUntil = -1;
-  }
-  if (
-    opening >= waypoints.length &&
-    t - lastShot > 5 &&
-    range < 5 &&
-    chargeUntil < 0
-  ) {
+  if (opening >= waypoints.length && t - lastShot > 5 && range < 5) {
     await page.keyboard.press(Math.floor(t / 6) % 2 ? 'KeyQ' : 'KeyE');
-    await page.mouse.down();
-    chargeUntil = t + (Math.floor(t / 6) % 2 ? 0.65 : 1.0);
     lastShot = t;
   }
   if (t - lastDash > 10 && range < 3) {
@@ -229,7 +217,6 @@ while (performance.now() - began < 240000) {
   await page.waitForTimeout(150);
 }
 await release();
-await page.mouse.up();
 await page.screenshot({ path: path.join(output, 'final.png') });
 await writeFile(
   path.join(output, 'summary.json'),

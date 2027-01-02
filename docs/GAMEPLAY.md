@@ -451,3 +451,11 @@ Solo en este mapa, un único baño recibe la caca a la vez, el mismo para todos.
 - Barra: la misma fuerza que la hélice; derriba y suelta la caca.
 
 Todo lo que se mueve depende del ángulo de la barra, que ya viajaba por la red. Ajustes pendientes de prueba humana.
+
+## Habilidades al apretar (2027-01-02)
+
+A petición de Adrian, toda habilidad sale al apretar su botón, sin seleccionar, mantener ni soltar. Reemplaza la selección con clic y la carga del vómito. PC: Q mear, E vomitar, R cagar, Shift peo; el clic izquierdo repite la última. Mando: RT/R2 mear, RB/R1 vomitar, LB/L1 cagar, B/○ peo; la cruceta también las lanza.
+
+Mear: una pulsación da el chorro completo (2 s) y otra lo corta; las repetidas en los primeros 0,3 s no cuentan. Vomitar sale siempre con la fuerza que antes tenía un toque: alcance 3 m e impulso 200 N·s. Cagar en suelo pone la trampa; en el aire deja armado el mojón para caer sobre una cabeza, y sigue armado hasta usar mear o vomitar. El cliente ya no envía `vomitHeld`; la simulación todavía lo acepta de versiones anteriores, por lo que el protocolo P2P no cambia.
+
+Con un enemigo agarrado, el mismo botón de agarrar lo patea al instante. Sin pulsarlo, la patada sale sola a los 2 s, como antes.

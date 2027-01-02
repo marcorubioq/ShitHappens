@@ -208,6 +208,9 @@ async function start() {
     reset: () => controller.reset(),
     impact: () => controller.impact(),
     menu: () => controller.openMenu(),
+    channeling: () =>
+      !!currentSnapshot.combat.actors[currentSnapshot.participants[0]!.id]
+        ?.channeling,
   });
   const touch = createTouchControls({
     input,
@@ -435,9 +438,6 @@ async function start() {
     },
     useAbility(ability) {
       if (!controller.isPaused()) input.useAbility(ability);
-    },
-    selectSkill(skill) {
-      if (!controller.isPaused()) input.selectSkill(skill);
     },
     selectedSkill: () => input.selectedSkill(),
     gamepad: () => gamepad.status(),
