@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import type { AddressInfo } from 'node:net';
+import { packRelay, unpackRelay } from '@sh/shared';
 import { createSignalingServer } from './signaling-server';
 
 it('routes ten humans, rejects overflow and late joins, restores free slots and closes on host exit', async () => {
@@ -160,6 +161,67 @@ it('never expires active bot-filled matches and grants a fresh idle interval whe
     clock.mockRestore();
     interval.mockRestore();
     ws.terminate();
+    await service.close();
+  }
+});
+
+it('relays game data between host and guest only, with the real sender', async () => {
+  const service = createSignalingServer({ origins: ['http://allowed.test'] });
+  await new Promise<void>((resolve) =>
+    service.server.listen(0, '127.0.0.1', resolve),
+  );
+  const url = `ws://127.0.0.1:${(service.server.address() as AddressInfo).port}/signal`;
+  const sockets: WebSocket[] = [];
+  async function connect(first: object) {
+    const ws = new WebSocket(url, { origin: 'http://allowed.test' });
+    sockets.push(ws);
+    const relayed: ReturnType<typeof unpackRelay>[] = [];
+    let joined: { code: string } | undefined;
+    ws.on('message', (raw: Buffer, binary) => {
+      if (binary)
+        relayed.push(
+          unpackRelay(
+            raw.buffer.slice(
+              raw.byteOffset,
+              raw.byteOffset + raw.length,
+            ) as ArrayBuffer,
+          ),
+        );
+      else {
+        const message = JSON.parse(raw.toString());
+        if (message.type === 'joined') joined = message;
+      }
+    });
+    await new Promise((resolve) => ws.once('open', resolve));
+    ws.send(JSON.stringify({ version: 2, ...first }));
+    await vi.waitFor(() => expect(joined).toBeDefined());
+    return { ws, relayed, code: joined!.code };
+  }
+  try {
+    const host = await connect({ type: 'create', capacity: 4 });
+    const one = await connect({ type: 'join', code: host.code });
+    const two = await connect({ type: 'join', code: host.code });
+    const big = 'ñ'.repeat(50_000);
+    host.ws.send(packRelay(2, big, false));
+    await vi.waitFor(() =>
+      expect(two.relayed).toEqual([{ slot: 2, data: big }]),
+    );
+    expect(one.relayed).toEqual([]);
+    // A guest that claims to be another one arrives as itself.
+    one.ws.send(packRelay(2, new Uint8Array([7, 8]), true));
+    await vi.waitFor(() => expect(host.relayed).toHaveLength(1));
+    expect(host.relayed[0]!.slot).toBe(1);
+    expect([...new Uint8Array(host.relayed[0]!.data as ArrayBuffer)]).toEqual([
+      7, 8,
+    ]);
+    const stranger = new WebSocket(url, { origin: 'http://allowed.test' });
+    sockets.push(stranger);
+    await new Promise((resolve) => stranger.once('open', resolve));
+    stranger.send(packRelay(1, 'x', false));
+    await new Promise((resolve) => stranger.once('close', resolve));
+    expect(one.relayed).toEqual([]);
+  } finally {
+    for (const ws of sockets) ws.terminate();
     await service.close();
   }
 });

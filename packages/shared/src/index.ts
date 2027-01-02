@@ -17,6 +17,7 @@ export * from './loot-maps';
 export * from './loot';
 export * from './match';
 export * from './peer';
+export * from './peer-relay';
 export * from './room';
 export interface Quaternion extends Vector3 {
   w: number;

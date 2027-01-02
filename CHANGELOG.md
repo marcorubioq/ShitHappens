@@ -1,5 +1,12 @@
 # Changelog
 
+## Jugar cuando el wifi no deja conectar directo
+
+- Si dos aparatos no logran hablarse directo en 7 s, la partida entre ellos pasa por el servidor de salas. Antes el invitado veía «Estableciendo conexiones» y a los 20 s volvía al menú.
+- Solo el invitado afectado usa esa ruta; los demás siguen directos. En F2 aparece como «servidor de salas».
+- El motivo por el que se cierra una sala se ve siempre arriba en la pantalla, y dice claramente cuando las versiones del juego son distintas.
+- El protocolo entre pares sigue en 16. Para usar la ruta nueva, los dos aparatos y el servidor de salas necesitan esta versión.
+
 ## Partidas llenas sin lag y versión de escritorio
 
 - Los estados de la partida viajan en binario: con 13 participantes pasan de unos 15 KB a unos 2 KB. El anfitrión sube unas 7 veces menos y un paquete perdido casi nunca cuesta un estado entero.

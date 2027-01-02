@@ -214,7 +214,7 @@ RespawnFraming conserva una referencia visible al suelo y activa encuadre genera
 
 ## P2P autorizado: anfitrión autoritativo
 
-La decisión explícita del usuario sustituye servidor de juego Colyseus por WebRTC con host autoritativo para esta primera etapa. apps/server ahora ejecuta solo señalización (ws): crea códigos de seis caracteres, admite dos conexiones, intercambia SDP/ICE y elimina salas al desconectar. No recibe snapshots, inputs de juego, partículas ni ejecuta Rapier. Por defecto escucha loopback:8787; Vite proxifica /signal. HTTPS/WSS, lista de orígenes y relay TURN se configuran para hosting real, no se publican automáticamente.
+La decisión explícita del usuario sustituye servidor de juego Colyseus por WebRTC con host autoritativo para esta primera etapa. apps/server ahora ejecuta solo señalización (ws): crea códigos de seis caracteres, admite dos conexiones, intercambia SDP/ICE y elimina salas al desconectar. No ejecuta Rapier ni interpreta datos de juego; desde 2027-01-02 los pasa entre anfitrión e invitado cuando no hay ruta directa (ver P2P_VALIDATION.md). Por defecto escucha loopback:8787; Vite proxifica /signal. HTTPS/WSS, lista de orígenes y relay TURN se configuran para hosting real, no se publican automáticamente.
 
 LocalGameSession añade humans opcional (1 por defecto, 2 en sala) y un mapa de PlayerInput por ID remoto. Humanos y bots pasan por CharacterSimulation/CombatSystem compartidos; la autoridad es el navegador anfitrión. Online de esta etapa: dos humanos y 0–2 bots (máximo cuatro actores). Local conserva doce bots y los grupos físicos existentes. El invitado mantiene una vista de snapshots recibidos y no avanza un mundo de física para resolver resultados.
 
