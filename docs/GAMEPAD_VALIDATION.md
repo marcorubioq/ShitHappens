@@ -4,21 +4,20 @@
 
 Conecta un mando por USB o Bluetooth, abre el juego y pulsa un botón para que el navegador lo exponga. Suelta sticks/gatillos un instante después de conectar, volver de otra ventana o salir del menú. Se acepta el mapeo `standard` de Gamepad API; mandos Xbox/PlayStation que el navegador normalice a ese mapeo usan las mismas posiciones. Un mando controla al jugador de esta pestaña, también como invitado P2P.
 
-| Control                                          | Acción                                                                 |
-| ------------------------------------------------ | ---------------------------------------------------------------------- |
-| Stick izquierdo                                  | Movimiento analógico relativo a cámara                                 |
-| Stick derecho                                    | Cámara libre                                                           |
-| A / ✕                                            | Saltar y subir cuando el agarre está listo                             |
-| B / ○                                            | Peo/dash, con cooldown y restricciones existentes                      |
-| X / □                                            | Agarrar enemigo o recoger mercancía                                    |
-| LB/RB o L1/R1                                    | Habilidad anterior/siguiente                                           |
-| Cruceta arriba / derecha / abajo                 | Seleccionar meao / vómito / caca                                       |
-| RT/R2                                            | Usar seleccionada; mantener meao, cargar vómito y soltar para expulsar |
-| LT/L2 + stick derecho vertical                   | Zoom suave entre 5 y 8 m                                               |
-| R3                                               | Recentrar cámara                                                       |
-| Cruceta izquierda                                | Mostrar/ocultar HUD auxiliar                                           |
-| View/Back/Share (posición estándar 8), mantenido | Marcador                                                               |
-| Start/Options                                    | Abrir menú; conserva el flujo de lobby existente                       |
+| Control                                          | Acción                                                              |
+| ------------------------------------------------ | ------------------------------------------------------------------- |
+| Stick izquierdo                                  | Movimiento analógico relativo a cámara                              |
+| Stick derecho                                    | Cámara libre                                                        |
+| A / ✕                                            | Saltar y subir cuando el agarre está listo                          |
+| B / ○                                            | Peo/dash, con cooldown y restricciones existentes                   |
+| X / □                                            | Agarrar enemigo y, con él en las manos, patearlo; recoger mercancía |
+| RT/R2, RB/R1, LB/L1                              | Mear, vomitar, cagar: salen al apretar                              |
+| Cruceta arriba / derecha / abajo                 | También mear / vomitar / cagar                                      |
+| LT/L2 + stick derecho vertical                   | Zoom suave entre 5 y 8 m                                            |
+| R3                                               | Recentrar cámara                                                    |
+| Cruceta izquierda                                | Mostrar/ocultar HUD auxiliar                                        |
+| View/Back/Share (posición estándar 8), mantenido | Marcador                                                            |
+| Start/Options                                    | Abrir menú; conserva el flujo de lobby existente                    |
 
 En menús: cruceta recorre controles visibles, A/✕ confirma y B/○ vuelve al paso anterior. Los botones +/− ajustan cantidades. El código de sala se escribe con teclado; no se añade teclado virtual en esta fase. Se puede alternar con teclado/mouse y las etiquetas de habilidades cambian con el dispositivo activo. HUD auxiliar sigue oculta al inicio.
 

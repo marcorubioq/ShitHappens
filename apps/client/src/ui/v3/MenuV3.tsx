@@ -411,14 +411,14 @@ export function MenuV3({ controller }: { controller: LabController }) {
                     />
                   </label>
                   <p className="note">
-                    WASD mueve · mouse gira cámara · rueda zoom · Q/E/R
-                    seleccionan · clic izquierdo usa · Shift dash · F recoge · H
-                    auxiliares · Tab marcador.
+                    WASD mueve · mouse gira cámara · rueda zoom · Q mea · E
+                    vomita · R caga · clic izquierdo repite la última · Shift
+                    dash · F recoge · H auxiliares · Tab marcador.
                   </p>
                   <p className="note">
                     En el celular: palanca izquierda mueve · arrastra a la
-                    derecha para girar · mantén Mear o Vomitar y arrastra para
-                    apuntar · suelta para vomitar.
+                    derecha para girar · toca una habilidad para lanzarla y
+                    arrastra para apuntar.
                   </p>
                   <a href="/?lab=fart">Abrir Fart VFX Lab ↗</a>
                   <p className="note">
