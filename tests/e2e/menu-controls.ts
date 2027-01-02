@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
-const steps = ['Modo', 'Jugadores', 'Mapa', 'Rondas', 'Revisión'] as const;
+const steps = ['Partida', 'Jugadores'] as const;
 export async function menuStep(page: Page, step: (typeof steps)[number]) {
   await expect(
     page.getByRole('dialog', { name: 'Lobby de partida' }),
@@ -8,7 +8,7 @@ export async function menuStep(page: Page, step: (typeof steps)[number]) {
   const play = page.getByRole('button', { name: 'JUGAR', exact: true });
   if (await play.isVisible()) await play.click();
   const target = steps.indexOf(step);
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 3; i++) {
     const current = await page
       .locator('.v3-menu .steps button')
       .evaluateAll((nodes) =>
@@ -34,7 +34,7 @@ export async function selectArena(
   page: Page,
   arena: 'flat' | 'vertical' | 'loot',
 ) {
-  await menuStep(page, 'Modo');
+  await menuStep(page, 'Partida');
   await page
     .getByRole('radio', {
       name:
@@ -52,7 +52,7 @@ export async function selectBots(page: Page, bots: number) {
   await page.getByLabel('Bots disponibles', { exact: true }).fill(String(bots));
 }
 export async function startMatch(page: Page, expectStarted = true) {
-  await menuStep(page, 'Revisión');
+  await menuStep(page, 'Jugadores');
   await page.getByRole('button', { name: '¡A JUGAR!', exact: true }).click();
   if (expectStarted) {
     await expect(

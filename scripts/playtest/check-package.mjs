@@ -83,7 +83,6 @@ try {
   const next = page.getByRole('button', { name: 'CONTINUAR ›', exact: true });
   await next.click();
   await page.getByLabel('Bots disponibles', { exact: true }).fill('12');
-  for (let step = 0; step < 3; step++) await next.click();
   await page.getByRole('button', { name: '¡A JUGAR!', exact: true }).click();
   await page.getByLabel('Estado de partida', { exact: true }).waitFor();
   await page.keyboard.press('KeyH');

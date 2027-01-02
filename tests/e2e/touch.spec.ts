@@ -24,7 +24,7 @@ async function centre(page: Page, id: string) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 async function startByTouch(page: Page) {
-  await menuStep(page, 'Revisión');
+  await menuStep(page, 'Jugadores');
   await page.getByRole('button', { name: '¡A JUGAR!', exact: true }).tap();
   await expect(page.getByLabel('Controles táctiles')).toBeVisible();
 }

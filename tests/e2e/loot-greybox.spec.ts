@@ -7,7 +7,7 @@ test('local factory greybox keeps the original selectable and exposes inspection
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
-  await menuStep(page, 'Modo');
+  await menuStep(page, 'Partida');
   await expect(
     page.getByRole('radio', { name: 'Combate libre', exact: true }),
   ).toBeVisible();
@@ -16,7 +16,7 @@ test('local factory greybox keeps the original selectable and exposes inspection
   await expect(
     page.getByLabel('Bots disponibles', { exact: true }),
   ).toHaveValue('3');
-  await menuStep(page, 'Rondas');
+  await menuStep(page, 'Partida');
   await expect(
     page.getByRole('spinbutton', { name: 'Tiempo por ronda', exact: true }),
   ).toHaveValue('90');

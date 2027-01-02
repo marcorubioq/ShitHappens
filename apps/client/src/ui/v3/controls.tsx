@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 export function Button({
   children,
   onClick,
@@ -8,11 +8,11 @@ export function Button({
   menuAction,
 }: {
   children: ReactNode;
-  onClick: () => void;
+  onClick: (event: MouseEvent) => void;
   kind?: 'primary' | 'secondary' | 'ghost';
   disabled?: boolean;
   label?: string;
-  menuAction?: 'next' | 'back';
+  menuAction?: 'next' | 'start' | 'back';
 }) {
   return (
     <button

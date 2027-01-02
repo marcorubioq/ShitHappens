@@ -31,7 +31,6 @@ export function MenuV3({ controller }: { controller: LabController }) {
     initialConfig(controller.training(), controller.network().settings),
   );
   const [screen, setScreen] = useState<Screen>('home'),
-    [editing, setEditing] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [reduced, setReduced] = useState(reducedPreference);
@@ -52,14 +51,14 @@ export function MenuV3({ controller }: { controller: LabController }) {
       : ['player-0'];
   const rosterKey = roster.join(',');
   const humans = roster.length;
-  const bots = Math.max(0, active.capacity - humans),
-    mode = modeFor(active.arena),
+  const mode = modeFor(active.arena),
     lootCard =
       active.arena === 'loot'
         ? (LOOT_MAP_CARDS.find((c) => c.id === (active.lootMap ?? 'factory')) ??
           LOOT_MAP_CARDS[0]!)
         : null,
-    index = STEPS.indexOf(screen as (typeof STEPS)[number]);
+    index = STEPS.indexOf(screen as (typeof STEPS)[number]),
+    last = index === STEPS.length - 1;
   useEffect(() => {
     const timer = setInterval(() => {
       setNetwork(controller.network());
@@ -82,19 +81,11 @@ export function MenuV3({ controller }: { controller: LabController }) {
     setScreen(next);
   }
   function back() {
-    if (editing) {
-      setEditing(false);
-      go('review');
-    } else go(index > 0 ? STEPS[index - 1]! : 'home');
+    go(index > 0 ? STEPS[index - 1]! : 'home');
   }
   async function next() {
     if (index < 0 || busy) return;
-    if (editing) {
-      setEditing(false);
-      go('review');
-      return;
-    }
-    if (index < 4) {
+    if (!last) {
       go(STEPS[index + 1]!);
       return;
     }
@@ -124,15 +115,12 @@ export function MenuV3({ controller }: { controller: LabController }) {
       if (event.key === 'Escape' && screen !== 'home') {
         event.preventDefault();
         event.stopPropagation();
-        if (editing) {
-          setEditing(false);
-          setScreen('review');
-        } else setScreen(index > 0 ? STEPS[index - 1]! : 'home');
+        setScreen(index > 0 ? STEPS[index - 1]! : 'home');
       }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [screen, index, editing]);
+  }, [screen, index]);
   function choose(arena: Arena) {
     if (guest) return;
     setConfig((previous) =>
@@ -158,14 +146,6 @@ export function MenuV3({ controller }: { controller: LabController }) {
       /* Storage can be unavailable in private sessions. */
     }
   }
-  const preview = (
-    <div className="preview">
-      <img
-        src={asset(`/ui-v3/${lootCard?.image ?? `map-${active.arena}`}.png`)}
-        alt={`Vista real de ${lootCard?.name ?? mode.map}`}
-      />
-    </div>
-  );
   return (
     <div
       data-screen={screen}
@@ -175,13 +155,19 @@ export function MenuV3({ controller }: { controller: LabController }) {
       aria-label="Lobby de partida"
     >
       <div className="shell">
-        <p className="gamepad-hint" role="status" aria-label="Estado del mando">
-          {pad.connected
-            ? pad.supported
-              ? 'Mando conectado | Stick o cruceta para mover | A siguiente | X atrás'
-              : 'Mando sin mapeo estándar · Usa teclado y mouse'
-            : 'Mando: conecta por USB/Bluetooth y pulsa un botón'}
-        </p>
+        {screen === 'home' && (
+          <p
+            className="gamepad-hint"
+            role="status"
+            aria-label="Estado del mando"
+          >
+            {pad.connected
+              ? pad.supported
+                ? 'Mando conectado | Stick o cruceta para mover | A siguiente | X atrás'
+                : 'Mando sin mapeo estándar · Usa teclado y mouse'
+              : 'Mando: conecta por USB/Bluetooth y pulsa un botón'}
+          </p>
+        )}
         {screen !== 'home' && (
           <header>
             <div className="brand">
@@ -196,7 +182,7 @@ export function MenuV3({ controller }: { controller: LabController }) {
                     <button
                       key={step}
                       type="button"
-                      aria-label={`Paso ${n + 1}: ${['Modo', 'Jugadores', 'Mapa', 'Rondas', 'Revisión'][n]}`}
+                      aria-label={`Paso ${n + 1}: ${['Partida', 'Jugadores'][n]}`}
                       aria-current={index === n ? 'step' : undefined}
                       className={
                         n === index ? 'current' : n < index ? 'past' : ''
@@ -206,7 +192,9 @@ export function MenuV3({ controller }: { controller: LabController }) {
                     />
                   ))}
                 </nav>
-                <span className="eyebrow">{index + 1} / 5</span>
+                <span className="eyebrow">
+                  {index + 1} / {STEPS.length}
+                </span>
               </>
             ) : (
               <span className="eyebrow">MENÚ</span>
@@ -223,7 +211,7 @@ export function MenuV3({ controller }: { controller: LabController }) {
                 <span className="accent">HAPPENS.</span>
               </h1>
               <div className="actions">
-                <Button onClick={() => go('mode')}>JUGAR</Button>
+                <Button onClick={() => go('match')}>JUGAR</Button>
                 <Button kind="secondary" onClick={() => go('settings')}>
                   OPCIONES
                 </Button>
@@ -246,14 +234,14 @@ export function MenuV3({ controller }: { controller: LabController }) {
           </main>
         ) : (
           <main className="screen">
-            {screen === 'mode' && (
+            {screen === 'match' && (
               <>
                 <h1>
-                  ELIGE UN <span className="accent">MODO.</span>
+                  ARMA LA <span className="accent">PARTIDA.</span>
                 </h1>
-                <p>Una forma distinta de dejar la cagá.</p>
+                <h2 className="eyebrow">Modo</h2>
                 <div
-                  className="cards"
+                  className="cards modes"
                   role="radiogroup"
                   aria-label="Modo de juego"
                 >
@@ -303,80 +291,46 @@ export function MenuV3({ controller }: { controller: LabController }) {
                       onClick={() => choose(m.arena)}
                     >
                       <img src={asset(`/ui-v3/${m.art}.svg`)} alt="" />
-                      <h2>{m.name}</h2>
-                      <p>{m.description}</p>
+                      <div>
+                        <h3>{m.name}</h3>
+                        <p>{m.description}</p>
+                      </div>
                     </button>
                   ))}
                 </div>
-              </>
-            )}
-            {screen === 'players' && (
-              <PlayersScreen
-                controller={controller}
-                network={network}
-                config={active}
-                onChange={setConfig}
-                busy={busy}
-              />
-            )}
-            {screen === 'map' && (
-              <>
-                <h1>
-                  ELIGE LA <span className="accent">ARENA.</span>
-                </h1>
-                <div className="main">
-                  {preview}
-                  <div className="maplist">
-                    {active.arena === 'loot' &&
-                      LOOT_MAP_CARDS.map((card) => (
-                        <button
-                          type="button"
-                          key={card.id}
-                          className={`card ${card.id === lootCard!.id ? 'selected' : ''}`}
-                          aria-pressed={card.id === lootCard!.id}
-                          disabled={guest}
-                          onClick={() =>
-                            setConfig((previous) => ({
-                              ...previous,
-                              lootMap: card.id,
-                            }))
-                          }
-                        >
-                          <h2>{card.name}</h2>
-                          <span>
-                            {card.id === lootCard!.id ? '✓' : 'Elegir'}
-                          </span>
-                        </button>
-                      ))}
-                    {active.arena !== 'loot' &&
-                      MODES.map((m) => (
-                        <button
-                          type="button"
-                          key={m.arena}
-                          className={`card ${m.arena === active.arena ? 'selected' : ''}`}
-                          aria-pressed={m.arena === active.arena}
-                          disabled={m.arena !== active.arena || guest}
-                        >
-                          <h2>{m.map}</h2>
-                          <span>
-                            {m.arena === active.arena ? '✓' : 'No compatible'}
-                          </span>
-                        </button>
-                      ))}
-                    <p className="note">
-                      Captura del mapa real. El modo seleccionado determina la
-                      arena.
-                    </p>
-                  </div>
+                <h2 className="eyebrow">Mapa</h2>
+                <div className="cards maps" role="group" aria-label="Mapa">
+                  {active.arena === 'loot' ? (
+                    LOOT_MAP_CARDS.map((card) => (
+                      <button
+                        type="button"
+                        key={card.id}
+                        className={`card ${card.id === lootCard!.id ? 'selected' : ''}`}
+                        aria-pressed={card.id === lootCard!.id}
+                        aria-label={card.name}
+                        disabled={guest || busy}
+                        onClick={() =>
+                          setConfig((previous) => ({
+                            ...previous,
+                            lootMap: card.id,
+                          }))
+                        }
+                      >
+                        <img src={asset(`/ui-v3/${card.image}.png`)} alt="" />
+                        <h3>{card.name}</h3>
+                      </button>
+                    ))
+                  ) : (
+                    <div className="card selected">
+                      <img
+                        src={asset(`/ui-v3/map-${active.arena}.png`)}
+                        alt=""
+                      />
+                      <h3>{mode.map}</h3>
+                    </div>
+                  )}
                 </div>
-              </>
-            )}
-            {screen === 'rounds' && (
-              <>
-                <h1>
-                  DURACIÓN DEL <span className="accent">CAOS.</span>
-                </h1>
-                <p>Configura la partida.</p>
+                <h2 className="eyebrow">Duración</h2>
                 <div className="controls">
                   <NumberControl
                     label="Cantidad de rondas"
@@ -406,78 +360,22 @@ export function MenuV3({ controller }: { controller: LabController }) {
                     }
                   />
                 </div>
-                <p>
-                  Tiempo efectivo:{' '}
-                  {Math.floor(
-                    (active.match.rounds * active.match.roundSeconds) / 60,
-                  )}{' '}
-                  min {(active.match.rounds * active.match.roundSeconds) % 60}{' '}
-                  s.
-                </p>
                 <p className="note">
                   {active.arena === 'loot'
-                    ? `Entrega en cualquiera de los dos baños: ${NORMAL_LOOT_POINTS} puntos. Cada KO y cada caca en la cabeza suman 1 punto.`
-                    : 'Cada KO y cada caca en la cabeza suman 1 punto.'}{' '}
-                  {active.arena === 'loot'
-                    ? 'El empate de puntos se resuelve por entregas.'
-                    : 'Desempate por menos caídas.'}{' '}
-                  La igualdad completa comparte puesto.
+                    ? `F recoge la mercancía; en el celular se recoge al pasar sobre ella. Llévala a cualquiera de los dos baños: ${NORMAL_LOOT_POINTS} puntos. Cada KO y cada caca en la cabeza suman 1 punto. El empate se resuelve por entregas.`
+                    : 'Cada KO y cada caca en la cabeza suman 1 punto. Desempate por menos caídas.'}
                 </p>
               </>
             )}
-            {screen === 'review' && (
-              <>
-                <h1>
-                  TODO <span className="accent">LISTO.</span>
-                </h1>
-                <div className="main">
-                  {preview}
-                  <div className="summary">
-                    {(
-                      [
-                        ['Modo', mode.name, 'mode'],
-                        [
-                          'Jugadores',
-                          `${humans} humano(s) + ${bots} bots`,
-                          'players',
-                        ],
-                        ['Arena', lootCard?.name ?? mode.map, 'map'],
-                        [
-                          'Rondas',
-                          `${active.match.rounds} × ${active.match.roundSeconds} s`,
-                          'rounds',
-                        ],
-                      ] as const
-                    ).map(([label, value, step]) => (
-                      <div key={label}>
-                        <span>{label}</span>
-                        <strong>{value}</strong>
-                        <button
-                          type="button"
-                          disabled={guest || busy}
-                          aria-label={`Editar ${label}`}
-                          onClick={() => {
-                            setEditing(true);
-                            go(step);
-                          }}
-                        >
-                          Editar
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                {network.role === 'host' && !network.connected && (
-                  <p className="note" role="status">
-                    Esperando la conexión de todos los jugadores.
-                  </p>
-                )}
-                {guest && (
-                  <p className="note">
-                    Esperando a que el anfitrión inicie la partida.
-                  </p>
-                )}
-              </>
+            {screen === 'players' && (
+              <PlayersScreen
+                controller={controller}
+                network={network}
+                config={active}
+                onChange={setConfig}
+                busy={busy}
+                match={`${mode.name} · ${lootCard?.name ?? mode.map} · ${active.match.rounds} × ${active.match.roundSeconds} s`}
+              />
             )}
             {screen === 'settings' && (
               <>
@@ -573,20 +471,17 @@ export function MenuV3({ controller }: { controller: LabController }) {
                 <Button
                   disabled={
                     busy ||
-                    (index === 4 &&
+                    (last &&
                       (guest ||
                         (network.role === 'host' && !network.connected)))
                   }
-                  menuAction="next"
-                  onClick={() => void next()}
+                  menuAction={last ? 'start' : 'next'}
+                  onClick={(event) => {
+                    // CONTINUAR sits in the same place: its second click must not start.
+                    if (!last || event.detail < 2) void next();
+                  }}
                 >
-                  {busy
-                    ? 'PREPARANDO…'
-                    : editing
-                      ? 'GUARDAR ›'
-                      : index === 4
-                        ? '¡A JUGAR!'
-                        : 'CONTINUAR ›'}
+                  {busy ? 'PREPARANDO…' : last ? '¡A JUGAR!' : 'CONTINUAR ›'}
                 </Button>
               )}
             </>
