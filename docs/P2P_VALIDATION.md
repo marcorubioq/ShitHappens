@@ -76,3 +76,11 @@ npx tsx scripts/diagnostics/peer-room.mts --humans 10 --bots 3 --seconds 30
 ```
 
 Con `--channel msedge --headed` usa el navegador y la GPU del PC. Todos los clientes comparten ese equipo: no mide internet, y los FPS de los invitados no representan un PC propio.
+
+## Ruta por el servidor de salas (2027-01-02)
+
+Sin ruta directa a los 7 s, o si ICE falla antes, el invitado pide `relay`; el anfitrión cierra su conexión directa, cambia de ruta y responde. Los mismos mensajes van entonces por el WebSocket de la sala con una cabecera de dos bytes (`packages/shared/src/peer-relay.ts`). El servidor solo los pasa entre el anfitrión y ese invitado, sin interpretarlos, fija quién los envía, descarta estados viejos si el receptor va atrasado y limita tamaño y volumen. La autoridad sigue en el anfitrión.
+
+Límites: esta ruta depende del servidor, así que se corta si el servidor cae; suma su latencia, y al ir por TCP una red con pérdidas se nota más que en la ruta directa. No reemplaza a TURN para quien tenga bloqueados los WebSockets.
+
+Probado con UDP bloqueado en el sistema (dos navegadores en la misma máquina): el invitado entra a los 7,3 s. Falta probarlo en un wifi real que aísle los aparatos.

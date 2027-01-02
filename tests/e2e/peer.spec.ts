@@ -299,3 +299,67 @@ test('a match goes on when the room server disappears', async ({ browser }) => {
     for (const context of contexts) await context.close();
   }
 });
+
+test('two players without a direct route play through the room server', async ({
+  browser,
+}) => {
+  test.setTimeout(90000);
+  const contexts = [
+    await browser.newContext(),
+    await browser.newContext({
+      viewport: { width: 1138, height: 712 },
+      hasTouch: true,
+      isMobile: true,
+    }),
+  ];
+  const errors: string[] = [];
+  try {
+    const pages: Page[] = [];
+    for (const context of contexts) {
+      // Neither side ever learns where the other one is.
+      await context.addInitScript(() => {
+        RTCPeerConnection.prototype.addIceCandidate = async () => undefined;
+      });
+      const page = await context.newPage();
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.goto('/');
+      await readyPlayers(page);
+      pages.push(page);
+    }
+    const [host, guest] = pages as [Page, Page];
+    await host.getByRole('button', { name: 'CREAR SALA', exact: true }).click();
+    await expect(host.getByTestId('room-code')).toHaveText(/^[A-F0-9]{6}$/);
+    await guest
+      .getByLabel('Código de sala', { exact: true })
+      .fill(await host.getByTestId('room-code').innerText());
+    await guest.getByRole('button', { name: 'UNIRSE', exact: true }).tap();
+    for (const page of pages)
+      await expect(page.getByTestId('peer-status')).toContainText(
+        'Sala lista',
+        { timeout: 20000 },
+      );
+    await expect(
+      host.locator('[data-testid="lobby-slot"][data-human="true"]'),
+    ).toHaveCount(2);
+    await selectArena(host, 'loot');
+    await selectBots(host, 11);
+    await startMatch(host);
+    await expect(guest.getByLabel('Controles táctiles')).toBeVisible({
+      timeout: 20000,
+    });
+    const tick = async () =>
+      Number(await guest.getByTestId('tick').textContent());
+    await expect.poll(tick, { timeout: 20000 }).toBeGreaterThan(60);
+    await guest.getByTestId('touch-jump').tap();
+    await expect(guest.getByTestId('jumps')).toHaveText('1');
+    // The host leaving is told, and the reason is on screen.
+    await host.close();
+    const reason = guest.getByRole('alert');
+    await expect(reason).toBeInViewport({ timeout: 20000 });
+    await expect(reason).toContainText('salió');
+    await guest.screenshot({ path: 'test-results/p2p-relay-closed.png' });
+    expect(errors).toEqual([]);
+  } finally {
+    for (const context of contexts) await context.close();
+  }
+});

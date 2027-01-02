@@ -869,3 +869,20 @@
     padding: 0 8px;
   }
 }
+/* Why a room closed: always in view, also on a tablet scrolled elsewhere. */
+.v3-menu .notice[role='alert'] {
+  position: fixed;
+  z-index: 10;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92vw, 620px);
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 8px;
+  background: var(--coral);
+  color: #1a1a1a;
+  font-size: 16px;
+  text-align: center;
+  pointer-events: none;
+}
