@@ -4,6 +4,8 @@ import { menuStep, selectArena, selectBots, startMatch } from './menu-controls';
 test('El vaivén: se elige en el menú, carga su modelo y avisa qué baño está abierto', async ({
   page,
 }, testInfo) => {
+  // The change of end alone may take 25 s of game time, slower on a CPU.
+  test.setTimeout(150_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const model = page.waitForResponse((r) => r.url().endsWith('vaiven.glb'));
