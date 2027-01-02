@@ -62,3 +62,21 @@ Tercer mapa de El Botín, el más difícil (pedido de Adrian, 2027-01-01). Datos
 | Piedras       | Cinco de 1,2 H, subiendo 0,5 H cada una desde el suelo central hasta la base   |
 
 Pendiente: ascensor central único y plataformas que van y vienen; playtest humano.
+
+# El vaivén - layout V1
+
+Cuarto mapa de El Botín, a partir del dibujo de Adrian (2027-01-02). Datos en packages/shared/src/vaiven-arena.ts. Tres cotas: bases 0, anillo 1 H, centro 2 H. Los huecos son vacío.
+
+| Elemento    | Dimensiones / posicion actual                                                               |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| Centro      | Octágono de 8 H, cota 2 H; la caca aparece en un círculo de 0,8 H que la barra no alcanza   |
+| Barra       | Dos brazos de 1,3 H a 3,7 H del centro, 1,1 rad/s; cada punto se barre cada 2,9 s           |
+| Esquinas    | Cuatro octágonos de 5,2 H, cota 1 H, con un trampolín de 0,7 H de radio y espacio alrededor |
+| Norte y sur | Plataformas de 4,4 H x 3,4 H, cota 1 H, con un lanzador que tira hacia el centro            |
+| Rampas      | 1,8 H de ancho (2,5 m), pendiente máxima 0,42                                               |
+| Ascensores  | 2,6 H x 2,4 H, de 0 a 2 H, entre cada base y el puente del eje; uno al revés del otro       |
+| Bases       | 4,4 H x 9,2 H en los extremos oeste (A) y este (B), sin puntos de aparición                 |
+
+Cambios sobre el dibujo, para que se pueda jugar: tres cotas en vez de cinco, puentes de 2,5 m en vez de angostos, la plataforma móvil es un ascensor (no arrastra a nadie al vacío), y el lanzador, que el dibujo no ubica, va al norte y al sur. Nadie aparece en las bases.
+
+Lo que se ve se modela en Blender con scripts/assets/vaiven-model.py, desde las mismas formas que usan las colisiones. Si el modelo no carga, quedan formas simples en el mismo lugar.

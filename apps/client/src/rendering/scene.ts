@@ -18,6 +18,7 @@ import { createCharacterView } from './character-view';
 import { createLootView } from './loot-view';
 import { createCombatView } from './combat-view';
 import { createFactoryArenaView } from './factory-arena-view';
+import { createVaivenView } from './vaiven-view';
 import { createArenaView } from './arena-view';
 import { createArenaFartView } from './fart/arena-fart-view';
 import { createFactoryInspection } from '../camera/factory-inspection';
@@ -108,7 +109,9 @@ export function createScene(
   if (map !== 'loot') scene.add(border);
   const arena =
     map === 'loot'
-      ? createFactoryArenaView(scene, layout)
+      ? layout.id === 'vaiven'
+        ? createVaivenView(scene, layout)
+        : createFactoryArenaView(scene, layout)
       : vertical
         ? createArenaView(scene)
         : null;
@@ -156,6 +159,7 @@ export function createScene(
   const headOrigin = new THREE.Vector3();
   const headDirection = new THREE.Vector3();
   const framing = new RespawnFraming();
+  let faced = -1;
   const debug = new THREE.LineSegments(
     new THREE.BufferGeometry(),
     new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false }),
@@ -257,6 +261,17 @@ export function createScene(
         sun.shadow.needsUpdate = true;
       }
       const human = snapshot.participants[0]!;
+      // Rounds on this map start looking at the loot, wherever one stands.
+      if (
+        layout.id === 'vaiven' &&
+        map === 'loot' &&
+        snapshot.tick === 0 &&
+        faced !== human.generation
+      ) {
+        const { x, z } = human.character.body.position;
+        faced = human.generation;
+        follow.look(Math.atan2(x, z));
+      }
       const frame = framing.update(human, dt, config.groundHalfExtent);
       renderer.domElement.dataset.respawnOverview = String(frame.overview);
       follow.update(
@@ -321,7 +336,7 @@ export function createScene(
         }
       }
       renderer.domElement.dataset.headTarget = String(headMarker.visible);
-      arena?.update(snapshot.arena?.barAngle ?? 0);
+      arena?.update(snapshot.arena?.barAngle ?? 0, snapshot, effectsDelta);
       fart.update(
         snapshot.combat,
         snapshot.participants,
@@ -368,7 +383,12 @@ export function createScene(
             edge:
               participant.character.grounded &&
               (map === 'loot'
-                ? !layout.walkable(
+                ? layout.liftHeight(
+                    participant.character.body.position.x,
+                    participant.character.body.position.z,
+                    0,
+                  ) === null &&
+                  !layout.walkable(
                     participant.character.body.position.x,
                     participant.character.body.position.z,
                     participant.character.body.position.y - 0.7,

@@ -1,5 +1,16 @@
 # Changelog
 
+## El vaivén, mapa con entregas alternadas
+
+- Cuarto mapa de El Botín, a partir del dibujo de Adrian: centro giratorio con la caca, trampolines, ascensores, lanzadores y un baño en cada extremo.
+- Solo un baño está abierto a la vez. Cambia con cada entrega o a los 25 s, con aviso de 5 s: cartel, cuenta regresiva, sonido y parpadeo del baño que viene.
+- Ayudas: rayo de luz y letra de color en el baño abierto, tapa que se abre y se cierra, flechas en las rampas, flecha sobre quien lleva la caca y marca sobre la caca.
+- Sonidos propios generados por código (cambio a A, cambio a B, aviso, lanzador y ascensor).
+- Modelo hecho en Blender con un script reproducible (`scripts/assets/vaiven-model.py`), sin texturas.
+- La barra y la hélice giran suaves también para los invitados, en todos los mapas.
+- `scripts/diagnostics/loot-balance.mts` juega rondas con bots y cuenta entregas y caídas por mapa.
+- Sube la versión del protocolo entre pares a 17: no juega con versiones anteriores.
+
 ## Menú más corto y con botones fijos
 
 - De la portada a la partida hay tres pantallas en vez de seis: portada, Partida (modo, mapa y duración) y Jugadores (bots, personaje y sala). La pantalla de revisión desaparece; su resumen se ve arriba en Jugadores.

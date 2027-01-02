@@ -440,3 +440,14 @@ Alcance 1,6 m entre centros, delante del personaje (semiángulo 1,2 rad), sin pa
 ## Salto un 20 % más alto (2026-12-31)
 
 A petición de Adrian, `jumpHeight` pasa de 1,1 a 1,32 m con la misma escala de gravedad 1,4. Altura medida en test ≈1,28 m. Los tests de salto ajustan sus límites a la nueva altura; el de pulsación caducada pulsa más alto porque la caída ahora es más rápida al pasar por 1,6 m. Pendiente playtest humano, sobre todo en El Botín, donde el salto más alto facilita llegar a estaciones y muros.
+
+## El vaivén: baños que se turnan (2027-01-02)
+
+Solo en este mapa, un único baño recibe la caca a la vez, el mismo para todos. Cambia al otro con cada entrega, y también a los 25 s sin entregas (`alternate` en el mapa), con 5 s de aviso. Cada ronda empieza en el baño contrario a la anterior. El baño cerrado no cuenta; si se abre con alguien encima que lleva la caca, entrega. Los bots van siempre al abierto.
+
+- Trampolín: 10,5 m/s hacia arriba y hasta 7,5 m/s en la dirección en que se corre, con control en el aire. Parado, rebota en el lugar.
+- Ascensor: 2,8 m de recorrido y una vuelta cada 5,7 s, con pausa arriba y abajo.
+- Lanzador: una bola por vuelta de la barra (5,7 s), a 8 m/s; empuja sin derribar, así que quien lleva la caca la conserva. Avisa 1 s antes.
+- Barra: la misma fuerza que la hélice; derriba y suelta la caca.
+
+Todo lo que se mueve depende del ángulo de la barra, que ya viajaba por la red. Ajustes pendientes de prueba humana.

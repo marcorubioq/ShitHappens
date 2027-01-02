@@ -375,3 +375,7 @@ El jugador local y el podio usan la versión detallada (unos 5.700 triángulos);
 ## Muñeco de nieve
 
 Segundo personaje, a partir del dibujo de Adrian. Comparte huesos y animaciones con el gato; `character/snowman.ts` tiene su forma y `STYLE` en `character-view.ts` su postura. Unos 4.800 triángulos el detallado y 2.600 el liviano. Cada jugador elige el suyo en la pantalla de jugadores. Pendiente la revisión de Adrian.
+
+## El vaivén
+
+Cuarto mapa de El Botín, pedido por Adrian con un dibujo: entregas alternadas entre A y B, trampolines, ascensores, barra y lanzadores. Primer mapa con modelo de Blender. Probado con bots y pruebas automáticas; pendientes la prueba con personas, el ajuste de los 25 s y los FPS en un celular real. Los bots no usan trampolines ni ascensores a propósito.

@@ -46,7 +46,11 @@ export function lootGoal(
     const p = own.body.position;
     const distance = ({ position }: FactoryStation) =>
       Math.hypot(position.x - p.x, position.z - p.z);
-    const station = [...stations].sort((a, b) => distance(a) - distance(b))[0]!;
+    // Where stations take turns, only the open one is worth the trip.
+    const open = loot.delivery
+      ? stations.filter((s) => s.id === loot.delivery!.active)
+      : stations;
+    const station = [...open].sort((a, b) => distance(a) - distance(b))[0]!;
     return {
       kind: 'CarryLoot',
       position: {

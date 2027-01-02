@@ -13,6 +13,7 @@ const takes = {
   bar_sweep: 2,
   body_hit: 4,
   body_land: 3,
+  cannon: 1,
   count_go: 1,
   count_tick: 1,
   deliver_win: 1,
@@ -24,6 +25,7 @@ const takes = {
   ko: 3,
   launcher: 2,
   ledge_grab: 2,
+  lift: 1,
   loot_drop: 2,
   loot_pickup: 1,
   loot_rival: 1,
@@ -63,6 +65,9 @@ const takes = {
   win: 1,
   wind_loop: 1,
   wobble: 4,
+  zone_a: 1,
+  zone_b: 1,
+  zone_warn: 1,
 } as const;
 export type Clip =
   (typeof names)[number] | (typeof songs)[number] | keyof typeof takes;

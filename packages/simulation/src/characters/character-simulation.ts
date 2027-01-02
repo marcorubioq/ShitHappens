@@ -550,6 +550,14 @@ export class CharacterSimulation {
     this.rebounding = rebounding;
     this.selfPropelled = true;
   }
+  /** A trampoline: full momentum, and enough air control to pick a landing. */
+  launch(impulse: Vector3): void {
+    this.applyImpact(impulse, { x: 0, y: 0, z: 0 }, false);
+    this.selfPropelled = true;
+    this.rebounding = true;
+    this.jumpLock = 0.2;
+    this.grounded = false;
+  }
   /** A confirmed aerial hit grants one physical jump impulse, without resetting air abilities. */
   rebound(height: number): void {
     this.assertAlive();

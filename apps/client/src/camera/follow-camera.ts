@@ -152,6 +152,10 @@ export function createFollowCamera(
       rig.reset();
       fader.reset();
     },
+    look(towards: number) {
+      yaw = towards;
+      rig.manual(yaw);
+    },
     recenter() {
       rig.recenter();
     },
