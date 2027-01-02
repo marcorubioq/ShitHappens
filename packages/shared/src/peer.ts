@@ -293,6 +293,18 @@ function validCharacter(body: CharacterSnapshot) {
       Object.values(b.velocity).every(finite),
   );
 }
+/** True for a message of another game version, which can never be played with. */
+export function fromOtherVersion(data: string | ArrayBuffer): boolean {
+  try {
+    const version: unknown =
+      typeof data === 'string'
+        ? JSON.parse(data)?.version
+        : new Uint8Array(data)[0];
+    return Number.isInteger(version) && version !== PEER_VERSION;
+  } catch {
+    return false;
+  }
+}
 /** 'stale' is a valid trimmed frame whose full frame has not arrived yet. */
 export function decodePeerMessage(
   data: string | ArrayBuffer | Uint8Array,
