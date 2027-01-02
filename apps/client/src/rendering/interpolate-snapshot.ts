@@ -47,6 +47,13 @@ export function interpolateSnapshot(
     }),
   };
 }
+/** Bars only turn one way, and a round that starts over is not a turn. */
+function interpolateAngle(from: number, to: number, alpha: number): number {
+  const turn = Math.PI * 2;
+  const ahead = (((to - from) % turn) + turn) % turn;
+  // More than this between two states is a new round, not movement.
+  return ahead > 1 ? to : from + ahead * alpha;
+}
 export function interpolateTraining(
   previous: TrainingSnapshot,
   current: TrainingSnapshot,
@@ -54,6 +61,19 @@ export function interpolateTraining(
 ): TrainingSnapshot {
   return {
     ...current,
+    // Guests get about 20 states a second: lifts and bars glide between them.
+    ...(current.arena && previous.arena
+      ? {
+          arena: {
+            ...current.arena,
+            barAngle: interpolateAngle(
+              previous.arena.barAngle,
+              current.arena.barAngle,
+              alpha,
+            ),
+          },
+        }
+      : {}),
     ...(current.loot
       ? {
           loot: {

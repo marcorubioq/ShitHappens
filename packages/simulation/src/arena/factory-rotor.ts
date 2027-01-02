@@ -21,11 +21,15 @@ export class FactoryRotor {
     for (let i = 0; i < R.blades; i++) {
       const a = (i * Math.PI * 2) / R.blades;
       world.createCollider(
-        RAPIER.ColliderDesc.cuboid(R.length / 2, R.halfHeight, R.halfWidth)
+        RAPIER.ColliderDesc.cuboid(
+          (R.length - R.inner) / 2,
+          R.halfHeight,
+          R.halfWidth,
+        )
           .setTranslation(
-            (Math.cos(a) * R.length) / 2,
+            (Math.cos(a) * (R.length + R.inner)) / 2,
             0,
-            (-Math.sin(a) * R.length) / 2,
+            (-Math.sin(a) * (R.length + R.inner)) / 2,
           )
           .setRotation({ x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) })
           .setFriction(0.2)
@@ -68,7 +72,7 @@ export class FactoryRotor {
         const across = dx * Math.sin(a) + dz * Math.cos(a);
         const radius = actor.character.config.radius;
         if (
-          along < -radius ||
+          along < R.inner - radius ||
           along > R.length + radius ||
           Math.abs(across) > R.halfWidth + radius
         )
@@ -91,6 +95,19 @@ export class FactoryRotor {
         break;
       }
     }
+  }
+  /** Whether a blade reaches this point within `seconds`, or is over it. */
+  sweeps(x: number, z: number, seconds: number, padding: number): boolean {
+    const R = this.R,
+      dx = x - R.x,
+      dz = z - R.z,
+      r = Math.hypot(dx, dz);
+    if (r < R.inner - padding || r > R.length + padding) return false;
+    const sector = (Math.PI * 2) / R.blades;
+    const ahead =
+      (((Math.atan2(-dz, dx) - this.angle) % sector) + sector) % sector;
+    const width = (R.halfWidth + padding) / Math.max(r, 0.1);
+    return ahead < R.speed * seconds + width || sector - ahead < width;
   }
   reset() {
     this.angle = 0;

@@ -13,6 +13,7 @@ const types: Record<string, string> = {
   '.png': 'image/png',
   '.wav': 'audio/wav',
   '.mp3': 'audio/mpeg',
+  '.glb': 'model/gltf-binary',
 };
 const compressible = new Set(['.html', '.js', '.css', '.json', '.svg']);
 

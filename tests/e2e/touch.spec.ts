@@ -67,11 +67,15 @@ test('two thumbs move, turn and attack at the same time', async ({ page }) => {
       return Math.hypot(x! - x0!, z! - z0!);
     })
     .toBeGreaterThan(0.5);
-  // Lifting only the right thumb stops the stream and starts its cooldown.
-  await fingers(cdp, 'touchEnd', [{ ...left, y: 190 }]);
-  await expect(state(page, 'pee')).toHaveAttribute('data-state', 'cooling');
   await fingers(cdp, 'touchEnd', []);
+  await expect(state(page, 'pee')).toHaveAttribute('data-state', 'cooling');
   await expect(state(page, 'pee')).toHaveAttribute('data-state', 'ready');
+  // A short tap gives the whole stream: it runs with no finger on the button.
+  await page.touchscreen.tap(...xy(await centre(page, 'touch-pee')));
+  await page.waitForTimeout(700);
+  await expect(state(page, 'pee')).toHaveAttribute('data-held', 'false');
+  await expect(state(page, 'pee')).toHaveAttribute('data-state', 'using');
+  await expect(state(page, 'pee')).toHaveAttribute('data-state', 'cooling');
 
   // Dragging the free side turns without attacking.
   const before = await yaw(page);
@@ -86,13 +90,12 @@ test('two thumbs move, turn and attack at the same time', async ({ page }) => {
   await page.touchscreen.tap(...xy(await centre(page, 'touch-dash')));
   await expect(state(page, 'dash')).toHaveAttribute('data-state', 'cooling');
 
-  // Vomit charges while held and leaves on release.
+  // Vomit leaves on the press, with the thumb still on the button.
   const vomit = { ...(await centre(page, 'touch-vomit')), id: 4 };
   await page.waitForTimeout(800);
   await fingers(cdp, 'touchStart', [vomit]);
-  await expect(state(page, 'vomit')).toHaveAttribute('data-state', 'using');
-  await fingers(cdp, 'touchEnd', []);
   await expect(state(page, 'vomit')).toHaveAttribute('data-state', 'cooling');
+  await fingers(cdp, 'touchEnd', []);
 
   // A physical keyboard brings the desktop HUD back.
   await page.keyboard.press('KeyQ');

@@ -31,6 +31,8 @@ const DRIFT = [
 export function doomedFall(
   p: ParticipantSnapshot,
   options: TrainingSnapshot['options'],
+  /** Lifts are where this angle puts them. */
+  barAngle = 0,
 ): boolean {
   const c = p.character;
   if (
@@ -68,8 +70,12 @@ export function doomedFall(
   for (let t = 0; at.y > options.killPlane; t += STEP) {
     const reach = BODY_MARGIN + (steering * t * t) / 2;
     const feet = at.y - config.halfSegment;
+    const onLift = (x: number, z: number) =>
+      loot && feet + 0.3 >= (layout.liftHeight(x, z, barAngle) ?? Infinity);
     const saved = (x: number, z: number) =>
-      height(x, z, feet) !== null || ledge({ x, y: at.y, z }, v) !== null;
+      onLift(x, z) ||
+      height(x, z, feet) !== null ||
+      ledge({ x, y: at.y, z }, v) !== null;
     if (saved(at.x, at.z)) return false;
     if (DRIFT.some(([x, z]) => saved(at.x + x * reach, at.z + z * reach)))
       return false;

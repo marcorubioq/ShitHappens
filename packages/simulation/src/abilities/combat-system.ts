@@ -209,7 +209,7 @@ export class CombatSystem {
       }
       if (s.grab) {
         // Both hands are busy: no other ability until the enemy leaves them.
-        this.holdOrKick(actor, s, actors, dt);
+        this.holdOrKick(actor, s, actors, dt, input?.grabPressed);
         continue;
       }
       if (s.grabMiss) {
@@ -454,12 +454,13 @@ export class CombatSystem {
     delete s.grab;
     s.grabCooldown = this.config.grabCooldown;
   }
-  /** Carries the enemy with its back to the holder, then kicks it away. */
+  /** Carries the enemy with its back to the holder. Time, or the button, kicks it. */
   private holdOrKick(
     actor: CombatActor,
     s: State,
     actors: readonly CombatActor[],
     dt: number,
+    kickNow = false,
   ): void {
     const targetId = s.grab!.targetId;
     const target = actors.find((other) => other.id === targetId);
@@ -482,7 +483,7 @@ export class CombatSystem {
     const direction = this.direction(actor);
     this.get(targetId).heldHeading = Math.atan2(direction.x, direction.z);
     s.grab!.remaining -= dt;
-    if (s.grab!.remaining > 0) {
+    if (s.grab!.remaining > 0 && !kickNow) {
       target.character.addCombatForce(
         holdForce(own, body, direction, target.character.config),
       );

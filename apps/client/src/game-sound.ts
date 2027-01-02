@@ -3,10 +3,13 @@ import {
   ARENA_LAUNCHERS as launchers,
   ARENA_LAUNCHER_CONFIG as launcher,
   ARENA_SPRING as spring,
+  cannonClock,
+  liftTop,
   lootLayout,
   type TrainingSnapshot,
   type NetworkStatus,
 } from '@sh/shared';
+import { deliveryInfo, ENDS } from './delivery';
 import { doomedFall } from './doomed-fall';
 import { createMixer, type Clip } from './mixer';
 const ready = [
@@ -144,6 +147,8 @@ export function gameSound(network: () => NetworkStatus) {
       s.participants[0];
     if (!self) return;
     const pos = self.character.body.position;
+    const layout =
+      s.options.arena === 'loot' ? lootLayout(s.options.lootMap) : null;
     const count = Math.ceil(s.start?.remainingSeconds ?? 0);
     if (count !== Math.ceil(old?.start?.remainingSeconds ?? 0))
       play(count ? 'count_tick' : 'count_go', 0.65, 1, 'ui');
@@ -224,7 +229,9 @@ export function gameSound(network: () => NetworkStatus) {
         play('respawn', 0.75 * strength);
       } else if (
         !falls.has(p.id) &&
-        (p.respawning ? !prior.respawning : doomedFall(p, s.options))
+        (p.respawning
+          ? !prior.respawning
+          : doomedFall(p, s.options, s.arena?.barAngle))
       )
         falls.set(p.id, [
           play('void_fall', 0.75 * strength),
@@ -300,7 +307,6 @@ export function gameSound(network: () => NetworkStatus) {
             play('wobble', 0.4 * strength);
         }
         if (c.grip?.ready && !a.grip?.ready && local) play('hang_ready', 0.6);
-        // El resorte y las placas solo existen en Combate libre.
         if (
           s.arena &&
           c.jumps === a.jumps &&
@@ -308,7 +314,11 @@ export function gameSound(network: () => NetworkStatus) {
         ) {
           const near = (x: number, z: number, radius: number) =>
             Math.hypot(b.position.x - x, b.position.z - z) < radius + 0.6;
-          if (near(spring.x, spring.z, spring.radius))
+          // El resorte y las placas solo existen en Combate libre.
+          if (s.options.arena === 'loot') {
+            if (layout?.trampolines?.some((t) => near(t.x, t.z, t.radius)))
+              play('trampoline', 0.7 * strength);
+          } else if (near(spring.x, spring.z, spring.radius))
             play('trampoline', 0.7 * strength);
           else if (launchers.some((v) => near(v.x, v.z, launcher.radius)))
             play('launcher', 0.7 * strength);
@@ -364,8 +374,8 @@ export function gameSound(network: () => NetworkStatus) {
         blade = now + 400;
       }
     }
-    if (s.options.arena === 'loot' && now >= blade) {
-      const rotor = lootLayout(s.options.lootMap).rotor;
+    if (layout && now >= blade) {
+      const rotor = layout.rotor;
       const d = Math.hypot(pos.x - rotor.x, pos.z - rotor.z);
       if (d < 7) {
         play('rotor_blade', 0.5 * (1 - d / 7));
@@ -373,6 +383,41 @@ export function gameSound(network: () => NetworkStatus) {
       }
     }
     if (!old) return;
+    if (layout && s.arena && old.arena) {
+      const angle = s.arena.barAngle,
+        before = old.arena.barAngle;
+      const near = (x: number, z: number) =>
+        Math.max(0, 1 - Math.hypot(pos.x - x, pos.z - z) / 14);
+      for (const cannon of layout.cannons ?? [])
+        if (
+          cannonClock(cannon, angle, layout.rotor.speed) <
+          cannonClock(cannon, before, layout.rotor.speed)
+        )
+          play('cannon', 0.7 * near(cannon.x, cannon.z));
+      for (const lift of layout.lifts ?? []) {
+        const rest = (at: number) =>
+          [lift.low, lift.high].includes(liftTop(lift, at));
+        if (rest(before) && !rest(angle))
+          play('lift', 0.45 * near(lift.x, lift.z));
+      }
+    }
+    const delivery = deliveryInfo(s),
+      open = old.loot?.delivery;
+    if (delivery && open) {
+      const seconds = Math.ceil(delivery.remaining);
+      if (delivery.active !== open.active)
+        // Después de una entrega espera a que suene la cadena del baño.
+        play(
+          ENDS[delivery.active]!.letter === 'A' ? 'zone_a' : 'zone_b',
+          0.7,
+          1,
+          'ui',
+          false,
+          open.remaining > 0.5 ? 0.45 : 0,
+        );
+      else if (delivery.warning && seconds !== Math.ceil(open.remaining))
+        play('zone_warn', 0.5, 1 + (5 - seconds) * 0.06, 'ui');
+    }
     for (const e of s.combat.events) {
       if (old.combat.events.some((v) => v.id === e.id)) continue;
       const k =

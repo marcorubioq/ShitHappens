@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { DebugPanel } from './DebugPanel';
 import { NetworkDebug } from './NetworkDebug';
 import { MenuV3 } from './v3/MenuV3';
-import { LootHud } from './LootHud';
+import { DeliveryBanner, LootHud } from './LootHud';
 import { TouchHud } from './TouchHud';
 import { CombatHud } from './CombatHud';
 import type { LabController } from './controller';
@@ -250,6 +250,7 @@ export function App({ controller }: { controller: LabController }) {
               </div>
             )}
           <LootHud session={session} gamepad={pad.active} touch={touch} />
+          <DeliveryBanner session={session} />
           {session.match && (
             <MatchHud
               match={session.match}

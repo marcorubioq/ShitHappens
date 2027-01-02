@@ -20,16 +20,16 @@ Abrir http://127.0.0.1:5173, dejar **Arena abierta**, dejar los 12 bots predeter
 | Mover el mouse tras capturar cursor | Orbitar cámara                            |
 | Rueda                               | Acercar / alejar                          |
 | I / Probar impacto                  | Impulso físico de prueba y derribo        |
-| Q / E / R                           | Seleccionar mear / vomitar / caca         |
-| Clic izquierdo                      | Ejecutar selección; mantener para mear    |
+| Q / E / R                           | Mear / vomitar / caca, al apretar         |
+| Clic izquierdo                      | Repetir la última habilidad               |
 | Shift                               | Peo / dash inmediato                      |
 | Reiniciar (botón)                   | Reinicia entrenamiento, bots y caídas     |
 | F2 / Física                         | Panel de parámetros, colliders y métricas |
 | Pausar / Reanudar                   | Pausa local                               |
 
-La cámara acompaña la posición y conserva el ángulo elegido: retroceder o desplazarse lateralmente no la hace girar. Un clic en el escenario captura el cursor sin atacar; mover el mouse gira sin botones. La rueda ajusta distancia entre 5 y 8 m y **C / Centrar cámara** recentra solo cuando lo pides. El meao alcanza 6 m. Q/E/R seleccionan una habilidad sin lanzarla; el botón izquierdo sobre el escenario ejecuta la selección. La carrera conserva velocidad nominal 6,5 m/s y aceleración máxima 24 m/s². Gravedad -16 m/s² y control aéreo reducido para dar peso. Respuesta más pronta y frenado al invertir; salto con 100 ms de margen tras borde y 120 ms de memoria antes de aterrizar, configurables en F2. Fuera de un ataque, el personaje gira hacia el movimiento, incluido retroceder. El terreno que tapa al personaje se vuelve temporalmente transparente.
+La cámara acompaña la posición y conserva el ángulo elegido: retroceder o desplazarse lateralmente no la hace girar. Un clic en el escenario captura el cursor sin atacar; mover el mouse gira sin botones. La rueda ajusta distancia entre 5 y 8 m y **C / Centrar cámara** recentra solo cuando lo pides. El meao alcanza 6 m. Q/E/R lanzan su habilidad al apretarlas, sin mantener ni soltar; el botón izquierdo sobre el escenario repite la última. La carrera conserva velocidad nominal 6,5 m/s y aceleración máxima 24 m/s². Gravedad -16 m/s² y control aéreo reducido para dar peso. Respuesta más pronta y frenado al invertir; salto con 100 ms de margen tras borde y 120 ms de memoria antes de aterrizar, configurables en F2. Fuera de un ataque, el personaje gira hacia el movimiento, incluido retroceder. El terreno que tapa al personaje se vuelve temporalmente transparente.
 
-**R seleccionada + caer sobre una cabeza:** el mojón se activa sin clic, derriba y concede un rebote que puedes dirigir con WASD. También suelta a los colgados. Solo consume cooldown al acertar; cambiar de habilidad lo desarma. En suelo, clic sigue colocando la trampa.
+**R en el aire + caer sobre una cabeza:** el mojón queda armado y se activa solo, derriba y concede un rebote que puedes dirigir con WASD. También suelta a los colgados. Solo consume cooldown al acertar; cambiar de habilidad lo desarma. En suelo, R coloca la trampa.
 
 **H / Mostrar UI** libera el cursor y revela los paneles auxiliares, ocultos al iniciar. H vuelve a ocultarlos; habilidades, tiempo y ronda permanecen visibles. Mantener **Tab** abre la clasificación y soltarlo la cierra. Escape abre el menú también en este modo; H no actúa al escribir en formularios.
 
@@ -91,7 +91,7 @@ El personaje usa una cápsula dinámica y cuatro extremidades pequeñas articula
 - [Vite](https://vite.dev/guide/), [Vitest](https://vitest.dev/guide/), [Playwright](https://playwright.dev/docs/test-webserver)
 - [Node: versiones LTS](https://nodejs.org/en/about/previous-releases)
 
-Q/E/R seleccionan mear, vomitar y trampa; clic izquierdo ejecuta la selección (mantener para mear). Shift usa peo/dash. Botón derecho arrastrado orbita y C recentra. HUD muestra selección y cooldown; F2 configura parámetros locales.
+Q/E/R lanzan mear, vomitar y trampa al apretar; clic izquierdo repite la última. Shift usa peo/dash. Botón derecho arrastrado orbita y C recentra. HUD muestra selección y cooldown; F2 configura parámetros locales.
 
 El dash inicial de 10 m/s superaba la distancia objetivo (≈5,5 m hasta frenar). Una medición con 8 m/s dio 4,042 m desde reposo en suelo libre; se adopta ese valor y una regresión de distancia. Spawn ahora descarta trampas enemigas cercanas. No se inicia arena H4 ni online, y el balance humano permanece pendiente.
 

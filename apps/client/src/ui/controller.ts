@@ -64,7 +64,6 @@ export interface LabController {
   applyConfig(config: CharacterConfig): Promise<void>;
   applyCombatConfig(config: CombatConfig): Promise<void>;
   applyLootConfig(config: LootConfig): Promise<void>;
-  useAbility(ability: Exclude<Ability, 'pee'>): void;
-  selectSkill(skill: Exclude<Ability, 'dash'>): void;
+  useAbility(ability: Ability): void;
   selectedSkill(): Exclude<Ability, 'dash'> | null;
 }

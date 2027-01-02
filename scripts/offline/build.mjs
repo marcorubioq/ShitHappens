@@ -37,6 +37,9 @@ for (const name of readdirSync(join(dist, 'ui-v3'))) {
     assets[`/ui-v3/${name}`] =
       `data:${type};base64,${readFileSync(join(dist, 'ui-v3', name), 'base64')}`;
 }
+for (const name of readdirSync(join(dist, 'models')))
+  assets[`/models/${name}`] =
+    `data:model/gltf-binary;base64,${readFileSync(join(dist, 'models', name), 'base64')}`;
 // Only the sounds the mixer asks for: older versions stay in the same folder.
 const { files } = await import(
   new URL('../../apps/client/src/mixer.ts', import.meta.url).href

@@ -41,6 +41,9 @@ export class LootSystem {
   private roundId = 0;
   private spawnCursor = 0;
   private invalidSeconds = 0;
+  /** Index of the open station, on maps where they take turns. */
+  private open = 0;
+  private openSeconds = 0;
   private readonly sequences = new Map<string, number>();
   private readonly deliveries = new Map<string, number>();
   constructor(
@@ -70,7 +73,18 @@ export class LootSystem {
       this.body,
     );
     this.item = this.fresh();
+    this.openSeconds = layout.alternate?.seconds ?? 0;
     this.trySpawn(actors);
+  }
+  private changeStation(): void {
+    this.open = (this.open + 1) % this.layout.stations.length;
+    this.openSeconds = this.layout.alternate!.seconds;
+  }
+  private takes(stationId: string): boolean {
+    return (
+      !this.layout.alternate ||
+      this.layout.stations[this.open]!.id === stationId
+    );
   }
   private fresh(): LootItemSnapshot {
     return {
@@ -213,6 +227,7 @@ export class LootSystem {
     this.beginRespawn();
     this.deliveries.set(actorId, this.deliveryCount(actorId) + 1);
     this.event('delivered', actorId);
+    if (this.layout.alternate) this.changeStation();
   }
   private recover(): void {
     this.beginRespawn();
@@ -261,6 +276,10 @@ export class LootSystem {
     this.events = this.events
       .map((e) => ({ ...e, remaining: e.remaining - dt }))
       .filter((e) => e.remaining > 0);
+    if (this.layout.alternate) {
+      this.openSeconds -= dt;
+      if (this.openSeconds <= 0) this.changeStation();
+    }
     this.item.protectionRemaining = Math.max(
       0,
       this.item.protectionRemaining - dt,
@@ -280,7 +299,8 @@ export class LootSystem {
           body.grounded &&
           !carrier.stunned &&
           this.layout.stations.some(
-            ({ position, radius }) =>
+            ({ id, position, radius }) =>
+              this.takes(id) &&
               Math.abs(feet - position.y) <= 0.4 &&
               Math.hypot(p.x - position.x, p.z - position.z) <= radius,
           )
@@ -371,6 +391,14 @@ export class LootSystem {
       ],
       targets: Object.fromEntries(actors.map((a) => [a.id, this.target(a)])),
       events: this.events.map((e) => ({ ...e })),
+      ...(this.layout.alternate
+        ? {
+            delivery: {
+              active: this.layout.stations[this.open]!.id,
+              remaining: this.openSeconds,
+            },
+          }
+        : {}),
     };
   }
   endRound(): void {
@@ -391,6 +419,9 @@ export class LootSystem {
     this.sequences.clear();
     this.deliveries.clear();
     this.invalidSeconds = 0;
+    // Rounds start at alternate ends, so neither is always the first.
+    this.open = this.roundId % this.layout.stations.length;
+    this.openSeconds = this.layout.alternate?.seconds ?? 0;
     this.trySpawn(actors);
   }
   dispose(): void {

@@ -1,7 +1,6 @@
 import { GamepadReader } from './gamepad-reader';
 import { createGamepadMenu } from './gamepad-menu';
 import type { createPlayerInput } from './player-input';
-import type { Ability } from '@sh/shared';
 export interface GamepadStatus {
   connected: boolean;
   active: boolean;
@@ -31,7 +30,6 @@ export function createGamepadControls(actions: {
     actions.input.setGamepad({
       right: 0,
       forward: 0,
-      fire: false,
       active: false,
     });
   const ui = (detail: { scoreboard?: boolean; toggleHud?: boolean }) =>
@@ -65,7 +63,6 @@ export function createGamepadControls(actions: {
     actions.input.clear();
   };
   document.addEventListener('visibilitychange', visibility);
-  const skills: Exclude<Ability, 'dash'>[] = ['pee', 'vomit', 'trap'];
   return {
     status: () => ({ ...status }),
     update(dt: number) {
@@ -124,17 +121,9 @@ export function createGamepadControls(actions: {
         }
         return;
       }
-      if (pressed[4] || pressed[5]) {
-        const current = skills.indexOf(actions.input.selectedSkill() ?? 'pee');
-        actions.input.selectSkill(
-          skills[
-            (current + (pressed[4] ? -1 : 1) + skills.length) % skills.length
-          ]!,
-        );
-      }
-      if (pressed[12]) actions.input.selectSkill('pee');
-      if (pressed[15]) actions.input.selectSkill('vomit');
-      if (pressed[13]) actions.input.selectSkill('trap');
+      if (pressed[7] || pressed[12]) actions.input.useAbility('pee');
+      if (pressed[5] || pressed[15]) actions.input.useAbility('vomit');
+      if (pressed[4] || pressed[13]) actions.input.useAbility('trap');
       if (pressed[14]) ui({ toggleHud: true });
       if (pressed[0]) actions.input.pressJump();
       if (pressed[2]) {
@@ -143,15 +132,9 @@ export function createGamepadControls(actions: {
       }
       if (pressed[1]) actions.input.useAbility('dash');
       if (pressed[11]) actions.recenter();
-      const selected = actions.input.selectedSkill();
-      if (pressed[7]) {
-        if (!selected) actions.input.selectSkill('pee');
-        else if (selected !== 'pee') actions.input.useAbility(selected);
-      }
       actions.input.setGamepad({
         right: move.x,
         forward: -move.y,
-        fire: !!buttons[7],
         active: true,
       });
       actions.look(look.x, buttons[6] ? 0 : look.y, dt);

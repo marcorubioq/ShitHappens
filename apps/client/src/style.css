@@ -741,27 +741,6 @@ div.ability {
   }
 }
 
-.vomit-charge {
-  width: 280px;
-  margin: 6px auto;
-  text-align: center;
-  font-size: 11px;
-  color: #d9ee83;
-}
-.vomit-charge > div {
-  height: 9px;
-  border: 1px solid #b4c86b;
-  border-radius: 6px;
-  background: #162019;
-  overflow: hidden;
-  margin-top: 4px;
-}
-.vomit-charge i {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #92b536, #f2df68);
-}
-
 .loot-hud {
   position: fixed;
   left: 50%;
@@ -777,6 +756,71 @@ div.ability {
   pointer-events: none;
 }
 
+.loot-hud .delivery {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-bottom: 5px;
+  padding-bottom: 7px;
+  color: var(--end);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.loot-hud .delivery b {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--end);
+  color: #1d1822;
+}
+.loot-hud .delivery i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--end);
+  transform-origin: left;
+}
+.loot-hud .delivery.warning {
+  animation: delivery-blink 0.5s steps(2, jump-none) infinite;
+}
+@keyframes delivery-blink {
+  to {
+    opacity: 0.45;
+  }
+}
+.delivery-banner {
+  position: fixed;
+  left: 50%;
+  top: 27%;
+  z-index: 24;
+  transform: translateX(-50%);
+  color: #fff;
+  font-size: clamp(30px, 6vw, 68px);
+  font-weight: 900;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow:
+    0 4px 0 #1d1822,
+    0 0 26px #1d1822;
+  animation: delivery-pop 0.28s ease-out;
+}
+.delivery-banner b {
+  color: var(--end);
+  font-size: 1.35em;
+}
+@keyframes delivery-pop {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(1.6);
+  }
+}
 .start-countdown {
   position: fixed;
   inset: 0;

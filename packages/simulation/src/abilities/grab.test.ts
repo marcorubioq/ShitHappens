@@ -113,6 +113,25 @@ it('holds an enemy for two seconds and kicks it from behind where the holder loo
   }
 });
 
+it('kicks at once when the holder presses the button again', async () => {
+  const f = await fixture();
+  try {
+    f.step({ grab: true });
+    for (let i = 0; i < 20; i++) f.step();
+    expect(f.state('a').grab).toBeDefined();
+    const before = f.body(1).body.position.z;
+    f.step({ grab: true });
+    expect(f.state('a').grab).toBeUndefined();
+    expect(f.state('b').grabbedBy).toBeUndefined();
+    expect(f.state('a').grabMiss).toBeUndefined();
+    expect(f.combat.snapshot().events.map((e) => e.kind)).toContain('kick');
+    for (let i = 0; i < 60; i++) f.step();
+    expect(f.body(1).body.position.z - before).toBeGreaterThan(3);
+  } finally {
+    f.dispose();
+  }
+});
+
 it('carries the enemy while walking and cannot use other abilities', async () => {
   const f = await fixture();
   try {

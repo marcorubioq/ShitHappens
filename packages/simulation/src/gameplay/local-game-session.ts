@@ -133,7 +133,12 @@ export class LocalGameSession {
         position: spawn,
         groups,
         killPlane: options.killPlane,
-        heading: this.arena && i === 0 ? Math.PI : 0,
+        heading:
+          options.arena === 'loot' && this.layout.alternate
+            ? Math.atan2(-spawn.x, -spawn.z)
+            : this.arena && i === 0
+              ? Math.PI
+              : 0,
       });
       this.participants.push({
         id,
@@ -355,9 +360,12 @@ export class LocalGameSession {
             ? { x: command.moveX, z: command.moveZ }
             : undefined;
         const grip =
-          this.options.arena === 'loot'
-            ? this.layout.ledge(body.position, body.velocity, push, !carrying)
-            : arenaLedge(body.position, body.velocity);
+          this.arena instanceof FactoryArenaPhysics &&
+          this.arena.riding(body.position, grounded)
+            ? null
+            : this.options.arena === 'loot'
+              ? this.layout.ledge(body.position, body.velocity, push, !carrying)
+              : arenaLedge(body.position, body.velocity);
         if (grip)
           actor.character.grabLedge(grip.anchor, grip.inward, grip.clear);
       }

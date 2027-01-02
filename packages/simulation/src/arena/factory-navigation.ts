@@ -16,7 +16,7 @@ function buildNavigation(layout: FactoryLayout) {
         z = row * step;
       for (const surface of layout.surfaces) {
         const y = factoryTop(surface, x, z);
-        if (!factoryContains(surface, x, z) || !layout.walkable(x, z, y))
+        if (!factoryContains(surface, x, z) || !layout.navigable(x, z, y))
           continue;
         const key = `${col}:${row}`;
         const indices = cells.get(key) ?? [];
@@ -50,7 +50,7 @@ function buildNavigation(layout: FactoryLayout) {
                 a.z + (b.z - a.z) * t,
                 0.5,
               )) ||
-            !layout.walkable(
+            !layout.navigable(
               a.x + (b.x - a.x) * t,
               a.z + (b.z - a.z) * t,
               a.y + (b.y - a.y) * t,
@@ -73,7 +73,7 @@ function buildNavigation(layout: FactoryLayout) {
         x = from.x + (to.x - from.x) * t,
         z = from.z + (to.z - from.z) * t;
       const expected = from.y - 0.7 + (to.y - from.y) * t;
-      if (!layout.walkable(x, z, expected, 0.35)) return false;
+      if (!layout.navigable(x, z, expected, 0.35)) return false;
       // Allow escape from the swept zone, but avoid entering it on ordinary routes.
       if (
         Math.abs(expected - rotorFloor) < 0.5 &&
@@ -86,7 +86,7 @@ function buildNavigation(layout: FactoryLayout) {
   }
   return {
     canTraverse,
-    canStand: (at: Vector3) => layout.walkable(at.x, at.z, at.y - 0.7, 0.35),
+    canStand: (at: Vector3) => layout.navigable(at.x, at.z, at.y - 0.7, 0.35),
     nodes,
     links,
     height: (x: number, z: number) => layout.height(x, z),
@@ -94,7 +94,7 @@ function buildNavigation(layout: FactoryLayout) {
       const y = layout.height(x, z);
       return (
         y === null ||
-        !layout.walkable(x, z, y, padding) ||
+        !layout.navigable(x, z, y, padding) ||
         (Math.abs(y - rotorFloor) < 0.5 && layout.rotorHazard(x, z, padding))
       );
     },

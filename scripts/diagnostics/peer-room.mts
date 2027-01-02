@@ -3,7 +3,7 @@
  * gamepad guests, all sending input, with what each one receives and draws.
  *
  *   npx tsx scripts/diagnostics/peer-room.mts [--humans 10] [--bots 3]
- *     [--seconds 30] [--map factory|tower|zigzag] [--url http://127.0.0.1:4173/]
+ *     [--seconds 30] [--map factory|tower|zigzag|vaiven] [--url http://127.0.0.1:4173/]
  *     [--channel chrome|msedge] [--headed] [--scale 1] [--out file.json]
  */
 import { chromium } from '@playwright/test';
@@ -34,6 +34,7 @@ const MAP_NAMES: Record<string, string> = {
   factory: 'La Fábrica',
   tower: 'La torre central',
   zigzag: 'El zigzag',
+  vaiven: 'El vaivén',
 };
 type Device = 'keyboard' | 'touch' | 'gamepad';
 const deviceOf = (i: number): Device =>

@@ -2,11 +2,11 @@ import { HEAD_POOP_MIN_FALL_SPEED } from '@sh/shared';
 import type { Ability, CombatSnapshot } from '@sh/shared';
 import type { LabController } from './controller';
 
-const abilities: readonly [Ability, string, string][] = [
-  ['pee', 'Mear', 'Q'],
-  ['vomit', 'Vomitar', 'E'],
-  ['trap', 'Cagar', 'R'],
-  ['dash', 'Peo', 'SHIFT'],
+const abilities: readonly [Ability, string, string, string][] = [
+  ['pee', 'Mear', 'Q', 'RT/R2'],
+  ['vomit', 'Vomitar', 'E', 'RB/R1'],
+  ['trap', 'Cagar', 'R', 'LB/L1'],
+  ['dash', 'Peo', 'SHIFT', 'B/○'],
 ];
 export function CombatHud({
   controller,
@@ -26,7 +26,6 @@ export function CombatHud({
   const held = !!state?.grabbedBy;
   const selected = controller.selectedSkill();
   const pad = controller.gamepad().active;
-  const fire = touch ? 'el botón' : pad ? 'RT/R2' : 'clic izquierdo';
   const body = controller.snapshot();
   const airborne = !body.grounded;
   const blocked =
@@ -52,63 +51,36 @@ export function CombatHud({
                 : held
                   ? `¡Te agarraron! · ${touch ? 'toca ✊' : `aprieta ${pad ? 'X/□' : 'F'}`} muy rápido · ${Math.round((state?.grabEscape ?? 0) * 100)} %`
                   : state?.grab
-                    ? `Apunta con la vista · patada en ${state.grab.remaining.toFixed(1)} s`
+                    ? `${touch ? 'Toca 🦵' : pad ? 'X/□' : 'F'} para patear · sale sola en ${state.grab.remaining.toFixed(1)} s`
                     : state?.grabMiss
                       ? 'Fallaste el agarre · quedaste expuesto'
                       : stunned
                         ? state!.trappedRemaining
                           ? `Atrapado en la caca · ${state!.trappedRemaining.toFixed(1)} s`
                           : `Aturdido · ${state!.stunRemaining.toFixed(1)} s`
-                        : state?.vomitCharging
-                          ? `Cargando vomito - suelta ${fire} para disparar`
-                          : state?.windup
-                            ? `${state.windup.ability === 'vomit' ? 'Preparando vómito' : 'Preparando trampa'} · ${state.windup.remaining.toFixed(1)} s`
-                            : state?.channeling
-                              ? `Chorro · ${state.channelRemaining.toFixed(1)} s`
-                              : selected === 'trap' && airborne
-                                ? state?.airPoopUsed
-                                  ? body.rebounding
-                                    ? `Rebote · ${touch ? 'palanca' : pad ? 'stick izquierdo' : 'WASD'} para redirigir`
-                                    : 'Mojón aéreo usado · aterriza para rearmar'
-                                  : descending
-                                    ? 'Mojón armado · cae alineado sobre una cabeza'
-                                    : 'Mojón armado · alinea el cuerpo sobre una cabeza'
-                                : state && state.immunityRemaining > 0
-                                  ? `Protección breve · ${state.immunityRemaining.toFixed(1)} s`
-                                  : touch
-                                    ? ''
-                                    : selected
-                                      ? `${abilities.find(([id]) => id === selected)![1]} seleccionado · ${fire}${selected === 'pee' ? ' mantenido' : ''}`
-                                      : pad
-                                        ? 'LB/RB: habilidad · RT/R2: usar · B/○: peo'
-                                        : 'Selecciona Q / E / R y usa clic izquierdo'}
+                        : state?.windup
+                          ? `${state.windup.ability === 'vomit' ? 'Preparando vómito' : 'Preparando trampa'} · ${state.windup.remaining.toFixed(1)} s`
+                          : state?.channeling
+                            ? `Chorro · ${state.channelRemaining.toFixed(1)} s`
+                            : selected === 'trap' && airborne
+                              ? state?.airPoopUsed
+                                ? body.rebounding
+                                  ? `Rebote · ${touch ? 'palanca' : pad ? 'stick izquierdo' : 'WASD'} para redirigir`
+                                  : 'Mojón aéreo usado · aterriza para rearmar'
+                                : descending
+                                  ? 'Mojón armado · cae alineado sobre una cabeza'
+                                  : 'Mojón armado · alinea el cuerpo sobre una cabeza'
+                              : state && state.immunityRemaining > 0
+                                ? `Protección breve · ${state.immunityRemaining.toFixed(1)} s`
+                                : touch
+                                  ? ''
+                                  : pad
+                                    ? 'RT: mear · RB: vomitar · LB: cagar · B/○: peo'
+                                    : 'Q: mear · E: vomitar · R: cagar · Shift: peo'}
       </div>
-      {!touch && selected === 'vomit' && !blocked && (
-        <div
-          className="vomit-charge"
-          aria-label="Carga de vómito"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round((state?.vomitCharge ?? 0) * 100)}
-        >
-          <span>
-            {state?.vomitCharging
-              ? `CARGANDO ${Math.round((state.vomitCharge ?? 0) * 100)}% - SUELTA PARA VOMITAR`
-              : `MANTÉN ${fire.toUpperCase()} PARA CARGAR`}
-          </span>
-          <div>
-            <i
-              style={{
-                width: `${state?.windup?.ability === 'vomit' ? (state.vomitCharge ?? 0) * 100 : 0}%`,
-              }}
-            />
-          </div>
-        </div>
-      )}
       {!touch && (
         <div className="ability-slots">
-          {abilities.map(([id, name, key]) => {
+          {abilities.map(([id, name, key, padKey]) => {
             const cooldown = state?.cooldowns[id] ?? 0;
             const active = id === 'pee' && state?.channeling;
             return (
@@ -123,15 +95,9 @@ export function CombatHud({
                   id === 'dash' && (blocked || cooldown > 0 || !!state?.windup)
                 }
                 className={`ability${active ? ' active' : ''}${selected === id ? ' selected' : ''}`}
-                onClick={
-                  id === 'dash'
-                    ? () => controller.useAbility('dash')
-                    : () => controller.selectSkill(id)
-                }
+                onClick={() => controller.useAbility(id)}
               >
-                <small>
-                  {pad ? (id === 'dash' ? 'B/○' : 'LB/RB · RT/R2') : key}
-                </small>
+                <small>{pad ? padKey : key}</small>
                 <b>{name}</b>
                 <span>
                   {blocked
@@ -142,9 +108,7 @@ export function CombatHud({
                         ? 'ACTIVO'
                         : id === 'dash' && state?.airDashUsed
                           ? '1 AÉREO USADO'
-                          : selected === id
-                            ? 'SELECCIONADO'
-                            : 'LISTO'}
+                          : 'LISTO'}
                 </span>
               </button>
             );
@@ -155,7 +119,7 @@ export function CombatHud({
             data-cooldown={(state?.grabCooldown ?? 0).toFixed(2)}
           >
             <small>{pad ? 'X/□' : 'F'}</small>
-            <b>Agarrar</b>
+            <b>{state?.grab ? 'Patear' : 'Agarrar'}</b>
             <span>
               {held
                 ? '¡SUÉLTATE!'

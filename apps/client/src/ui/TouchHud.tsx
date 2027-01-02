@@ -92,7 +92,6 @@ function ActionButton({
   name,
   icon,
   down,
-  up,
   cooldown = 0,
   recharge = 1,
   gauge,
@@ -104,7 +103,6 @@ function ActionButton({
   name: string;
   icon: ReactNode;
   down(): void;
-  up?(): void;
   cooldown?: number;
   recharge?: number;
   /** Charge or remaining amount from 0 to 1 while the ability is in use. */
@@ -128,7 +126,6 @@ function ActionButton({
     move: (_event, dx, dy) => touch.look(dx, dy),
     up() {
       setHeld(false);
-      up?.();
     },
   });
   const fill = cooling
@@ -248,15 +245,12 @@ export function TouchHud({
               : undefined
           }
           down={() => touch.press('pee')}
-          up={() => touch.release('pee')}
         />
         <ActionButton
           {...ability('vomit', config.vomitCooldown)}
           name="Vomitar"
           icon="🤮"
-          gauge={state?.vomitCharging ? (state.vomitCharge ?? 0) : undefined}
           down={() => touch.press('vomit')}
-          up={() => touch.release('vomit')}
         />
         <ActionButton
           {...ability('trap', config.trapCooldown)}
@@ -267,8 +261,8 @@ export function TouchHud({
         <ActionButton
           touch={touch}
           id="grab"
-          name={held ? '¡Suéltate!' : 'Agarrar'}
-          icon="✊"
+          name={held ? '¡Suéltate!' : state?.grab ? 'Patear' : 'Agarrar'}
+          icon={state?.grab ? '🦵' : '✊'}
           cooldown={state?.grab || held ? 0 : (state?.grabCooldown ?? 0)}
           recharge={config.grabCooldown}
           gauge={
@@ -290,7 +284,7 @@ export function TouchHud({
           dimmed={blocked || hanging || !!state?.grab || !!state?.airDashUsed}
           name="Peo"
           icon="💨"
-          down={touch.dash}
+          down={() => touch.press('dash')}
         />
         <ActionButton
           touch={touch}
