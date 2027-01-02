@@ -64,6 +64,7 @@ it.each([0, 2])(
           snapshot,
         },
       });
+      if (typeof text !== 'string') throw new Error('Full frames are JSON');
       const result = decodePeerMessage(text);
       expect(result?.type).toBe('start');
       if (result?.type === 'start')
@@ -192,7 +193,9 @@ it('trims a full loot room, restores it from the last full frame and ignores unk
       frame: { ...next, full: true },
     });
     console.log(JSON.stringify({ full: whole.length, trimmed: wire.length }));
-    expect(wire.length).toBeLessThan(whole.length * 0.55);
+    if (typeof wire === 'string') throw new Error('Trimmed frames are binary');
+    // Two packets: a lost one must not cost most frames on a weak connection.
+    expect(wire.length).toBeLessThan(2400);
     const result = decodePeerMessage(wire, start.frame);
     if (result?.type !== 'frame') throw new Error('frame rejected');
     const got = result.frame.snapshot;
@@ -217,15 +220,28 @@ it('trims a full loot room, restores it from the last full frame and ignores unk
           expect(
             Math.abs(limb.position[axis] - own.position[axis]),
           ).toBeLessThan(0.00051);
+        for (const axis of ['x', 'y', 'z', 'w'] as const)
+          expect(
+            Math.abs(limb.rotation[axis] - own.rotation[axis]),
+          ).toBeLessThan(0.0001);
       });
     });
     expect(decodePeerMessage(wire)).toEqual({ type: 'stale' });
     expect(decodePeerMessage(wire, { ...start.frame, revision: 2 })).toEqual({
       type: 'stale',
     });
-    const broken = JSON.parse(wire);
-    broken.frame.snapshot.participants[0].id = 'player-99';
-    expect(decodePeerMessage(JSON.stringify(broken), start.frame)).toBeNull();
+    for (const size of [0, 3, 200, wire.length - 1])
+      expect(decodePeerMessage(wire.slice(0, size), start.frame)).toBeNull();
+    const otherVersion = wire.slice();
+    otherVersion[0] = PEER_VERSION - 1;
+    expect(decodePeerMessage(otherVersion, start.frame)).toBeNull();
+    const broken = wire.slice();
+    new DataView(broken.buffer).setFloat32(
+      wire.length - 82 * snapshot.participants.length,
+      NaN,
+      true,
+    );
+    expect(decodePeerMessage(broken, start.frame)).toBeNull();
     game.setHumanControllers(
       snapshot.options.humanIds!.filter((id) => id !== 'player-7'),
     );

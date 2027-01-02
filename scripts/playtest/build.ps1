@@ -1,5 +1,7 @@
 param([switch]$SkipBuild, [string]$NodeLicensePath, [string]$PortableServerPath)
 $ErrorActionPreference = 'Stop'
+# Mismas salas que el link publico: PC y telefonos juegan juntos sin configurar nada.
+if (-not $env:VITE_SIGNAL_URL) { $env:VITE_SIGNAL_URL = 'wss://shithappens-signal.onrender.com/signal' }
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $buildId = 'P2P10-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
 $outputRoot = Join-Path $projectRoot 'dist/playtest-windows'
@@ -33,7 +35,7 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LEEME.txt') -Destination (Join-
 $licenses = Join-Path $packageRoot 'LICENCIAS'
 New-Item -ItemType Directory -Path $licenses | Out-Null
 $notices = @('Componentes de terceros incluidos en el juego compilado:', '')
-foreach ($name in @('three', 'react', 'react-dom', 'scheduler', '@dimforge/rapier3d-compat', 'ws')) {
+foreach ($name in @('three', 'react', 'react-dom', 'scheduler', 'fflate', '@dimforge/rapier3d-compat', 'ws')) {
     $dependency = Join-Path $projectRoot ('node_modules/' + $name)
     $info = Get-Content -LiteralPath (Join-Path $dependency 'package.json') -Raw | ConvertFrom-Json
     $filename = ($name -replace '[@/]', '') + '-' + $info.version + '.txt'

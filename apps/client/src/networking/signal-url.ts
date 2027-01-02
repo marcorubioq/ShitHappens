@@ -28,3 +28,14 @@ export function signalUrl(): string {
     `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/signal`
   );
 }
+
+/** Asks a sleeping room server to start, so it is ready when a room opens. */
+export function wakeSignalServer(): void {
+  const url = signalUrl();
+  if (!url.startsWith('wss:') || new URL(url).host === location.host) return;
+  void fetch(new URL('/health', url.replace('wss:', 'https:')), {
+    mode: 'no-cors',
+  }).catch(() => {
+    /* Playing alone needs no server; opening a room reports the failure. */
+  });
+}

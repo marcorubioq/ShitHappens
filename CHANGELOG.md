@@ -1,5 +1,17 @@
 # Changelog
 
+## Partidas llenas sin lag y versión de escritorio
+
+- Los estados de la partida viajan en binario: con 13 participantes pasan de unos 15 KB a unos 2 KB. El anfitrión sube unas 7 veces menos y un paquete perdido casi nunca cuesta un estado entero.
+- Los invitados continúan el movimiento desde lo que ven en pantalla, sin saltos cuando los estados llegan irregulares.
+- Si se cae el servidor de salas durante una partida, los jugadores ya conectados siguen jugando. Antes se cortaba.
+- Crear o unirse a una sala espera hasta 75 s a que despierte el servidor público, con aviso; el juego lo despierta al abrirse.
+- Los bots buscan su camino más barato en El Botín, sobre todo cuando su destino está en el aire, con las mismas decisiones.
+- Versión de escritorio: usa por defecto las mismas salas que el link público, instrucciones nuevas y comprobación del paquete con el menú V3.
+- `scripts/diagnostics/peer-room.mts` llena una sala con clientes reales de teclado, táctiles y de mando, y mide FPS, estados y subida.
+- Nueva dependencia: fflate 0.8.4 (MIT, sin dependencias), para comprimir de forma síncrona.
+- Sube la versión del protocolo entre pares a 16: no juega con versiones anteriores.
+
 ## Anto
 
 - Noveno personaje, Anto en caricatura, a partir del video que pasó Adrian: pelo oscuro ondulado hasta los hombros con chasquilla, ojos kawaii negros con brillos blancos, cachetes rosados y sonrisa, polerón negro holgado con capucha y corazones rosados y estrellas lilas, pantalón oscuro y zapatillas lilas.

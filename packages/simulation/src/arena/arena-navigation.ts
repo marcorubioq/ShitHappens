@@ -9,6 +9,8 @@ import { searchRoute } from './route-search';
 
 export interface NavigationMap {
   canTraverse?(from: Vector3, to: Vector3): boolean;
+  /** False where every canTraverse from that point fails. */
+  canStand?(at: Vector3): boolean;
   edgeCost?(a: number, b: number): number;
   forceRoute?: boolean;
   nodes: readonly Vector3[];
@@ -22,20 +24,37 @@ const original: NavigationMap = {
   height: arenaHeight,
   hazard: arenaHazardAt,
 };
+/** Closest nodes tried one by one before ordering the whole graph. */
+const QUICK_TRIES = 8;
+/** The closest node that can be walked to, or just the closest one. */
 function nearest(p: Vector3, nodes: readonly Vector3[], map: NavigationMap) {
-  const candidates = nodes
-    .map((n, index) => ({
-      index,
-      cost: Math.hypot(n.x - p.x, n.z - p.z) + Math.abs(n.y - (p.y - 0.7)) * 12,
-    }))
-    .sort((a, b) => a.cost - b.cost);
-  return (
-    candidates.find(
-      (c) =>
-        !map.canTraverse ||
-        map.canTraverse(p, { ...nodes[c.index]!, y: nodes[c.index]!.y + 0.7 }),
-    )?.index ?? candidates[0]!.index
-  );
+  const costs = new Float64Array(nodes.length);
+  nodes.forEach((n, index) => {
+    costs[index] =
+      Math.hypot(n.x - p.x, n.z - p.z) + Math.abs(n.y - (p.y - 0.7)) * 12;
+  });
+  const closest = () => {
+    let best = 0;
+    for (let i = 1; i < costs.length; i++)
+      if (costs[i]! < costs[best]!) best = i;
+    return best;
+  };
+  const first = closest();
+  // In the air or over a hole no node is reachable: do not try them all.
+  if (!map.canTraverse || (map.canStand && !map.canStand(p))) return first;
+  const reachable = (index: number) => {
+    const node = nodes[index]!;
+    return map.canTraverse!(p, { ...node, y: node.y + 0.7 });
+  };
+  for (let tries = 0, next = first; tries < QUICK_TRIES; tries++) {
+    if (reachable(next)) return next;
+    costs[next] = Infinity;
+    next = closest();
+  }
+  const rest = [...costs.keys()]
+    .filter((index) => costs[index] !== Infinity)
+    .sort((a, b) => costs[a]! - costs[b]!);
+  return rest.find(reachable) ?? first;
 }
 /** Small authored graph. Keep upper/lower floors separate even when XZ overlaps. */
 export function arenaRoute(
