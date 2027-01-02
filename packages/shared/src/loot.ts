@@ -88,11 +88,18 @@ export interface LootEvent {
   actorId: string | null;
   remaining: number;
 }
+/** The station that takes the loot now, and the seconds until it changes. */
+export interface DeliverySnapshot {
+  active: string;
+  remaining: number;
+}
 export interface LootSnapshot {
   config: Readonly<LootConfig>;
   items: LootItemSnapshot[];
   events: LootEvent[];
   targets: Record<string, string | null>;
+  /** Only on maps whose stations take turns. */
+  delivery?: DeliverySnapshot;
 }
 /** Stable upright anchor: visual squash/lean and the collectible never change mass. */
 export function lootCarryPosition(

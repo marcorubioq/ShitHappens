@@ -39,12 +39,15 @@ function geometry(part: FactoryPrism): THREE.BufferGeometry {
 export function createFactoryArenaView(
   scene: THREE.Scene,
   layout: FactoryLayout = FACTORY_LAYOUT,
+  /** False leaves only the floors and walls, for maps with their own look. */
+  fittings = true,
 ) {
   const FACTORY_ROTOR = layout.rotor;
   const group = new THREE.Group();
   group.name = 'factory-greybox';
   scene.add(group);
   const obstacles: THREE.Object3D[] = [];
+  const outlines: THREE.LineSegments[] = [];
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
   const palette = new Map<string, THREE.MeshStandardMaterial>();
@@ -75,7 +78,9 @@ export function createFactoryArenaView(
       opacity: 0.6,
     });
     materials.add(lineMaterial);
-    group.add(new THREE.LineSegments(edges, lineMaterial));
+    const outline = new THREE.LineSegments(edges, lineMaterial);
+    outlines.push(outline);
+    group.add(outline);
   }
   const add = (
     g: THREE.BufferGeometry,
@@ -93,7 +98,7 @@ export function createFactoryArenaView(
     return mesh;
   };
   const H = FACTORY_CONFIG.height;
-  for (const station of layout.stations) {
+  for (const station of fittings ? layout.stations : []) {
     const { x, y, z } = station.position;
     const pad = add(
       new THREE.BoxGeometry(2 * H, 0.035, 2 * H),
@@ -132,7 +137,7 @@ export function createFactoryArenaView(
       `toilet-tank-${station.id}`,
     );
   }
-  for (const [i, p] of layout.lootMarkers.entries()) {
+  for (const [i, p] of (fittings ? layout.lootMarkers : []).entries()) {
     const mesh = add(
       new THREE.RingGeometry(0.32, 0.39, 24),
       '#e1d79b',
@@ -145,6 +150,7 @@ export function createFactoryArenaView(
   }
   const rotor = new THREE.Group();
   rotor.name = 'factory-rotor';
+  rotor.visible = fittings;
   rotor.position.set(FACTORY_ROTOR.x, FACTORY_ROTOR.y, FACTORY_ROTOR.z);
   group.add(rotor);
   for (let i = 0; i < FACTORY_ROTOR.blades; i++) {
@@ -170,7 +176,7 @@ export function createFactoryArenaView(
     blade.castShadow = true;
     rotor.add(blade);
   }
-  add(
+  const post = add(
     new THREE.CylinderGeometry(0.32, 0.42, 0.75, 12),
     '#777f83',
     FACTORY_ROTOR.x,
@@ -178,6 +184,7 @@ export function createFactoryArenaView(
     FACTORY_ROTOR.z,
     'rotor-base',
   );
+  post.visible = fittings;
   if (layout.id === 'factory') {
     const pipe = add(
       new THREE.CylinderGeometry(0.65, 0.65, 1.3, 12, 1, true),
@@ -200,7 +207,7 @@ export function createFactoryArenaView(
   }
   // A local scale grid per planar surface avoids a phantom floor over the voids.
   for (const p of layout.surfaces.filter(
-    (p) => p.slopeX === 0 && p.slopeZ === 0,
+    (p) => fittings && p.slopeX === 0 && p.slopeZ === 0,
   )) {
     const minX = Math.min(...p.polygon.map((v) => v[0])),
       maxX = Math.max(...p.polygon.map((v) => v[0]));
@@ -229,6 +236,9 @@ export function createFactoryArenaView(
   group.updateMatrixWorld(true);
   return {
     obstacles,
+    hideOutlines() {
+      for (const outline of outlines) outline.visible = false;
+    },
     update(angle: number) {
       rotor.rotation.y = angle;
     },

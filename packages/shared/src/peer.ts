@@ -10,6 +10,7 @@ import { validateCombat } from './combat';
 import { packFrame, unpackFrame } from './peer-wire';
 import type { WirePose } from './peer-wire';
 import { isLootMap } from './factory-arena';
+import { lootLayout } from './loot-maps';
 import type { LootMap } from './factory-arena';
 import type {
   PlayerInput,
@@ -24,7 +25,7 @@ import type {
 import type { BodySnapshot } from './index';
 import type { MatchConfig } from './match';
 
-export const PEER_VERSION = 16;
+export const PEER_VERSION = 17;
 export const MAX_PEER_MESSAGE = 120_000;
 export interface RoomSettings {
   capacity?: number;
@@ -520,6 +521,14 @@ export function decodePeerMessage(
         !Array.isArray(s.loot.events) ||
         s.loot.events.length > 64 ||
         !s.loot.targets
+      )
+        return null;
+      const { alternate, stations } = lootLayout(s.options.lootMap);
+      if (
+        alternate
+          ? !stations.some((t) => t.id === s.loot!.delivery?.active) ||
+            !finite(s.loot.delivery!.remaining)
+          : s.loot.delivery !== undefined
       )
         return null;
       for (const item of s.loot.items)

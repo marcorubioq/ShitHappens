@@ -24,6 +24,8 @@ export const FACTORY_ROTOR = Object.freeze({
   halfWidth: 0.14,
   halfHeight: 0.12,
   blades: 3,
+  /** Blades start this far from the middle; 0 when they meet there. */
+  inner: 0,
   speed: 1.4,
   hitSpeed: 8,
   liftSpeed: 2.2,
@@ -442,7 +444,7 @@ function indexPrisms(
 }
 
 /** A loot map: which greybox El Botín is played on. */
-export const LOOT_MAPS = ['factory', 'tower', 'zigzag'] as const;
+export const LOOT_MAPS = ['factory', 'tower', 'zigzag', 'vaiven'] as const;
 export type LootMap = (typeof LOOT_MAPS)[number];
 export const isLootMap = (value: unknown): value is LootMap =>
   LOOT_MAPS.includes(value as LootMap);
@@ -454,6 +456,73 @@ export interface FactoryStation {
   position: Vector3;
   radius: number;
 }
+/** Throws whoever steps on it up, the way they were running. */
+export interface FactoryTrampoline extends Vector3 {
+  radius: number;
+}
+/** A platform that only moves up and down, timed by the rotor's angle. */
+export interface FactoryLift {
+  id: string;
+  x: number;
+  z: number;
+  halfX: number;
+  halfZ: number;
+  low: number;
+  high: number;
+  phase: number;
+}
+/** Rolls one ball along a straight lane on every turn of the rotor. */
+export interface FactoryCannon {
+  id: string;
+  x: number;
+  z: number;
+  dx: number;
+  dz: number;
+  range: number;
+  phase: number;
+}
+export const TRAMPOLINE_CONFIG = Object.freeze({
+  speed: 7.5,
+  liftSpeed: 10.5,
+  cooldown: 0.5,
+});
+export const LIFT_THICKNESS = 0.3 * H;
+export const CANNON_CONFIG = Object.freeze({
+  radius: 0.45,
+  speed: 8,
+  hitSpeed: 8,
+  liftSpeed: 3,
+  cooldown: 1,
+  /** Seconds the mouth swells before each shot. */
+  warning: 1,
+});
+const TURN = Math.PI * 2;
+const wrap = (angle: number) => ((angle % TURN) + TURN) % TURN;
+/** Top of a lift. It rests at both ends and moves smoothly in between. */
+export function liftTop(lift: FactoryLift, angle: number): number {
+  const t = Math.max(0, Math.min(1, 0.5 - 0.65 * Math.cos(angle + lift.phase)));
+  return lift.low + (lift.high - lift.low) * t * t * (3 - 2 * t);
+}
+/** Seconds since a cannon last fired. */
+export const cannonClock = (
+  cannon: FactoryCannon,
+  angle: number,
+  turnSpeed: number,
+) => wrap(angle - cannon.phase) / turnSpeed;
+/** How far along its lane the ball is, or null while there is none. */
+export function cannonBall(
+  cannon: FactoryCannon,
+  angle: number,
+  turnSpeed: number,
+): { x: number; z: number } | null {
+  const travelled = cannonClock(cannon, angle, turnSpeed) * CANNON_CONFIG.speed;
+  return travelled > cannon.range
+    ? null
+    : {
+        x: cannon.x + cannon.dx * travelled,
+        z: cannon.z + cannon.dz * travelled,
+      };
+}
 export interface FactoryLayoutData {
   id: LootMap;
   surfaces: readonly FactoryPrism[];
@@ -462,6 +531,14 @@ export interface FactoryLayoutData {
   lootMarkers: readonly Vector3[];
   spawns: readonly Vector3[];
   rotor: FactoryRotorSpec;
+  /**
+   * Only one station is open at a time. It changes after every delivery, and
+   * after this many seconds without one, so waiting at it does not pay.
+   */
+  alternate?: { seconds: number; warning: number };
+  trampolines?: readonly FactoryTrampoline[];
+  lifts?: readonly FactoryLift[];
+  cannons?: readonly FactoryCannon[];
 }
 export type FactoryLayout = ReturnType<typeof createFactoryLayout>;
 
@@ -472,7 +549,9 @@ export function createFactoryLayout(data: FactoryLayoutData) {
   const solidsAt = indexPrisms(SOLIDS);
   /** Everything with an edge within arm's reach. */
   const ledgesNear = indexPrisms([...SURFACES, ...SOLIDS], 1.3);
+  /** Ground that is never safe. Bars with a gap are crossed between blades. */
   function rotorHazard(x: number, z: number, padding = 0): boolean {
+    if (ROTOR.inner > 0) return false;
     return Math.hypot(x - ROTOR.x, z - ROTOR.z) < ROTOR.length + padding;
   }
 
@@ -511,6 +590,26 @@ export function createFactoryLayout(data: FactoryLayoutData) {
           return false;
     }
     return true;
+  }
+  /** Walkable and off the trampolines: where a planned route may go. */
+  function navigable(
+    x: number,
+    z: number,
+    height: number,
+    padding = 0.4,
+  ): boolean {
+    return (
+      !data.trampolines?.some(
+        (t) => Math.hypot(x - t.x, z - t.z) < t.radius + padding,
+      ) && factoryWalkable(x, z, height, padding)
+    );
+  }
+  /** Top of the lift over or under a point, or null where there is none. */
+  function liftHeight(x: number, z: number, angle: number): number | null {
+    const lift = data.lifts?.find(
+      (l) => Math.abs(x - l.x) <= l.halfX && Math.abs(z - l.z) <= l.halfZ,
+    );
+    return lift ? liftTop(lift, angle) : null;
   }
   /** Highest solid standing just inside a lip, in metres above it, capped at 2. */
   function lipObstacle(
@@ -633,6 +732,8 @@ export function createFactoryLayout(data: FactoryLayoutData) {
     ...data,
     height: factoryHeight,
     walkable: factoryWalkable,
+    navigable,
+    liftHeight,
     ledge: factoryLedge,
     rotorHazard,
   };
