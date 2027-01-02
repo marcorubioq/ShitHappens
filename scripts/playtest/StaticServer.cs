@@ -18,7 +18,9 @@ internal sealed class StaticServer : IDisposable
 
     public StaticServer(string directory)
     {
-        root = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        // Trim and Split take arrays: .NET Framework lacks the single char overloads
+        // that other compilers pick, and Jugar.exe then fails to start.
+        root = Path.GetFullPath(directory).TrimEnd(new[] { Path.DirectorySeparatorChar }) + Path.DirectorySeparatorChar;
         listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         int port = ((IPEndPoint)listener.LocalEndpoint).Port;
@@ -54,7 +56,7 @@ internal sealed class StaticServer : IDisposable
         {
             int value = stream.ReadByte();
             if (value < 0) return null;
-            if (value == 10) return line.ToString().TrimEnd('\r');
+            if (value == 10) return line.ToString().TrimEnd(new[] { '\r' });
             line.Append((char)value);
         }
         throw new IOException("Request line too long.");
@@ -68,7 +70,7 @@ internal sealed class StaticServer : IDisposable
             stream.WriteTimeout = 15000;
             string first = ReadLine(stream);
             if (first == null) return;
-            string[] request = first.Split(' ');
+            string[] request = first.Split(new[] { ' ' });
             if (request.Length != 3 || !request[2].StartsWith("HTTP/1.")) { Error(stream, 400, "Bad Request"); return; }
             bool head = request[0] == "HEAD";
             string host = null;
@@ -84,14 +86,14 @@ internal sealed class StaticServer : IDisposable
             }
             if (!String.Equals(host, new Uri(Url).Authority, StringComparison.OrdinalIgnoreCase)) { Error(stream, 403, "Forbidden"); return; }
             if (request[0] != "GET" && !head) { Error(stream, 405, "Method Not Allowed"); return; }
-            string target = request[1].Split('?')[0];
+            string target = request[1].Split(new[] { '?' })[0];
             if (!target.StartsWith("/")) { Error(stream, 400, "Bad Request"); return; }
             string file;
             try
             {
                 target = Uri.UnescapeDataString(target);
                 if (target.IndexOf('\0') >= 0) { Error(stream, 400, "Bad Request"); return; }
-                string relative = target.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
+                string relative = target.TrimStart(new[] { '/' }).Replace('/', Path.DirectorySeparatorChar);
                 if (relative.Length == 0) relative = "index.html";
                 file = Path.GetFullPath(Path.Combine(root, relative));
             }
