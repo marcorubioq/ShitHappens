@@ -132,6 +132,240 @@ function snowPalette(): Record<Swatch, string> {
     shine: '#ffffff',
   };
 }
+/** The dog keeps the drawing's colours; only the backpack tells players apart. */
+function dogPalette(): Record<Swatch, string> {
+  return {
+    body: '#f9ddb3',
+    arm: '#f9ddb3',
+    leg: '#f9ddb3',
+    // The brown spots on the head, belly and flank.
+    claw: '#7b5a3a',
+    ink: INK,
+    tongue: '#ff6f7d',
+    cheek: '#f7c0a8',
+    maw: '#3a1810',
+    shine: '#ffffff',
+  };
+}
+/** The unicorn cat keeps the drawing's colours; only the heart changes. */
+function unicornPalette(): Record<Swatch, string> {
+  return {
+    body: '#ff5ccf',
+    arm: '#ffb6e8',
+    leg: '#8a0f5c',
+    // The red backs of the ears.
+    claw: '#ff2410',
+    ink: INK,
+    tongue: '#ff2a12',
+    cheek: '#ff8fd6',
+    maw: '#5a0b33',
+    shine: '#ffffff',
+  };
+}
+/** Terry keeps the drawing's colours; only the halo tells players apart. */
+function terryPalette(): Record<Swatch, string> {
+  return {
+    body: '#fad291',
+    // The brown nose.
+    arm: '#8d5a45',
+    leg: '#fad291',
+    // Pink pads and the inside of the ears.
+    claw: '#f6b2a6',
+    ink: INK,
+    tongue: '#ff6f7d',
+    // The cream muzzle and belly.
+    cheek: '#fff0d6',
+    maw: '#4a2014',
+    shine: '#ffffff',
+  };
+}
+/** The girl in black keeps the video's colours; only the string tips change. */
+function hoodiePalette(): Record<Swatch, string> {
+  return {
+    // The black hoodie.
+    body: '#1d1a24',
+    arm: '#e0a57f',
+    // Dark trousers.
+    leg: '#3a3744',
+    // Lilac edges and trainers.
+    claw: '#c8a2f2',
+    ink: INK,
+    // The dark hair.
+    tongue: '#2a1a12',
+    cheek: '#f58fa0',
+    maw: '#5a1a22',
+    shine: '#f2eef8',
+  };
+}
+/** The first player's string tips are pink. */
+const tipColor = (color: string) =>
+  color === FIRST_PLAYER ? '#ff5cb8' : color;
+/** Black cotton printed with little pink hearts and lilac stars. */
+function hoodiePrint(x: number, y: number): string {
+  const gx = (x + 1) * 3,
+    gy = (y + 1) * 2;
+  const cx = Math.floor(gx),
+    cy = Math.floor(gy);
+  const u = (gx - cx - 0.5) * 2.4,
+    v = (gy - cy - 0.5) * 2.4;
+  if ((cx + cy) % 2 === 0) {
+    // A heart.
+    const a = u * u + (v + 0.15) ** 2 - 0.35;
+    if (a * a * a - u * u * (v + 0.15) ** 3 < 0) return '#ff7ab8';
+  } else {
+    // A five-pointed star.
+    const r = Math.hypot(u, v),
+      t = Math.atan2(u, v);
+    const edge = 0.32 + 0.16 * Math.cos(5 * t);
+    if (r < edge) return '#c8a2f2';
+  }
+  return '#1d1a24';
+}
+
+/** Mia keeps the photo's colours; only the bow in her hair changes. */
+function miaPalette(): Record<Swatch, string> {
+  return {
+    // The white T-shirt.
+    body: '#f6f4f0',
+    arm: '#e3a983',
+    // The blue jeans.
+    leg: '#5d7fb3',
+    // Pink shoes.
+    claw: '#ff7fb6',
+    ink: INK,
+    // The long dark hair.
+    tongue: '#2e1d14',
+    cheek: '#f58fa0',
+    maw: '#5a1a22',
+    shine: '#ffffff',
+  };
+}
+/** The first player wears a pink bow. */
+const bowColor = (color: string) =>
+  color === FIRST_PLAYER ? '#ff5cb8' : color;
+/** White cotton printed with little pink cherries, six across, three down. */
+function cherryPrint(x: number, y: number): string {
+  const gx = (x + 1) * 3,
+    gy = (y + 1) * 1.5;
+  const u = gx - Math.floor(gx) - 0.5,
+    v = gy - Math.floor(gy) - 0.5;
+  // Two round cherries hanging from a forked stem.
+  const fruit = Math.min(
+    Math.hypot(u + 0.13, v + 0.12),
+    Math.hypot(u - 0.13, v + 0.12),
+  );
+  if (fruit < 0.11) return '#ff6f9a';
+  if (fruit < 0.14) return '#d43c6a';
+  const stem = Math.min(
+    Math.abs(u + 0.13 * (1 - (v + 0.12) / 0.34)) +
+      (v < -0.08 || v > 0.22 ? 1 : 0),
+    Math.abs(u - 0.13 * (1 - (v + 0.12) / 0.34)) +
+      (v < -0.08 || v > 0.22 ? 1 : 0),
+  );
+  if (stem < 0.025) return '#d43c6a';
+  return '#f6f4f0';
+}
+
+/** The rider keeps the photo's colours; only the helmet changes. */
+function riderPalette(): Record<Swatch, string> {
+  return {
+    // The white T-shirt.
+    body: '#f4f3ee',
+    // Skin.
+    arm: '#e8b48e',
+    leg: '#e8b48e',
+    // Pink knee pads and trainers.
+    claw: '#ff5cb0',
+    ink: INK,
+    // The long dark hair.
+    tongue: '#3a2418',
+    cheek: '#f58fa0',
+    maw: '#5a1a22',
+    shine: '#ffffff',
+  };
+}
+/** The first player wears the photo's pink helmet. */
+const helmetColor = (color: string) =>
+  color === FIRST_PLAYER ? '#ff5cb8' : color;
+/** The knee pads' purple fabric, printed with pink and white dots. */
+function kneeFabric(x: number, y: number): string {
+  const gx = (x + 1) * 4,
+    gy = (y + 1) * 4;
+  const dx = gx - Math.round(gx),
+    dy = gy - Math.round(gy);
+  const dot = Math.hypot(dx, dy) < 0.22;
+  return dot
+    ? (Math.round(gx) + Math.round(gy)) % 2
+      ? '#ffffff'
+      : '#ff7ad1'
+    : '#7b3fcf';
+}
+
+/** The box cat keeps the drawing's colours; only the collar changes. */
+function boxcatPalette(): Record<Swatch, string> {
+  return {
+    body: '#b29774',
+    arm: '#b29774',
+    leg: '#b29774',
+    claw: '#ffffff',
+    ink: INK,
+    tongue: '#ff6f7d',
+    cheek: '#f0a79b',
+    maw: '#3a1810',
+    shine: '#ffffff',
+  };
+}
+/** The first player wears a red collar. */
+const collarColor = (color: string) =>
+  color === FIRST_PLAYER ? '#e0263a' : color;
+/** The first player wears the drawing's golden halo. */
+const haloColor = (color: string) =>
+  color === FIRST_PLAYER ? '#ffd81a' : color;
+/** A round spot hatched with black lines, outlined by the model. */
+function hatched(x: number, y: number): string {
+  return Math.abs((((x + y) * 3.2 + 10) % 1) - 0.5) < 0.12 ? INK : '#e9b46a';
+}
+
+/** The first player wears the drawing's pink heart. */
+const heartColor = (color: string) =>
+  color === FIRST_PLAYER ? '#ff2fae' : color;
+/** A soft heart on the hot pink chest. */
+function heart(x: number, y: number, color: string): string {
+  // The classic heart curve, drawn with a black outline like the features.
+  const inside = (scale: number) => {
+    const px = x * scale,
+      py = y * scale + 0.15;
+    const a = px * px + py * py - 1;
+    return a * a * a - px * px * py * py * py < 0;
+  };
+  if (inside(1.42)) return color;
+  if (inside(1.25)) return INK;
+  return '#ff5ccf';
+}
+/** Rainbow bands split by thin black lines, for the horn and the ears. */
+function inkedRainbow(y: number): string {
+  const t = 0.5 + y / 2;
+  const band = t * 6;
+  const edge = Math.abs(band - Math.round(band));
+  return edge < 0.09 && band > 0.5 && band < 5.5 ? INK : stripe(t);
+}
+
+/** The first player wears the drawing's green backpack. */
+const packColor = (color: string) =>
+  color === FIRST_PLAYER ? '#2fe02f' : color;
+/** The back of the backpack: a white bone with an ink outline. */
+function bone(x: number, y: number, color: string): string {
+  const shape = Math.min(
+    segment(x, y, -0.42, 0, 0.42, 0) - 0.07,
+    ...[-1, 1].flatMap((sx) =>
+      [-1, 1].map((sy) => Math.hypot(x - sx * 0.47, y - sy * 0.09) - 0.1),
+    ),
+  );
+  if (shape < -0.035) return '#ffffff';
+  if (shape < 0.01) return INK;
+  return color;
+}
+
 /** Black knitting lines across the scarf, six per picture. */
 const scarf = (x: number, color: string) =>
   Math.abs((((x + 1) * 3) % 1) - 0.5) < 0.11 ? INK : color;
@@ -189,6 +423,19 @@ function commonPictures(look: Look): Uint8Array {
   const data = new Uint8Array(SIZE * SIZE * 4);
   if (look === 'snowman')
     paint(data, HALF, HALF, (_, y) => carrot(y, snowPalette().claw));
+  else if (look === 'dog') {
+    /* The dog draws no eye, hair or carrot pictures. */
+  } else if (look === 'terry') paint(data, HALF, 0, hatched);
+  else if (look === 'mia') paint(data, HALF, 0, cherryPrint);
+  else if (look === 'hoodie') paint(data, HALF, 0, hoodiePrint);
+  else if (look === 'rider') {
+    paint(data, HALF, 0, kneeFabric);
+    paint(data, HALF, HALF, () => '#c6ff2e');
+  } else if (look === 'boxcat') {
+    /* The box cat draws no eye, hair or carrot pictures. */
+  } else if (look === 'unicorn')
+    // Rainbow bands for the horn and the inside of the ears.
+    paint(data, HALF, HALF, (_, y) => inkedRainbow(y));
   else {
     paint(data, HALF, 0, eye);
     paint(data, HALF, HALF, (x) => stripe(0.5 + x / 2));
@@ -202,7 +449,24 @@ export function createSkinTexture(
   look: Look = 'cat',
 ): THREE.DataTexture {
   const data = (common[look] ??= commonPictures(look)).slice();
-  const colors = look === 'snowman' ? snowPalette() : palette(color);
+  const colors =
+    look === 'snowman'
+      ? snowPalette()
+      : look === 'dog'
+        ? dogPalette()
+        : look === 'unicorn'
+          ? unicornPalette()
+          : look === 'terry'
+            ? terryPalette()
+            : look === 'boxcat'
+              ? boxcatPalette()
+              : look === 'rider'
+                ? riderPalette()
+                : look === 'mia'
+                  ? miaPalette()
+                  : look === 'hoodie'
+                    ? hoodiePalette()
+                    : palette(color);
   for (let y = 0; y < HALF; y++)
     for (let x = 0; x < HALF; x++) {
       const index = Math.floor(x / 32) + 4 * Math.floor(y / 32);
@@ -212,6 +476,27 @@ export function createSkinTexture(
   if (look === 'snowman') {
     const wool = scarfColor(color);
     paint(data, 0, HALF, (x) => scarf(x, wool));
+  } else if (look === 'unicorn') {
+    const love = heartColor(color);
+    paint(data, 0, HALF, (x, y) => heart(x, y, love));
+  } else if (look === 'hoodie') {
+    const tip = tipColor(color);
+    paint(data, 0, HALF, () => tip);
+  } else if (look === 'mia') {
+    const bow = bowColor(color);
+    paint(data, 0, HALF, () => bow);
+  } else if (look === 'rider') {
+    const helmet = helmetColor(color);
+    paint(data, 0, HALF, () => helmet);
+  } else if (look === 'boxcat') {
+    const collar = collarColor(color);
+    paint(data, 0, HALF, () => collar);
+  } else if (look === 'terry') {
+    const halo = haloColor(color);
+    paint(data, 0, HALF, () => halo);
+  } else if (look === 'dog') {
+    const pack = packColor(color);
+    paint(data, 0, HALF, (x, y) => bone(x, y, pack));
   } else {
     const light = `#${new THREE.Color(color)
       .lerp(new THREE.Color('#ffffff'), 0.4)

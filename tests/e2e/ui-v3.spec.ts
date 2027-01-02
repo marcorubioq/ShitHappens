@@ -30,9 +30,15 @@ test('V3 wizard launches real settings, edits the review and preserves essential
   await expect(
     page.getByRole('img', { name: 'Vista real de La Fábrica' }),
   ).toBeVisible();
+  // El Botín offers its two maps; the chosen one is previewed.
+  await page.getByRole('button', { name: 'La torre central Elegir' }).click();
   await expect(
-    page.getByRole('button', { name: 'Arena abierta No compatible' }),
-  ).toBeDisabled();
+    page.getByRole('img', { name: 'Vista real de La torre central' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'La Fábrica Elegir' }).click();
+  await expect(
+    page.getByRole('button', { name: 'La Fábrica ✓' }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await menuStep(page, 'Rondas');
   await page.getByLabel('Cantidad de rondas', { exact: true }).fill('2');
   await page.getByLabel('Tiempo por ronda', { exact: true }).fill('45');

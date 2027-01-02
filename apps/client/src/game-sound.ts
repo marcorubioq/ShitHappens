@@ -3,7 +3,7 @@ import {
   ARENA_LAUNCHERS as launchers,
   ARENA_LAUNCHER_CONFIG as launcher,
   ARENA_SPRING as spring,
-  FACTORY_ROTOR as rotor,
+  lootLayout,
   type TrainingSnapshot,
   type NetworkStatus,
 } from '@sh/shared';
@@ -365,6 +365,7 @@ export function gameSound(network: () => NetworkStatus) {
       }
     }
     if (s.options.arena === 'loot' && now >= blade) {
+      const rotor = lootLayout(s.options.lootMap).rotor;
       const d = Math.hypot(pos.x - rotor.x, pos.z - rotor.z);
       if (d < 7) {
         play('rotor_blade', 0.5 * (1 - d / 7));

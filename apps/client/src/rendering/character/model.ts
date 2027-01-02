@@ -24,6 +24,28 @@ import {
   SNOWMAN_REST,
   SNOWMAN_RIG,
 } from './snowman';
+import { buildDog, buildDogShadow, DOG_REST, DOG_RIG } from './dog';
+import {
+  buildUnicorn,
+  buildUnicornShadow,
+  UNICORN_REST,
+  UNICORN_RIG,
+} from './unicorn';
+import { buildTerry, buildTerryShadow, TERRY_REST, TERRY_RIG } from './terry';
+import {
+  buildBoxcat,
+  buildBoxcatShadow,
+  BOXCAT_REST,
+  BOXCAT_RIG,
+} from './boxcat';
+import { buildRider, buildRiderShadow, RIDER_REST, RIDER_RIG } from './rider';
+import { buildMia, buildMiaShadow, MIA_REST, MIA_RIG } from './mia';
+import {
+  buildHoodie,
+  buildHoodieShadow,
+  HOODIE_REST,
+  HOODIE_RIG,
+} from './hoodie';
 
 /**
  * The main character, modelled from the front, side and back views Adrian provided.
@@ -426,6 +448,48 @@ const LOOKS = {
     rig: SNOWMAN_RIG,
     rest: SNOWMAN_REST,
     shadow: buildSnowmanShadow,
+  },
+  dog: {
+    build: buildDog,
+    rig: DOG_RIG,
+    rest: DOG_REST,
+    shadow: buildDogShadow,
+  },
+  unicorn: {
+    build: buildUnicorn,
+    rig: UNICORN_RIG,
+    rest: UNICORN_REST,
+    shadow: buildUnicornShadow,
+  },
+  terry: {
+    build: buildTerry,
+    rig: TERRY_RIG,
+    rest: TERRY_REST,
+    shadow: buildTerryShadow,
+  },
+  boxcat: {
+    build: buildBoxcat,
+    rig: BOXCAT_RIG,
+    rest: BOXCAT_REST,
+    shadow: buildBoxcatShadow,
+  },
+  rider: {
+    build: buildRider,
+    rig: RIDER_RIG,
+    rest: RIDER_REST,
+    shadow: buildRiderShadow,
+  },
+  mia: {
+    build: buildMia,
+    rig: MIA_RIG,
+    rest: MIA_REST,
+    shadow: buildMiaShadow,
+  },
+  hoodie: {
+    build: buildHoodie,
+    rig: HOODIE_RIG,
+    rest: HOODIE_REST,
+    shadow: buildHoodieShadow,
   },
 } as const;
 const geometries = new Map<string, THREE.BufferGeometry>();

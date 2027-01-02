@@ -7,6 +7,20 @@ it.each([
   ['cat', 'light', 3100],
   ['snowman', 'full', 6000],
   ['snowman', 'light', 3100],
+  ['dog', 'full', 6000],
+  ['dog', 'light', 3100],
+  ['unicorn', 'full', 6000],
+  ['unicorn', 'light', 3100],
+  ['terry', 'full', 6000],
+  ['terry', 'light', 3100],
+  ['boxcat', 'full', 6000],
+  ['boxcat', 'light', 3100],
+  ['rider', 'full', 6000],
+  ['rider', 'light', 3100],
+  ['mia', 'full', 6000],
+  ['mia', 'light', 3100],
+  ['hoodie', 'full', 6000],
+  ['hoodie', 'light', 3100],
 ] as const)(
   'builds one cheap %s %s mesh that fits the physical capsule',
   (look, detail, triangles) => {
@@ -41,13 +55,25 @@ it.each([
   },
 );
 
-it('dresses the snowman apart from the cat, with the same bones', () => {
-  const cat = createCharacterModel('#a800ff'),
-    snowman = createCharacterModel('#a800ff', 'full', 'snowman');
-  expect(snowman.mesh.geometry).not.toBe(cat.mesh.geometry);
-  expect(Object.keys(snowman.bones)).toEqual(Object.keys(cat.bones));
-  for (const model of [cat, snowman]) model.dispose();
-});
+it.each([
+  'snowman',
+  'dog',
+  'unicorn',
+  'terry',
+  'boxcat',
+  'rider',
+  'mia',
+  'hoodie',
+] as const)(
+  'dresses the %s apart from the cat, with the same bones',
+  (look) => {
+    const cat = createCharacterModel('#a800ff'),
+      other = createCharacterModel('#a800ff', 'full', look);
+    expect(other.mesh.geometry).not.toBe(cat.mesh.geometry);
+    expect(Object.keys(other.bones)).toEqual(Object.keys(cat.bones));
+    for (const model of [cat, other]) model.dispose();
+  },
+);
 
 it('shares the shape between players and changes only the colours', () => {
   const a = createCharacterModel('#a800ff'),

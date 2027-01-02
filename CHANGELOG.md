@@ -1,5 +1,63 @@
 # Changelog
 
+## Anto
+
+- Noveno personaje, Anto en caricatura, a partir del video que pasó Adrian: pelo oscuro ondulado hasta los hombros con chasquilla, ojos kawaii negros con brillos blancos, cachetes rosados y sonrisa, polerón negro holgado con capucha y corazones rosados y estrellas lilas, pantalón oscuro y zapatillas lilas.
+- Mismo estilo que los demás: formas lisas, con bordes lilas en el polerón para que su contorno se vea sobre el negro.
+- Las puntas de los cordones del polerón son rosadas para el primer jugador y toman el color de cada jugador en los demás.
+- Sube la versión del protocolo entre pares a 15.
+
+## Mia
+
+- Octavo personaje, Mia en caricatura, a partir de la foto que pasó Adrian: pelo largo, oscuro y ondulado con chasquilla, ojos kawaii negros con brillos blancos, cachetes rosados y sonrisa, polera blanca con cerezas rosadas y bordes ondulados, jeans anchos azules y zapatillas rosadas.
+- Mismo estilo que los demás: formas lisas y líneas negras en los bordes ondulados y en la basta de los jeans.
+- Un lacito en el pelo es rosado para el primer jugador y toma el color de cada jugador en los demás.
+- Sube la versión del protocolo entre pares a 14.
+
+## Sofía ciclista
+
+- Séptimo personaje, Sofía, un personaje cartoon a partir de la foto que pasó Adrian: casco de bici rosado con borde verde limón y ventilas, pelo largo y ondulado, ojos kawaii negros con brillos blancos, cachetes rosados y sonrisa, polera blanca con un estampado, short negro, rodilleras rosadas con tela morada de puntitos y zapatillas rosadas. Sin skate.
+- Mismo estilo que los demás: formas lisas y líneas negras en el casco, el estampado y las zapatillas.
+- El casco es rosado para el primer jugador y toma el color de cada jugador en los demás.
+- Sube la versión del protocolo entre pares a 13.
+
+## Gato caja
+
+- Sexto personaje, a partir del dibujo que pasó Adrian: un gato café con la cabeza cuadrada, dos orejas puntiagudas arriba y dos orejas caídas a los lados, ojos grandes con pupila negra y brillos blancos, nariz y boquita pequeñas, cuerpo ovalado, manchas blancas en el pecho y la espalda, brazos abiertos, piernas largas y cola esponjosa con punta blanca.
+- Mismo estilo que los demás: líneas negras en todas las aristas de la cabeza, en las orejas y alrededor de los ojos y las manchas.
+- Lleva un collar del color de cada jugador, rojo para el primero.
+- Sube la versión del protocolo entre pares a 12.
+
+## Terry
+
+- Quinto personaje, a partir del dibujo que pasó Adrian: Terry, un perrito ángel dorado con orejas caídas rosadas por dentro, ojos kawaii negros con brillos blancos, cejitas, hocico crema con nariz café y boca ω, guata crema, manchas rayadas en el costado y la espalda, bracitos estirados con almohadillas rosadas, alitas blancas con plumas, colita peluda y aureola.
+- Mismo estilo que los demás: formas lisas y bordes negros en el hocico, la guata, las manchas, las orejas, las alas y la aureola.
+- La aureola es dorada para el primer jugador y toma el color de cada jugador en los demás.
+- Sube la versión del protocolo entre pares a 11.
+
+## Gato unicornio
+
+- Cuarto personaje, a partir del dibujo que pasó Adrian: en el mismo estilo que el primer gato: formas lisas y bordes limpios, ojos kawaii negros con brillos blancos, boca ω con trazo grueso, cuerno y orejas arcoíris con líneas negras (rojas por detrás), cuerpo fucsia con un corazón con borde negro, mancha blanca a rayas en el costado, bracitos redondos rosa claro, piernas ciruela y colita de chancho en tirabuzón.
+- El corazón es rosa para el primer jugador, como en el dibujo; los demás lo llevan de su color. Los bots alternan entre los cuatro personajes.
+- Ojos rehechos como discos apilados que no se hunden en la cabeza, también en el modelo ligero, y brazos y manos más gruesos para que se vean (pedido de Adrian).
+- Solo cambia lo visual. Protocolo P2P versión 10.
+
+## El Botín: La torre central (cajas grises)
+
+- Segundo mapa de El Botín, elegido por Adrian: bases altas al oeste y al este, pasarelas hacia una torre central con la hélice arriba, y rampas del suelo a cada base. Se elige en el paso Mapa del menú; La Fábrica sigue siendo el mapa por defecto.
+- Por ahora rampas y agarre de bordes sustituyen a montacargas, cintas y ventiladores, que llegarán después. La cima de la torre se alcanza saltando desde una pasarela y agarrando el borde; los bots no suben a ella.
+- Tercer mapa, El zigzag, el más difícil: bases en esquinas opuestas, rampas estrechas de un personaje de ancho que bajan en zigzag hasta un suelo central pequeño con la hélice a ras de suelo, y una fila de piedras para subir saltando. No hay piso inferior: caer es caer.
+- Quien lleva la caca ya no se agarra a los bordes de las rampas, en ningún mapa.
+- La física, los bots, la mercancía y la vista leen el mapa elegido; La Fábrica no cambia. Protocolo P2P versión 9.
+
+## Perro mochilero y salto más alto
+
+- Tercer personaje, a partir del dibujo que pasó Adrian: perro de cabeza cuadrada con ojos grandes, orejas largas (la izquierda doblada), sombrerito blanco, collar negro, manchas marrones en la cabeza, la panza y el costado, cola y mochila con un hueso.
+- La mochila es verde para el primer jugador, como en el dibujo; los demás la llevan de su color. Los bots alternan entre los tres personajes.
+- Solo cambia lo visual: choques, velocidad y alcance son los mismos. Protocolo P2P versión 8: todos los jugadores deben usar la misma versión del juego.
+- El salto sube un 20 %: `jumpHeight` pasa de 1,1 a 1,32 m (medido ≈1,28 m). Afecta a todos los modos, humanos y bots.
+- El perro está hecho con formas lisas (caja de bordes redondeados, orejas, brazos y piernas de tubo) en vez de superficies de rejilla, así que ya no se ven polígonos duros. Las manchas tienen borde negro, y la mochila es maciza con el hueso grande en la espalda: antes se veía hueca por detrás.
+
 ## Agarre justo: fallar, soltarse y patada
 
 - El botón de agarrar funciona siempre, haya o no alguien cerca, y ya no se ilumina cuando hay un enemigo al alcance. Fallar deja al jugador quieto y sin poder actuar 0,8 s, y gasta la recarga de 4 s.

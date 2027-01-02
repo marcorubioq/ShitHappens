@@ -1,3 +1,5 @@
+import { FACTORY_STATIONS } from '@sh/shared';
+import type { FactoryStation } from '@sh/shared';
 import { lootGoal, LOOT_BOT_TUNING } from './loot-goal';
 import {
   DEFAULT_COMBAT,
@@ -51,6 +53,7 @@ export class BotBrain {
     private readonly dt: number,
     private readonly combat: Readonly<CombatConfig> = DEFAULT_COMBAT,
     private readonly decisionPhase = 0,
+    private readonly stations: readonly FactoryStation[] = FACTORY_STATIONS,
   ) {
     // Reproducible tie-breaking and orbit side; never influences physical stats.
     const index = Number(id.split('-').at(-1)) || 0;
@@ -173,7 +176,7 @@ export class BotBrain {
             b.character.body.position.z - p.z,
           ) || a.id.localeCompare(b.id),
     );
-    const goal = lootGoal(this.id, own, others, loot);
+    const goal = lootGoal(this.id, own, others, loot, this.stations);
     const target =
       goal?.kind === 'ChaseCarrier'
         ? (alive.find((p) => p.id === goal.targetId) ?? alive[0])

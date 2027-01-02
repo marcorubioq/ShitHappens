@@ -423,7 +423,7 @@ Palanca flotante a la izquierda (zona muerta 0,14 y velocidad analógica). A la 
 
 Valores en LEDGE_REACH (shared/arena), medidos desde el centro del torso. Sobre una caída de 1,6 m o más, o empujando hacia el borde, se alcanza hasta 1,2 m a los lados y 1,4 m por debajo del borde. En un hueco interior, cada lado cubre como máximo el 30 % del ancho (0,9 m en uno de 3 m), así que caer por el centro sigue siendo mortal. En los demás casos siguen los límites anteriores: 0,48 m y 1 m. Un cuerpo hasta 0,5 m más allá de una esquina también se agarra.
 
-En El Botín también sirven los costados de las rampas, las barandas y los muros. Con suelo cerca, un muro de más de 1,1 m solo se agarra en el aire y empujando hacia él; quien lleva la caca no se cuelga así, porque colgarse la suelta. No se agarra un muro si al otro lado está el vacío. Si hay una baranda sobre el borde, la subida gana la altura necesaria para pasarla.
+En El Botín también sirven los costados de las rampas, las barandas y los muros. Con suelo cerca, un muro de más de 1,1 m solo se agarra en el aire y empujando hacia él; quien lleva la caca no se cuelga así, porque colgarse la suelta. Quien lleva la caca tampoco se agarra nunca al borde de una rampa, ni al caer (pedido de Adrian, 2027-01-01). No se agarra un muro si al otro lado está el vacío. Si hay una baranda sobre el borde, la subida gana la altura necesaria para pasarla.
 
 ## Puntos y trampas de caca
 
@@ -436,3 +436,7 @@ Un mojón acertado en la cabeza de un rival da 1 punto al instante, en todos los
 ## Agarrar y lanzar
 
 Alcance 1,6 m entre centros, delante del personaje (semiángulo 1,2 rad), sin paredes de por medio. Sujeta 2 s con movilidad 0,65 y sin otras habilidades; quien agarra mira hacia la mira o la cámara. Termina con una patada por la espalda de 560 N·s horizontales y 260 verticales, que derriba. Recarga 4 s. El intento no depende de que haya alguien: tras 0,15 s sin atrapar a nadie, quien falla completa 0,8 s sin moverse ni actuar y gasta la recarga. El agarrado se suelta con 8 toques rápidos del mismo botón; la barra pierde 0,2 por segundo, así que en 2 s hacen falta unos 6 toques por segundo. Al soltarse queda protegido 0,9 s. No toma a derribados, colgados, ya agarrados ni protegidos. Se suelta sin lanzar si quien agarra queda derribado, aturdido, colgado o agarrado, o si algo los separa más de 2,2 m. La sujeción es una fuerza acotada: no escribe velocidad ni posición. La recogida de la caca tiene prioridad en la misma tecla. Los bots lo usan y tratan de soltarse con 4,3 a 6,7 toques por segundo. Ajustable en F2; fuerza y recarga pendientes de revisión humana.
+
+## Salto un 20 % más alto (2026-12-31)
+
+A petición de Adrian, `jumpHeight` pasa de 1,1 a 1,32 m con la misma escala de gravedad 1,4. Altura medida en test ≈1,28 m. Los tests de salto ajustan sus límites a la nueva altura; el de pulsación caducada pulsa más alto porque la caída ahora es más rápida al pasar por 1,6 m. Pendiente playtest humano, sobre todo en El Botín, donde el salto más alto facilita llegar a estaciones y muros.

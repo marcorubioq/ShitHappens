@@ -44,6 +44,83 @@ const STYLE = {
     lift: 0.7,
     slack: 0.002,
   },
+  /** Short legs under a big head, arms held out as in the back view. */
+  dog: {
+    runLean: 0.55,
+    lookUp: 0.4,
+    armsOpen: 0.9,
+    legsOpen: 0.1,
+    stance: 0.04,
+    stride: 0.24,
+    lift: 0.8,
+    slack: 0.004,
+  },
+  /** A kid's easy stance in a loose hoodie. */
+  hoodie: {
+    runLean: 0.5,
+    lookUp: 0.35,
+    armsOpen: 0.5,
+    legsOpen: 0.08,
+    stance: 0.04,
+    stride: 0.28,
+    lift: 0.8,
+    slack: 0.004,
+  },
+  /** A kid's easy stance, arms a little open. */
+  mia: {
+    runLean: 0.5,
+    lookUp: 0.35,
+    armsOpen: 0.45,
+    legsOpen: 0.08,
+    stance: 0.04,
+    stride: 0.28,
+    lift: 0.8,
+    slack: 0.004,
+  },
+  /** A kid's easy stance, arms a little open. */
+  rider: {
+    runLean: 0.5,
+    lookUp: 0.35,
+    armsOpen: 0.5,
+    legsOpen: 0.08,
+    stance: 0.04,
+    stride: 0.28,
+    lift: 0.8,
+    slack: 0.004,
+  },
+  /** Arms held out and long legs, as drawn. */
+  boxcat: {
+    runLean: 0.5,
+    lookUp: 0.35,
+    armsOpen: 1.15,
+    legsOpen: 0.14,
+    stance: 0.05,
+    stride: 0.3,
+    lift: 0.8,
+    slack: 0.004,
+  },
+  /** Arms held straight out, as in all three views. */
+  terry: {
+    runLean: 0.55,
+    lookUp: 0.4,
+    armsOpen: 1.3,
+    legsOpen: 0.1,
+    stance: 0.04,
+    stride: 0.24,
+    lift: 0.8,
+    slack: 0.004,
+  },
+  /** Arms held out wide and short legs, as drawn. */
+  unicorn: {
+    runLean: 0.55,
+    lookUp: 0.4,
+    armsOpen: 1.1,
+    legsOpen: 0.12,
+    stance: 0.045,
+    stride: 0.24,
+    lift: 0.8,
+    slack: 0.004,
+  },
 } as const;
 /** Shrunk away; an exact zero would break the bone's matrix. */
 const HIDDEN = 0.001;

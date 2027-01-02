@@ -89,8 +89,8 @@ describe('dynamic character', () => {
     expect(results[1]!.flightSeconds).toBeLessThan(
       results[0]!.flightSeconds * 0.8,
     );
-    expect(results[1]!.riseM).toBeGreaterThan(0.9);
-    expect(results[1]!.riseM).toBeLessThan(1.2);
+    expect(results[1]!.riseM).toBeGreaterThan(1.15);
+    expect(results[1]!.riseM).toBeLessThan(1.4);
     console.log(
       JSON.stringify({ oldJump: results[0], adjustedJump: results[1] }),
     );
@@ -147,8 +147,8 @@ describe('dynamic character', () => {
     expect(measurements[1]!.steering).toBeLessThan(
       measurements[0]!.steering * 0.6,
     );
-    expect(measurements[1]!.rise).toBeGreaterThan(1);
-    expect(measurements[1]!.rise).toBeLessThan(1.15);
+    expect(measurements[1]!.rise).toBeGreaterThan(1.2);
+    expect(measurements[1]!.rise).toBeLessThan(1.38);
     console.log(
       JSON.stringify({
         previousWeight: measurements[0],
@@ -269,7 +269,7 @@ describe('dynamic character', () => {
           const s = sim.snapshot();
           if (
             s.body.velocity.y < -1 &&
-            s.body.position.y < (mode === 'expired' ? 1.6 : 0.95)
+            s.body.position.y < (mode === 'expired' ? 1.85 : 0.95)
           )
             break;
           sim.step(input(seq++));
