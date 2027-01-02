@@ -67,6 +67,12 @@ const MAX_STATE_QUEUE = 4096;
 /** A free hosting plan puts the room server to sleep; waking it takes a while. */
 const SLEEPY_SERVER_MS = 75_000;
 const LOCAL_SERVER_MS = 10_000;
+const PING_MS = 1000;
+/** Silence after which a player counts as gone. */
+const SILENCE_MS = 12_000;
+/** Loading a match can freeze a slow PC or phone for a good while. */
+const LOADING_SILENCE_MS = 45_000;
+const LOADING_MS = 60_000;
 export class PeerRoom {
   private ws: WebSocket | null = null;
   private readonly links = new Map<string, Link>();
@@ -78,6 +84,8 @@ export class PeerRoom {
   private timer: ReturnType<typeof setInterval> | null = null;
   private cancelOpen: ((message?: string) => void) | null = null;
   private opening: ReturnType<typeof setTimeout> | null = null;
+  private startedAt = -Infinity;
+  private checkedAt = 0;
   constructor(
     private readonly hooks: {
       message: (message: PeerMessage, id: string) => void;
@@ -146,6 +154,7 @@ export class PeerRoom {
     } else this.status.settings = structuredClone(settings);
   }
   playing() {
+    this.startedAt = performance.now();
     this.status.phase = 'playing';
     if (this.status.role === 'host')
       this.signal({ type: 'phase', playing: true });
@@ -260,19 +269,11 @@ export class PeerRoom {
               ),
             ];
             if (role === 'guest') this.makePeer('player-0', false);
-            this.timer = setInterval(() => {
-              const now = performance.now();
-              for (const [id, link] of this.links) {
-                if (link.ready && now - link.seen > 10000)
-                  this.drop(id, 'El jugador dejo de responder.');
-                else if (link.ready) {
-                  const token = Date.now();
-                  if (!link.ping || now - link.ping.sentAt > 10000)
-                    link.ping = { token, sentAt: now };
-                  this.send({ type: 'ping', time: token }, true, id);
-                }
-              }
-            }, 1000);
+            this.checkedAt = performance.now();
+            this.timer = setInterval(
+              () => this.checkLinks(performance.now()),
+              PING_MS,
+            );
             resolve();
           } else if (m.type === 'roster') {
             if (
@@ -352,6 +353,25 @@ export class PeerRoom {
     this.status.message = this.signalingError =
       'Sin servidor de salas: la partida sigue, pero nadie más puede entrar.';
     return true;
+  }
+  private checkLinks(now: number) {
+    // After our own freeze their messages are still waiting to be read.
+    const frozen = now - this.checkedAt > PING_MS * 3;
+    this.checkedAt = now;
+    const limit =
+      now - this.startedAt < LOADING_MS ? LOADING_SILENCE_MS : SILENCE_MS;
+    for (const [id, link] of this.links) {
+      if (!link.ready) continue;
+      if (frozen) link.seen = now;
+      if (now - link.seen > limit) {
+        this.drop(id, 'El jugador dejó de responder.');
+        continue;
+      }
+      const token = Date.now();
+      if (!link.ping || now - link.ping.sentAt > 10000)
+        link.ping = { token, sentAt: now };
+      this.send({ type: 'ping', time: token }, true, id);
+    }
   }
   private refresh() {
     if (!this.status.role) return;

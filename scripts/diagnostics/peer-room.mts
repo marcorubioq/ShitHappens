@@ -241,13 +241,13 @@ try {
   await selectBots(host, bots);
   if (map !== 'factory') {
     await menuStep(host, 'Mapa');
-    await host.getByRole('radio', { name: MAP_NAMES[map]! }).click();
+    await host.getByRole('button', { name: MAP_NAMES[map]! }).click();
   }
   await menuStep(host, 'Rondas');
   await host.getByLabel('Cantidad de rondas', { exact: true }).fill('1');
   await host
     .getByLabel('Tiempo por ronda', { exact: true })
-    .fill(String(Math.max(30, Math.min(600, seconds + 40))));
+    .fill(String(Math.max(30, Math.min(600, seconds + 120))));
   await startMatch(host);
   for (const page of pages)
     await page.getByLabel('Estado de partida', { exact: true }).waitFor();
@@ -321,6 +321,18 @@ try {
       .locator('[data-testid="participant"][data-bot="true"]')
       .count(),
   };
+  // Why anyone is out, in the game's own words.
+  const dropped = await Promise.all(
+    pages.map((page) =>
+      page
+        .getByRole('alert')
+        .allInnerTexts()
+        .catch(() => []),
+    ),
+  );
+  dropped.forEach((texts, i) =>
+    texts.forEach((text) => errors.push(`${i}: ${text}`)),
+  );
   const result = { map, humans, renderer, roster, errors, players };
   console.table(players);
   console.log(JSON.stringify({ map, renderer, roster, errors }));

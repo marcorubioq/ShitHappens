@@ -58,3 +58,27 @@ test('losing the room server keeps connected players and forgets who leaves', ()
   inner.drop('player-1', 'gone');
   expect(room.snapshot().players?.map((p) => p.id)).toEqual(['player-0']);
 });
+
+test('a player who freezes while the match loads is not thrown out', () => {
+  const { room, links } = roomWithQueue(0);
+  const inner = room as unknown as {
+    checkedAt: number;
+    checkLinks(now: number): void;
+  };
+  const link = Object.assign(links.get('player-1')!, { ready: true, seen: 0 });
+  const silentUntil = (from: number, to: number) => {
+    inner.checkedAt = from;
+    for (let now = from; now <= to; now += 1000) inner.checkLinks(now);
+  };
+  const start = performance.now();
+  room.playing();
+  Object.assign(link, { seen: start });
+  silentUntil(start, start + 30_000);
+  expect(links.has('player-1')).toBe(true);
+  // Our own long freeze says nothing about the others.
+  inner.checkLinks(start + 90_000);
+  expect(links.has('player-1')).toBe(true);
+  // Later on, a silent player leaves.
+  silentUntil(start + 91_000, start + 105_000);
+  expect(links.has('player-1')).toBe(false);
+});
