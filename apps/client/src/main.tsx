@@ -18,6 +18,7 @@ import { savedLook, saveLook } from './look';
 import { PeerGame } from './networking/peer-game';
 import { createGamepadControls } from './input/gamepad-controls';
 import { createTouchControls, enterFullscreen } from './input/touch-controls';
+import { toggleFullscreenKey } from './input/fullscreen-key';
 
 async function start() {
   const container = document.querySelector<HTMLElement>('#scene');
@@ -70,6 +71,10 @@ async function start() {
   let skipUnlock = false,
     wasLocked = false;
   let windowFocused = document.hasFocus();
+  // F11 on a PC goes through the page's own full screen.
+  window.addEventListener('keydown', (event) => {
+    toggleFullscreenKey(event, document);
+  });
   function releaseMouse() {
     if (document.pointerLockElement) {
       skipUnlock = true;
