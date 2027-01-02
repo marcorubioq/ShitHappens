@@ -32,14 +32,15 @@ CONSEJOS
 CONTROLES DE PC
 Clic en el juego captura el mouse. Mouse: camara. Rueda: zoom.
 WASD o flechas: moverse. Espacio: saltar y subir desde un borde.
-Q / E / R: elegir meado, vomito o caca. Clic izquierdo: usar (manten el vomito).
-Shift: peo. F: agarrar enemigos o recoger la caca. Tab: marcador.
+Las habilidades salen al apretar. Q: mear. E: vomitar. R: cagar. Shift: peo.
+Clic izquierdo: repetir la ultima. Tab: marcador.
+F: recoger la caca o agarrar a un enemigo; otra vez F para patearlo.
 F11: pantalla completa. Escape: menu. F2: estado de la conexion.
 
 CONTROLES CON MANDO
 Conectalo y pulsa un boton. Stick izquierdo: moverse. Stick derecho: camara.
-A: saltar. B: peo. X: agarrar o recoger. LB/RB o cruceta: elegir habilidad.
-RT: usar. LT + stick derecho: zoom. R3: centrar camara. Start: menu.
+A: saltar. B: peo. RT: mear. RB: vomitar. LB: cagar (o con la cruceta).
+X: agarrar o recoger; otra vez X para patear. LT + stick derecho: zoom. R3: centrar camara. Start: menu.
 En el menu: cruceta para moverte, A para aceptar, X para volver.
 El codigo de sala se escribe con el teclado.
 
