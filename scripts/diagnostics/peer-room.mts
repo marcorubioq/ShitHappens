@@ -240,10 +240,10 @@ try {
   await selectArena(host, 'loot');
   await selectBots(host, bots);
   if (map !== 'factory') {
-    await menuStep(host, 'Mapa');
+    await menuStep(host, 'Partida');
     await host.getByRole('button', { name: MAP_NAMES[map]! }).click();
   }
-  await menuStep(host, 'Rondas');
+  await menuStep(host, 'Partida');
   await host.getByLabel('Cantidad de rondas', { exact: true }).fill('1');
   await host
     .getByLabel('Tiempo por ronda', { exact: true })

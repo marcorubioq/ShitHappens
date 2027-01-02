@@ -41,7 +41,7 @@ test('two WebRTC peers share authority, controls, rounds, rematch and host disco
     ).toHaveCount(2);
     await selectBots(host, 0);
     await selectArena(host, 'flat');
-    await menuStep(host, 'Rondas');
+    await menuStep(host, 'Partida');
     await host.getByLabel('Cantidad de rondas', { exact: true }).fill('1');
     await host.getByLabel('Tiempo por ronda', { exact: true }).fill('30');
     await expect(guest.getByLabel('Sala P2P')).toContainText('1 rondas');

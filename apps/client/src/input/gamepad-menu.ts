@@ -132,15 +132,22 @@ export function createGamepadMenu() {
         current = first;
       } else if (selected !== current) highlight(current);
       if (activate) {
-        const next = controls.find(
-          (control) => control.dataset.menuAction === 'next',
+        const next = controls.find((control) =>
+          /^(next|start)$/.test(control.dataset.menuAction ?? ''),
         );
+        // The last step only points at the start button: a match never begins
+        // by accident from a character card or a number.
+        const advance = () =>
+          next?.dataset.menuAction === 'start'
+            ? highlight(next)
+            : next?.click();
         if (
           next &&
-          current.matches('[role=radio],[aria-pressed=true],input[type=number]')
+          current.matches(
+            '[role=radio][aria-checked=true],[aria-pressed=true],input[type=number]',
+          )
         ) {
-          if (current.matches('[role=radio]')) current.click();
-          next.click();
+          advance();
         } else if (
           current.matches(
             'button,summary,a,input[type=checkbox],input[type=radio]',
@@ -151,7 +158,7 @@ export function createGamepadMenu() {
           next &&
           !current.matches('input[type=text],input:not([type])')
         )
-          next.click();
+          advance();
         return;
       }
       if (!move) return;

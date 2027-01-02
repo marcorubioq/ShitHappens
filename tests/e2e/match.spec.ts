@@ -14,7 +14,7 @@ test('lobby validates rounds, clean HUD supports H and Tab, rounds stop and fini
   await expect(
     page.getByLabel('Bots disponibles', { exact: true }),
   ).toHaveValue('12');
-  await menuStep(page, 'Rondas');
+  await menuStep(page, 'Partida');
   await expect(
     page.getByLabel('Cantidad de rondas', { exact: true }),
   ).toHaveValue('3');
@@ -24,7 +24,7 @@ test('lobby validates rounds, clean HUD supports H and Tab, rounds stop and fini
   await page.getByLabel('Cantidad de rondas', { exact: true }).fill('0');
   await startMatch(page, false);
   await expect(page.getByRole('alert')).toContainText('1 a 9');
-  await menuStep(page, 'Rondas');
+  await menuStep(page, 'Partida');
   await page.getByLabel('Cantidad de rondas', { exact: true }).fill('2');
   await page.getByLabel('Tiempo por ronda', { exact: true }).fill('30');
   await selectBots(page, 2);
@@ -91,7 +91,7 @@ test('lobby validates rounds, clean HUD supports H and Tab, rounds stop and fini
   await page.keyboard.up('Tab');
   await page.keyboard.press('Escape');
   await expect(lobby).toBeVisible();
-  await menuStep(page, 'Rondas');
+  await menuStep(page, 'Partida');
   await expect(
     page.getByLabel('Cantidad de rondas', { exact: true }),
   ).toHaveValue('2');

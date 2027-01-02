@@ -1,5 +1,13 @@
 # Changelog
 
+## Menú más corto y con botones fijos
+
+- De la portada a la partida hay tres pantallas en vez de seis: portada, Partida (modo, mapa y duración) y Jugadores (bots, personaje y sala). La pantalla de revisión desaparece; su resumen se ve arriba en Jugadores.
+- ATRÁS, CONTINUAR y ¡A JUGAR! quedan siempre a la vista abajo. Si algo no cabe, solo se desplaza el centro.
+- El control de bots va arriba de la lista, y los 13 puestos se dibujan desde el principio: agregar bots ya no mueve ningún botón.
+- Mando: A elige un modo o mapa y, si ya está elegido, continúa. En la última pantalla lleva a ¡A JUGAR! en vez de iniciar por accidente.
+- No cambia el protocolo entre pares.
+
 ## Jugar cuando el wifi no deja conectar directo
 
 - Si dos aparatos no logran hablarse directo en 7 s, la partida entre ellos pasa por el servidor de salas. Antes el invitado veía «Estableciendo conexiones» y a los 20 s volvía al menú.

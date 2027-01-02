@@ -80,6 +80,32 @@ test('gamepad navigates V3 without mouse and confirms a mode', async ({
   ).toBeVisible();
 });
 
+test('gamepad picks a map before continuing and never starts from a card', async ({
+  page,
+}) => {
+  await virtualPad(page);
+  await page.goto('/');
+  await selectArena(page, 'loot');
+  const tower = page.getByRole('button', {
+    name: 'La torre central',
+    exact: true,
+  });
+  await tap(page, 13); // The first press only wakes the pad up.
+  await tower.focus();
+  await tap(page, 0);
+  await expect(tower).toHaveAttribute('aria-pressed', 'true');
+  await tap(page, 0);
+  await expect(page.getByLabel('Tu personaje')).toBeVisible();
+  const play = page.getByRole('button', { name: '¡A JUGAR!', exact: true });
+  await page.getByRole('button', { name: 'Gato', exact: true }).focus();
+  await tap(page, 0);
+  await expect(play).toBeFocused();
+  await tap(page, 0);
+  await expect(
+    page.getByLabel('Estado de partida', { exact: true }),
+  ).toBeVisible();
+});
+
 test('gamepad moves, aims, jumps, charges/releases, disconnects safely and leaves keyboard usable', async ({
   page,
 }) => {
