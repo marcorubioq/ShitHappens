@@ -7,6 +7,11 @@ export function isEditing(target: EventTarget | null): boolean {
     !!target.closest('input,textarea,select,[contenteditable="true"]')
   );
 }
+/** How long a pee press waits for the stream: cooldown ending, or the host. */
+const PEE_WAIT_MS = 800;
+/** Quick repeated presses must not cut the stream that the first one opened. */
+const PEE_STOP_MS = 300;
+
 export function createPlayerInput(
   actions: {
     gameplayEnabled?(): boolean;
@@ -14,6 +19,8 @@ export function createPlayerInput(
     reset(): void;
     impact(): void;
     menu?(): void;
+    /** True while the player's stream is running. */
+    channeling?(): boolean;
   },
   target: Window = window,
 ) {
@@ -25,14 +32,10 @@ export function createPlayerInput(
   let movementChord = '';
   let movementYaw = 0;
   let selected: Exclude<Ability, 'dash'> | null = null;
-  let fireHeld = false;
-  let pad = { right: 0, forward: 0, fire: false, active: false };
-  let touch = {
-    right: 0,
-    forward: 0,
-    fire: false,
-    active: false,
-  };
+  /** One press keeps the stream open until it runs out. */
+  let pee: { since: number; seen: boolean } | null = null;
+  let pad = { right: 0, forward: 0, active: false };
+  let touch = { ...pad };
   let cursor: { x: number; y: number } | null = null;
   let pressed = { vomitPressed: false, trapPressed: false, dashPressed: false };
   function clear() {
@@ -40,21 +43,33 @@ export function createPlayerInput(
     jump = false;
     interact = false;
     grab = false;
-    fireHeld = false;
-    pad = { right: 0, forward: 0, fire: false, active: false };
+    pee = null;
+    pad = { right: 0, forward: 0, active: false };
     touch = { ...pad };
     cursor = null;
     movementChord = '';
     pressed = { vomitPressed: false, trapPressed: false, dashPressed: false };
   }
-  function useAbility(ability: Exclude<Ability, 'pee'>) {
+  /** Every ability fires on the press; the click repeats the last one. */
+  function useAbility(ability: Ability) {
+    if (ability !== 'dash') selected = ability;
+    if (ability === 'pee') {
+      const now = performance.now();
+      if (!pee) pee = { since: now, seen: false };
+      else if (now - pee.since > PEE_STOP_MS) pee = null;
+      return;
+    }
+    pee = null;
     if (ability === 'vomit') pressed.vomitPressed = true;
     else if (ability === 'trap') pressed.trapPressed = true;
     else pressed.dashPressed = true;
   }
-  function selectSkill(skill: Exclude<Ability, 'dash'>) {
-    selected = skill;
-    fireHeld = false;
+  function peeHeld(): boolean {
+    if (!pee) return false;
+    if (actions.channeling?.()) pee.seen = true;
+    else if (pee.seen || performance.now() - pee.since > PEE_WAIT_MS)
+      pee = null;
+    return !!pee;
   }
   function down(event: KeyboardEvent) {
     if (event.code === 'F2') {
@@ -89,9 +104,9 @@ export function createPlayerInput(
       if (!event.repeat) {
         if (event.code === 'Space') jump = true;
         if (event.code === 'KeyF') interact = grab = true;
-        if (event.code === 'KeyQ') selectSkill('pee');
-        if (event.code === 'KeyE') selectSkill('vomit');
-        if (event.code === 'KeyR') selectSkill('trap');
+        if (event.code === 'KeyQ') useAbility('pee');
+        if (event.code === 'KeyE') useAbility('vomit');
+        if (event.code === 'KeyR') useAbility('trap');
         if (event.code.startsWith('Shift')) useAbility('dash');
       }
     }
@@ -120,18 +135,11 @@ export function createPlayerInput(
       return;
     if (event.button === 0) {
       cursor = { x: event.clientX, y: event.clientY };
-      fireHeld = true;
-      if (selected && selected !== 'pee') useAbility(selected);
+      if (selected) useAbility(selected);
     }
     if (event.button === 2) {
       event.preventDefault();
       cursor = null;
-      fireHeld = false;
-    }
-  }
-  function pointerUp(event: PointerEvent) {
-    if (event.button === 0) {
-      fireHeld = false;
     }
   }
   function pointerMove(event: PointerEvent) {
@@ -151,7 +159,6 @@ export function createPlayerInput(
   target.addEventListener('blur', clear);
   document.addEventListener('focusin', focus);
   target.addEventListener('pointerdown', pointerDown);
-  target.addEventListener('pointerup', pointerUp);
   target.addEventListener('pointercancel', clear);
   target.addEventListener('pointermove', pointerMove);
   target.addEventListener('contextmenu', context);
@@ -173,7 +180,6 @@ export function createPlayerInput(
     },
     clear,
     useAbility,
-    selectSkill,
     selectedSkill: () => selected,
     pointer: () => cursor,
     read(
@@ -191,7 +197,6 @@ export function createPlayerInput(
         touch.forward ||
         Number(held.has('KeyW') || held.has('ArrowUp')) -
           Number(held.has('KeyS') || held.has('ArrowDown'));
-      const fire = fireHeld || pad.fire || touch.fire;
       const length = Math.max(1, Math.hypot(right, forward));
       const chord = `${right}:${forward}`;
       if (chord !== movementChord) {
@@ -211,8 +216,7 @@ export function createPlayerInput(
         abilities: {
           ...NO_ABILITIES,
           ...pressed,
-          peeHeld: fire && selected === 'pee',
-          vomitHeld: fire && selected === 'vomit',
+          peeHeld: peeHeld(),
           headPoopArmed: selected === 'trap',
         },
         ...(pad.active || touch.active
@@ -234,7 +238,6 @@ export function createPlayerInput(
       target.removeEventListener('blur', clear);
       document.removeEventListener('focusin', focus);
       target.removeEventListener('pointerdown', pointerDown);
-      target.removeEventListener('pointerup', pointerUp);
       target.removeEventListener('pointercancel', clear);
       target.removeEventListener('pointermove', pointerMove);
       target.removeEventListener('contextmenu', context);

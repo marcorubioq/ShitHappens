@@ -1,7 +1,7 @@
 import { isEditing } from './player-input';
 import type { createPlayerInput } from './player-input';
+import type { Ability } from '@sh/shared';
 
-export type TouchSkill = 'pee' | 'vomit' | 'trap';
 const STICK_DEADZONE = 0.14;
 
 /** Radial dead zone; full deflection starts at the edge of the base. */
@@ -27,10 +27,8 @@ export function createTouchControls(actions: {
 }) {
   let active = matchMedia('(hover: none) and (pointer: coarse)').matches;
   let stick = { x: 0, y: 0 };
-  let firing: TouchSkill | null = null;
   function reset() {
     stick = { x: 0, y: 0 };
-    firing = null;
   }
   function setActive(value: boolean) {
     if (active === value) return;
@@ -60,20 +58,8 @@ export function createTouchControls(actions: {
     look(dx: number, dy: number) {
       if (actions.gameplay()) actions.look(dx, dy);
     },
-    press(skill: TouchSkill) {
-      if (!actions.gameplay()) return;
-      actions.input.selectSkill(skill);
-      if (skill === 'trap') actions.input.useAbility('trap');
-      else {
-        firing = skill;
-        if (skill === 'vomit') actions.input.useAbility('vomit');
-      }
-    },
-    release(skill: TouchSkill) {
-      if (firing === skill) firing = null;
-    },
-    dash() {
-      if (actions.gameplay()) actions.input.useAbility('dash');
+    press(ability: Ability) {
+      if (actions.gameplay()) actions.input.useAbility(ability);
     },
     jump() {
       if (actions.gameplay()) actions.input.pressJump();
@@ -90,7 +76,6 @@ export function createTouchControls(actions: {
       actions.input.setTouch({
         right: enabled ? stick.x : 0,
         forward: enabled ? -stick.y : 0,
-        fire: enabled && firing !== null,
         active: enabled,
       });
     },

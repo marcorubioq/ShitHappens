@@ -106,7 +106,7 @@ test('gamepad picks a map before continuing and never starts from a card', async
   ).toBeVisible();
 });
 
-test('gamepad moves, aims, jumps, charges/releases, disconnects safely and leaves keyboard usable', async ({
+test('gamepad moves, aims, jumps, attacks on the press, disconnects safely and leaves keyboard usable', async ({
   page,
 }) => {
   await virtualPad(page);
@@ -138,7 +138,6 @@ test('gamepad moves, aims, jumps, charges/releases, disconnects safely and leave
   await page.waitForTimeout(250);
   await expect(page.locator('.mouse-camera-hint')).toContainText('Mando');
   await tap(page, 0);
-  await tap(page, 12); // Pee selected directly.
   await expect(page.getByTestId('jumps')).toHaveText('1');
   const zoom = Number(await canvas.getAttribute('data-camera-zoom-target'));
   await setPad(page, [0, 0, 0, 1], [6]);
@@ -148,11 +147,9 @@ test('gamepad moves, aims, jumps, charges/releases, disconnects safely and leave
     )
     .toBeGreaterThan(zoom + 0.2);
   await setPad(page);
-  await expect(page.getByTestId('ability-pee')).toHaveAttribute(
-    'data-selected',
-    'true',
-  );
-  await setPad(page, undefined, [7]);
+  await page.waitForTimeout(250);
+  await tap(page, 7);
+  // Released, and still running.
   await expect(page.getByTestId('ability-pee')).toHaveClass(/active/);
   await page.evaluate(() => {
     (
@@ -160,38 +157,35 @@ test('gamepad moves, aims, jumps, charges/releases, disconnects safely and leave
     ).virtualPad.connected = false;
   });
   await expect(page.getByTestId('ability-pee')).not.toHaveClass(/active/);
-  await page.keyboard.press('KeyE');
-  await expect(page.getByTestId('ability-vomit')).toHaveAttribute(
-    'data-selected',
-    'true',
-  );
+  await setPad(page, undefined, [5]);
   await page.evaluate(() => {
     (
       window as unknown as { virtualPad: { connected: boolean } }
     ).virtualPad.connected = true;
   });
   await page.waitForTimeout(250);
-  // Reconnecting while holding RT does not fire until neutral.
-  await expect(
-    page.getByRole('progressbar', { name: 'Carga de vómito' }),
-  ).toHaveAttribute('aria-valuenow', '0');
+  // Reconnecting while holding RB does not fire until neutral.
+  await expect(page.getByTestId('ability-vomit')).toHaveAttribute(
+    'data-cooldown',
+    '0.00',
+  );
   await setPad(page);
   await page.waitForTimeout(250);
-  await setPad(page, undefined, [7]);
-  await expect
-    .poll(async () =>
-      Number(
-        await page
-          .getByRole('progressbar', { name: 'Carga de vómito' })
-          .getAttribute('aria-valuenow'),
-      ),
-    )
-    .toBeGreaterThan(25);
-  await setPad(page);
+  await setPad(page, undefined, [5]);
   await expect
     .poll(async () =>
       Number(
         await page.getByTestId('ability-vomit').getAttribute('data-cooldown'),
+      ),
+    )
+    .toBeGreaterThan(0);
+  await setPad(page);
+  await page.waitForTimeout(400);
+  await tap(page, 4);
+  await expect
+    .poll(async () =>
+      Number(
+        await page.getByTestId('ability-trap').getAttribute('data-cooldown'),
       ),
     )
     .toBeGreaterThan(0);

@@ -304,14 +304,8 @@ test('four abilities have windup, cooldowns, traps and reset correctly', async (
       'data-cooldown',
       '0.00',
     );
-  await page.keyboard.down('KeyQ');
-  await expect(page.getByTestId('ability-pee')).toHaveAttribute(
-    'data-selected',
-    'true',
-  );
-  await expect(page.locator('.combat-status')).not.toContainText('Chorro');
   await captureMouse(page);
-  await page.mouse.down({ button: 'left' });
+  await page.keyboard.press('KeyQ');
   await expect(
     page
       .getByRole('region', { name: 'Habilidades' })
@@ -319,8 +313,6 @@ test('four abilities have windup, cooldowns, traps and reset correctly', async (
   ).toBeVisible();
   await expect(page.locator('.combat-status')).toContainText('Chorro');
   await page.screenshot({ path: 'test-results/h3-channel.png' });
-  await page.keyboard.up('KeyQ');
-  await page.mouse.up({ button: 'left' });
   await expect
     .poll(async () =>
       Number(
@@ -328,11 +320,6 @@ test('four abilities have windup, cooldowns, traps and reset correctly', async (
       ),
     )
     .toBeGreaterThan(1);
-  await page.keyboard.press('KeyE');
-  await expect(page.getByTestId('ability-vomit')).toHaveAttribute(
-    'data-selected',
-    'true',
-  );
   await expect(page.getByTestId('ability-vomit')).toHaveAttribute(
     'data-cooldown',
     '0.00',
@@ -345,8 +332,7 @@ test('four abilities have windup, cooldowns, traps and reset correctly', async (
     'data-cooldown',
     '0.00',
   );
-  await captureMouse(page);
-  await page.mouse.click(780, 380);
+  await page.keyboard.press('KeyE');
   await expect
     .poll(async () =>
       Number(
@@ -355,17 +341,11 @@ test('four abilities have windup, cooldowns, traps and reset correctly', async (
     )
     .toBeGreaterThan(3);
   await page.waitForTimeout(450);
-  await page.keyboard.press('KeyR');
-  await expect(page.getByTestId('ability-trap')).toHaveAttribute(
-    'data-selected',
-    'true',
-  );
   await expect(page.getByTestId('ability-trap')).toHaveAttribute(
     'data-cooldown',
     '0.00',
   );
-  await captureMouse(page);
-  await page.mouse.click(780, 380);
+  await page.keyboard.press('KeyR');
   await expect
     .poll(async () =>
       Number(
@@ -422,17 +402,14 @@ test('liquid stream renders its curved flow, survives turns and drains after rel
   await page.mouse.down({ button: 'right' });
   await page.mouse.move(1040, 420, { steps: 12 });
   await page.mouse.up({ button: 'right' });
-  await page.keyboard.down('KeyQ');
   await captureMouse(page);
-  await page.mouse.down({ button: 'left' });
+  await page.keyboard.press('KeyQ');
   await expect(page.locator('.combat-status')).toContainText('Chorro');
   await page.waitForTimeout(700);
   await page.screenshot({ path: 'test-results/h3-liquid-arc.png' });
   await page.mouse.move(1120, 320);
   await page.waitForTimeout(300);
   await page.screenshot({ path: 'test-results/h3-liquid-turn.png' });
-  await page.keyboard.up('KeyQ');
-  await page.mouse.up({ button: 'left' });
   await expect(page.locator('.combat-status')).not.toContainText('Chorro');
   await page.waitForTimeout(1500);
   await page.screenshot({ path: 'test-results/h3-liquid-drained.png' });
@@ -463,9 +440,8 @@ test('vomit renders a chunky mouth burst, ground splats and clears on reset', as
   await page.mouse.down({ button: 'right' });
   await page.mouse.move(1040, 420, { steps: 12 });
   await page.mouse.up({ button: 'right' });
-  await page.keyboard.press('KeyE');
   await captureMouse(page);
-  await page.mouse.click(1040, 420);
+  await page.keyboard.press('KeyE');
   await expect
     .poll(async () =>
       Number(
@@ -491,7 +467,7 @@ test('vomit renders a chunky mouth burst, ground splats and clears on reset', as
   expect(errors).toEqual([]);
 });
 
-test('selecting R arms aerial head poop without clicking or spending cooldown on an empty landing', async ({
+test('R in the air arms the head poop without clicking or spending cooldown on an empty landing', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -502,8 +478,12 @@ test('selecting R arms aerial head poop without clicking or spending cooldown on
   await startMatch(page);
   await page.keyboard.press('KeyH');
   await grounded(page);
-  await page.keyboard.press('KeyR');
   await page.keyboard.press('Space');
+  await expect(page.getByTestId('state')).toHaveAttribute(
+    'data-state',
+    'airborne',
+  );
+  await page.keyboard.press('KeyR');
   await expect(page.locator('.combat-status')).toContainText('Mojón armado');
   await expect(page.getByTestId('ability-trap')).toHaveAttribute(
     'data-selected',
@@ -530,12 +510,10 @@ test('selecting R arms aerial head poop without clicking or spending cooldown on
   await expect(page.locator('.combat-status')).not.toContainText(
     'Mojón armado',
   );
-  // Still grounded until the jump starts; a click in the air drops nothing.
   await expect(page.getByTestId('jumps')).toHaveText('2');
   await grounded(page);
-  await page.keyboard.press('KeyR');
   await captureMouse(page);
-  await page.mouse.click(780, 380);
+  await page.keyboard.press('KeyR');
   await page.waitForTimeout(550);
   await page.keyboard.press('F2');
   await expect(page.getByTestId('trap-count')).toHaveText('1');
@@ -610,24 +588,20 @@ test('procedural character poses follow walking, airborne motion and attacks and
   await page.screenshot({ path: 'test-results/h4-anim-fall.png' });
   await grounded(page);
   await page.waitForTimeout(300);
-  await page.keyboard.press('KeyQ');
-  await page.mouse.move(780, 380);
   await captureMouse(page);
-  await page.mouse.down();
+  await page.keyboard.press('KeyQ');
   await expect(canvas).toHaveAttribute('data-character-animation', 'pee');
   await page.screenshot({ path: 'test-results/h4-anim-pee.png' });
-  await page.mouse.up();
+  // A second press cuts the stream.
+  await page.waitForTimeout(350);
+  await page.keyboard.press('KeyQ');
   await expect(canvas).toHaveAttribute('data-character-gesture', 'relief');
   await page.keyboard.press('KeyE');
-  await captureMouse(page);
-  await page.mouse.click(780, 380);
   await expect(canvas).toHaveAttribute('data-character-animation', 'vomit');
   await page.waitForTimeout(250);
   await page.screenshot({ path: 'test-results/h4-anim-vomit.png' });
   await page.waitForTimeout(700);
   await page.keyboard.press('KeyR');
-  await captureMouse(page);
-  await page.mouse.click(780, 380);
   await expect(canvas).toHaveAttribute('data-character-animation', 'trap');
   await page.screenshot({ path: 'test-results/h4-anim-trap.png' });
   await reset(page);

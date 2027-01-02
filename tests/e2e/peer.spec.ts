@@ -87,9 +87,8 @@ test('two WebRTC peers share authority, controls, rounds, rematch and host disco
     await expect(guest.getByTestId('jumps')).toHaveText('1');
     // Abilities are ignored while the character is off balance.
     await settled();
-    await guest.keyboard.press('KeyE');
     await captureMouse(guest);
-    await guest.mouse.click(800, 400);
+    await guest.keyboard.press('KeyE');
     await expect
       .poll(async () =>
         Number(

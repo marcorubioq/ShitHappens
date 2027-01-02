@@ -37,9 +37,8 @@ test('H and the interface button hide all overlays except usable skills and allo
   await expect(
     page.getByRole('button', { name: 'Peo', exact: true }),
   ).toBeVisible();
-  await page.keyboard.press('KeyE');
   await captureMouse(page);
-  await page.mouse.click(800, 400);
+  await page.keyboard.press('KeyE');
   await expect
     .poll(async () =>
       Number(
@@ -185,13 +184,8 @@ test('larger arena without ramps starts with holes, hides tuning and supports ca
   await page.mouse.down({ button: 'right' });
   await page.mouse.move(850, 400, { steps: 10 });
   await page.mouse.up({ button: 'right' });
-  await page.keyboard.press('KeyE');
-  await expect(page.getByTestId('ability-vomit')).toHaveAttribute(
-    'data-cooldown',
-    '0.00',
-  );
   await captureMouse(page);
-  await page.mouse.click(850, 400);
+  await page.keyboard.press('KeyE');
   await expect
     .poll(async () =>
       Number(

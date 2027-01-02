@@ -440,3 +440,11 @@ Alcance 1,6 m entre centros, delante del personaje (semiángulo 1,2 rad), sin pa
 ## Salto un 20 % más alto (2026-12-31)
 
 A petición de Adrian, `jumpHeight` pasa de 1,1 a 1,32 m con la misma escala de gravedad 1,4. Altura medida en test ≈1,28 m. Los tests de salto ajustan sus límites a la nueva altura; el de pulsación caducada pulsa más alto porque la caída ahora es más rápida al pasar por 1,6 m. Pendiente playtest humano, sobre todo en El Botín, donde el salto más alto facilita llegar a estaciones y muros.
+
+## Habilidades al apretar (2027-01-02)
+
+A petición de Adrian, toda habilidad sale al apretar su botón, sin seleccionar, mantener ni soltar. Reemplaza la selección con clic y la carga del vómito. PC: Q mear, E vomitar, R cagar, Shift peo; el clic izquierdo repite la última. Mando: RT/R2 mear, RB/R1 vomitar, LB/L1 cagar, B/○ peo; la cruceta también las lanza.
+
+Mear: una pulsación da el chorro completo (2 s) y otra lo corta; las repetidas en los primeros 0,3 s no cuentan. Vomitar sale siempre con la fuerza que antes tenía un toque: alcance 3 m e impulso 200 N·s. Cagar en suelo pone la trampa; en el aire deja armado el mojón para caer sobre una cabeza, y sigue armado hasta usar mear o vomitar. El cliente ya no envía `vomitHeld`; la simulación todavía lo acepta de versiones anteriores, por lo que el protocolo P2P no cambia.
+
+Con un enemigo agarrado, el mismo botón de agarrar lo patea al instante. Sin pulsarlo, la patada sale sola a los 2 s, como antes.
