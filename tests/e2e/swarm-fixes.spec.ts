@@ -75,15 +75,14 @@ test('swarm: Space/arrows operate the menu, reselecting a mode preserves setting
     page.getByRole('radio', { name: 'El Botín', exact: true }),
   ).toHaveAttribute('aria-checked', 'true');
   await selectBots(page, 8);
-  await menuStep(page, 'Rondas');
+  await menuStep(page, 'Partida');
   await page.getByLabel('Tiempo por ronda', { exact: true }).fill('150');
-  await menuStep(page, 'Revisión');
-  await page.getByRole('button', { name: 'Editar Modo', exact: true }).click();
   await page.getByRole('radio', { name: 'El Botín', exact: true }).click();
-  await page.getByRole('button', { name: 'GUARDAR ›', exact: true }).click();
-  await expect(page.locator('.summary')).toContainText('1 humano(s) + 8 bots');
-  await expect(page.locator('.summary')).toContainText('150 s');
   await menuStep(page, 'Jugadores');
+  await expect(page.locator('.match-line')).toContainText('150 s');
+  await expect(page.getByTestId('participant-summary')).toContainText(
+    '1 humano(s) + 8 bots',
+  );
   await page.getByLabel('Bots disponibles', { exact: true }).fill('14');
   await expect(
     page.getByLabel('Bots disponibles', { exact: true }),

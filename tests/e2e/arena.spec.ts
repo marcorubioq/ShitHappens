@@ -159,7 +159,7 @@ test('larger arena without ramps starts with holes, hides tuning and supports ca
       errors.push(m.text());
   });
   await page.goto('/');
-  await menuStep(page, 'Modo');
+  await menuStep(page, 'Partida');
   await expect(
     page.getByRole('radio', { name: 'Combate libre', exact: true }),
   ).toHaveAttribute('aria-checked', 'true');

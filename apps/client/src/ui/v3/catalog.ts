@@ -35,7 +35,7 @@ export const MODES = [
     map: 'Plataforma de entrenamiento',
   },
 ] as const;
-/** El Botín's maps, picked on the arena step. */
+/** El Botín's maps. */
 export const LOOT_MAP_CARDS: readonly {
   id: LootMap;
   name: string;
@@ -45,7 +45,8 @@ export const LOOT_MAP_CARDS: readonly {
   { id: 'tower', name: 'La torre central', image: 'map-loot-tower' },
   { id: 'zigzag', name: 'El zigzag', image: 'map-loot-zigzag' },
 ];
-export const STEPS = ['mode', 'players', 'map', 'rounds', 'review'] as const;
+/** With the start screen, at most three screens before a match. */
+export const STEPS = ['match', 'players'] as const;
 export type Step = (typeof STEPS)[number];
 export type Screen = Step | 'home' | 'settings' | 'credits';
 export interface MenuConfig {

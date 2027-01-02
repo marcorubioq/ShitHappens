@@ -76,16 +76,17 @@
   cursor: not-allowed;
 }
 .v3-menu {
-  min-height: 100dvh;
+  height: 100dvh;
 }
+/* The header and footer stay put; only the part between them may scroll. */
 .v3-menu .shell {
   max-width: 1600px;
   margin: auto;
-  min-height: 100dvh;
-  padding: clamp(24px, 5vw, 76px);
+  height: 100%;
+  padding: 24px clamp(20px, 4vw, 64px) max(16px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 16px;
   position: relative;
   overflow: hidden;
 }
@@ -108,11 +109,11 @@
 }
 .v3-menu header {
   border-bottom: 1px solid #454545;
-  padding-bottom: 20px;
+  padding-bottom: 12px;
 }
 .v3-menu footer {
   border-top: 1px solid #454545;
-  padding-top: 20px;
+  padding-top: 14px;
   margin-top: auto;
 }
 .v3-menu .brand {
@@ -301,39 +302,6 @@
   grid-template-columns: 1fr 1fr;
   gap: 18px;
 }
-.v3-menu .preview {
-  background: #292929;
-  border-radius: 8px;
-  padding: 20px;
-  min-height: 240px;
-  display: grid;
-  place-items: center;
-}
-.v3-menu .preview svg {
-  width: 100%;
-  max-height: 480px;
-}
-.v3-menu .summary {
-  display: grid;
-  gap: 1px;
-  background: #454545;
-  border: 1px solid #454545;
-  border-radius: 8px;
-  overflow: hidden;
-}
-.v3-menu .summary div {
-  background: var(--panel);
-  padding: 18px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
-.v3-menu .summary button {
-  background: transparent;
-  border: 0;
-  color: var(--acid);
-}
 .v3-menu .settings {
   max-width: 750px;
   display: grid;
@@ -353,18 +321,6 @@
 .v3-menu .note {
   font-size: 13px;
   color: var(--muted);
-}
-.v3-menu .maplist {
-  display: grid;
-  gap: 12px;
-}
-.v3-menu .maplist .card {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.v3-menu .maplist h2 {
-  font-size: 28px;
 }
 .v3-menu .looks {
   display: flex;
@@ -437,9 +393,6 @@
   }
   .v3-menu .num {
     font-size: 36px;
-  }
-  .v3-menu footer {
-    flex-wrap: wrap;
   }
   .v3-menu .slots {
     grid-template-columns: repeat(4, 1fr);
@@ -578,14 +531,14 @@
   font-family: Arial, sans-serif;
   font-weight: 400;
 }
-.v3-menu .preview img {
-  width: 100%;
-  max-height: 440px;
-  object-fit: contain;
-  border-radius: 5px;
-}
 .v3-menu .screen {
   flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  /* Room for the focus outlines, which the scroll area would cut. */
+  margin: 0 -14px;
+  padding: 10px 14px;
 }
 .v3-menu .hero-art img {
   display: block;
@@ -659,9 +612,6 @@
   .v3-menu .capacity-number {
     font-size: 36px;
   }
-  .v3-menu .summary div {
-    flex-wrap: wrap;
-  }
   .v3-menu .btn {
     max-width: 100%;
   }
@@ -670,7 +620,7 @@
 .v3-menu .gamepad-hint {
   color: var(--muted, #b7b7ad);
   font-size: 12px;
-  margin: 0 0 16px;
+  margin: 0;
 }
 .v3-menu :focus-visible {
   outline: 3px solid #d2ff00;
@@ -730,13 +680,187 @@
   }
 }
 
-/* Phones held sideways: one screen per step, with the footer always at hand. */
+/* Match and players screens: two steps, sized to fit without scrolling. */
+.v3-menu .screen:not(.hero) h1 {
+  font-size: clamp(30px, 4vw, 54px);
+  margin-bottom: 10px;
+}
+.v3-menu h2.eyebrow {
+  font-size: 12px;
+  font-style: normal;
+  letter-spacing: 0.16em;
+  margin: 10px 0 6px;
+}
+.v3-menu h3 {
+  font: italic 900 clamp(19px, 2vw, 28px) var(--display);
+  text-transform: uppercase;
+  margin: 0;
+}
+.v3-menu .card.selected h3 {
+  color: var(--acid);
+}
+.v3-menu .modes .card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+}
+.v3-menu .modes .card > img {
+  width: 64px;
+  height: 64px;
+  margin: 0;
+  flex: none;
+  object-fit: contain;
+}
+.v3-menu .modes .card p {
+  font-size: 14px;
+  line-height: 1.3;
+  margin: 4px 0 0;
+}
+.v3-menu .maps .card {
+  padding: 8px;
+}
+.v3-menu .maps .card > img {
+  height: clamp(80px, 15vh, 210px);
+  margin-bottom: 8px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.v3-menu .maps .card:not(button):hover {
+  transform: none;
+}
+.v3-menu footer .btn {
+  font-size: clamp(20px, 2.4vw, 28px);
+  min-height: 54px;
+  padding-block: 8px;
+}
+.v3-menu .screen .note {
+  margin: 10px 0 0;
+}
+.v3-menu .match-line {
+  color: var(--ink);
+  margin: 0 0 12px;
+}
+.v3-menu .lobby {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  align-items: start;
+}
+.v3-menu .lobby > div {
+  min-width: 0;
+}
+.v3-menu .screen .selector {
+  padding: 6px 20px;
+}
+.v3-menu .lobby [data-testid='participant-summary'] {
+  margin: 10px 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v3-menu .slots {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  max-width: none;
+  margin: 0;
+}
+.v3-menu .slot {
+  height: 104px;
+  padding: 8px 2px;
+  border: 1px solid transparent;
+  overflow: hidden;
+}
+.v3-menu .slot.human-slot {
+  border-color: var(--acid);
+}
+.v3-menu .slot.empty {
+  background: none;
+  border: 1px dashed #454545;
+}
+.v3-menu .slot img {
+  height: 56px;
+}
+.v3-menu .slot span {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v3-menu .slot small {
+  font-size: 9px;
+}
+.v3-menu .looks {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.v3-menu .looks .eyebrow {
+  grid-column: 1 / -1;
+}
+.v3-menu .looks .card {
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 4px;
+  text-align: center;
+}
+.v3-menu .looks .card span {
+  font-size: 12px;
+  line-height: 1.1;
+}
+.v3-menu .looks .card > img {
+  height: 60px;
+}
+.v3-menu .lobby .invite-inline {
+  margin-top: 16px;
+  padding-top: 12px;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+/* Tablets held upright: the three modes need the full card width. */
+@media (min-width: 751px) and (max-width: 1100px) and (min-height: 501px) {
+  .v3-menu .modes .card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+}
+@media (max-width: 750px) {
+  .v3-menu .modes .card > img {
+    width: 56px;
+    height: 56px;
+  }
+  .v3-menu .maps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .v3-menu .maps h3 {
+    font-size: 15px;
+  }
+  .v3-menu .lobby {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .v3-menu .slot {
+    height: 78px;
+  }
+  .v3-menu .slot img {
+    height: 42px;
+  }
+  .v3-menu .slot span {
+    font-size: 9px;
+  }
+}
+
+/* Phones held sideways. */
 @media (max-height: 500px) and (orientation: landscape) {
   .v3-menu .shell {
     gap: 10px;
     padding: 12px max(20px, env(safe-area-inset-right)) 0
       max(20px, env(safe-area-inset-left));
-    overflow: visible;
   }
   .v3-menu .gamepad-hint {
     display: none;
@@ -751,12 +875,7 @@
     height: 12px;
   }
   .v3-menu footer {
-    position: sticky;
-    bottom: 0;
-    z-index: 6;
-    flex-wrap: nowrap;
     padding: 8px 0 max(8px, env(safe-area-inset-bottom));
-    background: var(--bg);
   }
   .v3-menu .btn {
     font-size: 19px;
@@ -767,8 +886,7 @@
     font-size: 28px;
     margin-bottom: 6px;
   }
-  .v3-menu h2,
-  .v3-menu .maplist h2 {
+  .v3-menu h2 {
     font-size: 19px;
   }
   .v3-menu p {
@@ -801,48 +919,95 @@
     padding: 10px 14px;
   }
   .v3-menu .looks {
-    margin: 6px 0;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 4px;
   }
   .v3-menu .looks .card {
-    padding: 4px 12px 4px 6px;
+    padding: 4px 1px;
+  }
+  .v3-menu .looks .card span {
+    display: none;
   }
   .v3-menu .card > img {
     height: 74px;
     margin-bottom: 6px;
   }
   .v3-menu .looks .card > img {
-    width: 36px;
+    width: 100%;
     height: 44px;
     margin: 0;
   }
-  .v3-menu .maplist {
+  .v3-menu .screen {
+    padding: 4px 14px;
+  }
+  .v3-menu .screen:not(.hero) h1 {
+    display: none;
+  }
+  .v3-menu h2.eyebrow {
+    font-size: 10px;
+    margin: 4px 0 3px;
+  }
+  .v3-menu h3 {
+    font-size: 16px;
+  }
+  .v3-menu .modes .card {
     gap: 8px;
+    padding: 4px 10px;
   }
-  .v3-menu .preview {
-    min-height: 0;
-    padding: 8px;
+  .v3-menu .modes .card > img {
+    width: 36px;
+    height: 36px;
   }
-  .v3-menu .preview img {
-    max-height: 170px;
+  .v3-menu .modes .card p {
+    display: none;
+  }
+  .v3-menu .maps .card {
+    padding: 4px;
+  }
+  .v3-menu .maps .card > img {
+    height: 50px;
+    margin-bottom: 2px;
+  }
+  .v3-menu .lobby {
+    gap: 18px;
+  }
+  .v3-menu .lobby [data-testid='participant-summary'] {
+    margin: 5px 0;
+  }
+  .v3-menu .match-line {
+    margin: 0 0 5px;
   }
   .v3-menu .slots {
-    grid-template-columns: repeat(13, minmax(0, 1fr));
-    gap: 5px;
-    margin: 6px 0;
-    max-width: none;
+    gap: 4px;
   }
   .v3-menu .slot {
-    padding: 5px 2px;
+    height: 52px;
+    padding: 3px 1px;
   }
   .v3-menu .slot img {
-    height: 38px;
+    height: 28px;
   }
   .v3-menu .slot span {
     font-size: 9px;
-    letter-spacing: 0;
   }
-  .v3-menu .selector {
-    padding: 6px 14px;
+  .v3-menu footer .btn {
+    font-size: 19px;
+    min-height: 44px;
+  }
+  .v3-menu .screen .selector {
+    padding: 2px 12px;
+  }
+  .v3-menu .selector > div:first-child {
+    display: flex;
+    align-items: center;
+  }
+  .v3-menu .selector > div:last-child {
+    white-space: nowrap;
+  }
+  .v3-menu .maps + h2.eyebrow {
+    visibility: hidden;
+    height: 4px;
+    margin: 0;
   }
   .v3-menu .selector button {
     height: 44px;
@@ -850,6 +1015,7 @@
   .v3-menu .num,
   .v3-menu .capacity-number {
     font-size: 30px;
+    width: 70px;
   }
   .v3-menu .invite-inline {
     flex-direction: row;
@@ -860,13 +1026,21 @@
   .v3-menu .invite-actions {
     flex-wrap: nowrap;
   }
-  .v3-menu .summary div {
-    flex-wrap: nowrap;
-    padding: 0 12px;
+  .v3-menu .invite-actions .btn {
+    font-size: 15px;
+    padding: 8px 14px;
+    white-space: nowrap;
   }
-  .v3-menu .summary button {
-    min-height: 40px;
-    padding: 0 8px;
+  .v3-menu .join-inline .room-code {
+    width: 110px;
+    font-size: 16px;
+  }
+  .v3-menu .lobby .invite-inline {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .v3-menu .lobby .invite-inline p {
+    display: none;
   }
 }
 /* Why a room closed: always in view, also on a tablet scrolled elsewhere. */

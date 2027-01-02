@@ -59,7 +59,7 @@ test('four real peers keep capacity and stable slots after guests leave; guests 
         exact: true,
       }),
     ).toBeDisabled();
-    await menuStep(guest, 'Modo');
+    await menuStep(guest, 'Partida');
     for (const control of await guest.getByRole('radio').all())
       await expect(control).toBeDisabled();
     await readyPlayers(guest);
