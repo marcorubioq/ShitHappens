@@ -60,10 +60,19 @@ const idle = (): NetworkStatus => ({
 /** A reliable channel this far behind cannot catch up, so the player is dropped. */
 const MAX_CONTROL_QUEUE = 524_288;
 /**
- * About one trimmed frame with 13 participants. State waiting here is already
+ * About two trimmed frames with 13 participants. State waiting here is already
  * old: past this, skip it and let a later, newer one go instead.
  */
-const MAX_STATE_QUEUE = 16_384;
+const MAX_STATE_QUEUE = 4096;
+/** A free hosting plan puts the room server to sleep; waking it takes a while. */
+const SLEEPY_SERVER_MS = 75_000;
+const LOCAL_SERVER_MS = 10_000;
+const PING_MS = 1000;
+/** Silence after which a player counts as gone. */
+const SILENCE_MS = 12_000;
+/** Loading a match can freeze a slow PC or phone for a good while. */
+const LOADING_SILENCE_MS = 45_000;
+const LOADING_MS = 60_000;
 export class PeerRoom {
   private ws: WebSocket | null = null;
   private readonly links = new Map<string, Link>();
@@ -75,6 +84,8 @@ export class PeerRoom {
   private timer: ReturnType<typeof setInterval> | null = null;
   private cancelOpen: ((message?: string) => void) | null = null;
   private opening: ReturnType<typeof setTimeout> | null = null;
+  private startedAt = -Infinity;
+  private checkedAt = 0;
   constructor(
     private readonly hooks: {
       message: (message: PeerMessage, id: string) => void;
@@ -143,6 +154,7 @@ export class PeerRoom {
     } else this.status.settings = structuredClone(settings);
   }
   playing() {
+    this.startedAt = performance.now();
     this.status.phase = 'playing';
     if (this.status.role === 'host')
       this.signal({ type: 'phase', playing: true });
@@ -180,9 +192,18 @@ export class PeerRoom {
       this.ws = ws;
       this.cancelOpen = (message = 'Conexión de sala cancelada.') =>
         reject(new Error(message));
-      this.opening = setTimeout(() => {
-        this.signalFailure('No responde el servidor de salas.');
-      }, 10000);
+      const remote = url.startsWith('wss:');
+      const waking = setTimeout(() => {
+        if (this.ws === ws && this.opening && remote)
+          this.status.message =
+            'Despertando el servidor de salas. Puede tardar un minuto...';
+      }, 4000);
+      this.opening = setTimeout(
+        () => {
+          this.signalFailure('No responde el servidor de salas.');
+        },
+        remote ? SLEEPY_SERVER_MS : LOCAL_SERVER_MS,
+      );
       ws.onopen = () =>
         this.signal({
           type: role === 'host' ? 'create' : 'join',
@@ -190,11 +211,11 @@ export class PeerRoom {
           capacity: settings?.capacity ?? (settings ? settings.bots + 2 : 4),
         });
       ws.onerror = () => {
-        if (this.ws === ws)
+        if (this.ws === ws && !this.survivesWithoutServer())
           this.signalFailure('No se pudo conectar al servidor de salas.');
       };
       ws.onclose = () => {
-        if (this.ws === ws)
+        if (this.ws === ws && !this.survivesWithoutServer())
           this.signalFailure('Se cerró el servicio de salas.');
       };
       ws.onmessage = (e) => {
@@ -211,6 +232,8 @@ export class PeerRoom {
             return;
           }
           if (m.type === 'left') {
+            // If the host really left, its channels close too.
+            if (this.survivesWithoutServer()) return;
             this.signalFailure(String(m.message));
             return;
           }
@@ -223,6 +246,7 @@ export class PeerRoom {
             )
               throw new Error('Sala incompatible');
             if (this.opening) clearTimeout(this.opening);
+            clearTimeout(waking);
             this.opening = null;
             this.cancelOpen = null;
             this.status.selfId = m.id;
@@ -245,19 +269,11 @@ export class PeerRoom {
               ),
             ];
             if (role === 'guest') this.makePeer('player-0', false);
-            this.timer = setInterval(() => {
-              const now = performance.now();
-              for (const [id, link] of this.links) {
-                if (link.ready && now - link.seen > 10000)
-                  this.drop(id, 'El jugador dejo de responder.');
-                else if (link.ready) {
-                  const token = Date.now();
-                  if (!link.ping || now - link.ping.sentAt > 10000)
-                    link.ping = { token, sentAt: now };
-                  this.send({ type: 'ping', time: token }, true, id);
-                }
-              }
-            }, 1000);
+            this.checkedAt = performance.now();
+            this.timer = setInterval(
+              () => this.checkLinks(performance.now()),
+              PING_MS,
+            );
             resolve();
           } else if (m.type === 'roster') {
             if (
@@ -326,6 +342,36 @@ export class PeerRoom {
         });
       };
     });
+  }
+  /**
+   * The server only introduces players. Once they are connected to each other,
+   * losing it must not end the match; the room just stops taking new people.
+   */
+  private survivesWithoutServer(): boolean {
+    if (![...this.links.values()].some((link) => link.ready)) return false;
+    this.ws = null;
+    this.status.message = this.signalingError =
+      'Sin servidor de salas: la partida sigue, pero nadie más puede entrar.';
+    return true;
+  }
+  private checkLinks(now: number) {
+    // After our own freeze their messages are still waiting to be read.
+    const frozen = now - this.checkedAt > PING_MS * 3;
+    this.checkedAt = now;
+    const limit =
+      now - this.startedAt < LOADING_MS ? LOADING_SILENCE_MS : SILENCE_MS;
+    for (const [id, link] of this.links) {
+      if (!link.ready) continue;
+      if (frozen) link.seen = now;
+      if (now - link.seen > limit) {
+        this.drop(id, 'El jugador dejó de responder.');
+        continue;
+      }
+      const token = Date.now();
+      if (!link.ping || now - link.ping.sentAt > 10000)
+        link.ping = { token, sentAt: now };
+      this.send({ type: 'ping', time: token }, true, id);
+    }
   }
   private refresh() {
     if (!this.status.role) return;
@@ -420,6 +466,7 @@ export class PeerRoom {
       channel.close();
       return;
     }
+    channel.binaryType = 'arraybuffer';
     channel.onopen = () => {
       if (
         this.links.get(id) !== link ||
@@ -445,7 +492,8 @@ export class PeerRoom {
       this.hooks.roster?.();
     };
     channel.onmessage = (e) => {
-      if (typeof e.data !== 'string') return;
+      if (typeof e.data !== 'string' && !(e.data instanceof ArrayBuffer))
+        return;
       link.seen = performance.now();
       const m = decodePeerMessage(e.data, link.base);
       if (!m) {
@@ -479,14 +527,20 @@ export class PeerRoom {
       this.hooks.message(m, id);
     };
     channel.onclose = () => {
-      if (this.links.get(id) === link) this.drop(id, 'El jugador salió.');
+      if (this.links.get(id) === link)
+        this.drop(
+          id,
+          this.status.role === 'guest'
+            ? 'El anfitrión salió de la sala.'
+            : 'El jugador salió.',
+        );
     };
     channel.onerror = () => {
       if (this.links.get(id) === link) this.drop(id, 'Error en la conexión.');
     };
   }
   send(message: PeerMessage, reliable = false, to?: string) {
-    const text = encodePeerMessage(message);
+    const data = encodePeerMessage(message);
     for (const [id, link] of this.links) {
       if (to && to !== id) continue;
       const channel = reliable ? link.control : link.state;
@@ -499,7 +553,8 @@ export class PeerRoom {
         continue;
       }
       try {
-        channel.send(text);
+        if (typeof data === 'string') channel.send(data);
+        else channel.send(data);
       } catch {
         this.drop(id, 'No se pudo enviar la partida.');
       }
@@ -532,6 +587,11 @@ export class PeerRoom {
       return;
     }
     this.closeLink(id);
+    // The server's next list would leave them out; without it, do it here.
+    if (!this.ws)
+      this.status.players = (this.status.players ?? []).filter(
+        (p) => p.id !== id,
+      );
     this.signal({ type: 'drop', peerId: id });
     this.refresh();
     this.hooks.roster?.();

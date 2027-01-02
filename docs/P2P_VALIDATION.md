@@ -62,3 +62,17 @@ Capturas ignoradas bajo test-results: `p2p-host-lobby.png`, `p2p-guest-play.png`
 H5 parcial y pendiente de revisión humana. Siguiente validación: dos PCs/redes reales con señalización accesible y TURN, medir latencia/volumen y sensación del invitado; después evaluar predicción y cuatro humanos. Sin nuevo ZIP, push, merge o despliegue.
 
 Comprobación final tras ordenar cancelación/limpieza de conexiones y lectura de entorno: lint, typecheck/build y suite completa de 124 tests correctos. Caso P2P con retraso/pérdida y salida de invitado repetido sobre el build final: 1/1 correcto en test-results/h5-peer-lifecycle-final. Frontend y health de señalización responden HTTP 200; ambos servicios quedan activos localmente para prueba del usuario.
+
+## Estados binarios y sala llena (2027-01-02, protocolo 16)
+
+Los estados recortados van en binario (`packages/shared/src/peer-wire.ts`): torso y extremidades como enteros, el resto como JSON comprimido. Los estados completos y los mensajes de control siguen en JSON. El servidor de salas solo presenta a los jugadores: si se cae, los ya conectados siguen.
+
+Para llenar una sala con clientes reales y medirla:
+
+```
+npm run signal
+npm run preview
+npx tsx scripts/diagnostics/peer-room.mts --humans 10 --bots 3 --seconds 30
+```
+
+Con `--channel msedge --headed` usa el navegador y la GPU del PC. Todos los clientes comparten ese equipo: no mide internet, y los FPS de los invitados no representan un PC propio.

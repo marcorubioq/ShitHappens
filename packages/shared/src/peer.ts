@@ -7,6 +7,8 @@ import { isLook, validateLooks } from './look';
 import type { Look } from './look';
 import { validateLoot } from './loot';
 import { validateCombat } from './combat';
+import { packFrame, unpackFrame } from './peer-wire';
+import type { WirePose } from './peer-wire';
 import { isLootMap } from './factory-arena';
 import type { LootMap } from './factory-arena';
 import type {
@@ -22,7 +24,7 @@ import type {
 import type { BodySnapshot } from './index';
 import type { MatchConfig } from './match';
 
-export const PEER_VERSION = 15;
+export const PEER_VERSION = 16;
 export const MAX_PEER_MESSAGE = 120_000;
 export interface RoomSettings {
   capacity?: number;
@@ -132,11 +134,9 @@ function trimSnapshot(s: TrainingSnapshot) {
         jointError: undefined,
         bodies: undefined,
         joints: undefined,
-        body: { ...p.character.body, id: undefined },
-        limbs: p.character.limbs.map(({ position, rotation }) => ({
-          position,
-          rotation,
-        })),
+        // Poses travel in binary; see peer-wire.ts.
+        body: undefined,
+        limbs: undefined,
       },
     })),
   };
@@ -147,7 +147,10 @@ type TrimmedSnapshot = ReturnType<typeof trimSnapshot>;
 function restoreSnapshot(
   s: TrimmedSnapshot,
   base: TrainingSnapshot,
+  poses: readonly WirePose[],
 ): TrainingSnapshot {
+  if (poses.length !== s.participants.length)
+    throw new RangeError('Invalid frame');
   const known = new Map(base.participants.map((p) => [p.id, p]));
   const zero = () => ({ x: 0, y: 0, z: 0 });
   return {
@@ -163,7 +166,8 @@ function restoreSnapshot(
         return { ...p, name, color };
       }),
     },
-    participants: s.participants.map((p): ParticipantSnapshot => {
+    participants: s.participants.map((p, index): ParticipantSnapshot => {
+      const pose = poses[index]!;
       const { name, color, isBot, character } = known.get(p.id)!;
       return {
         ...p,
@@ -179,8 +183,8 @@ function restoreSnapshot(
           jointError: 0,
           bodies: character.bodies,
           joints: character.joints,
-          body: { ...p.character.body, id: character.body.id },
-          limbs: p.character.limbs.map((limb, i): BodySnapshot => ({
+          body: { ...pose.body, id: character.body.id },
+          limbs: pose.limbs.map((limb, i): BodySnapshot => ({
             ...limb,
             id: character.limbs[i]!.id,
             velocity: zero(),
@@ -191,23 +195,30 @@ function restoreSnapshot(
   } as TrainingSnapshot;
 }
 
-/** Character config is sent once per full frame, instead of once for every articulated body. */
-export function encodePeerMessage(message: PeerMessage): string {
+/**
+ * Trimmed frames are binary. Full frames and the rest are JSON, with the
+ * character config once per frame instead of once for every participant.
+ */
+export function encodePeerMessage(
+  message: PeerMessage,
+): string | Uint8Array<ArrayBuffer> {
   if (
     (message.type === 'start' || message.type === 'frame') &&
     !message.frame.full
-  )
-    return JSON.stringify(
-      {
-        version: PEER_VERSION,
-        ...message,
-        frame: {
-          ...message.frame,
-          snapshot: trimSnapshot(message.frame.snapshot),
+  ) {
+    const { snapshot } = message.frame;
+    return packFrame(
+      PEER_VERSION,
+      JSON.stringify(
+        {
+          ...message,
+          frame: { ...message.frame, snapshot: trimSnapshot(snapshot) },
         },
-      },
-      rounded,
+        rounded,
+      ),
+      snapshot.participants.map((p) => p.character),
     );
+  }
   if (message.type === 'start' || message.type === 'frame') {
     const snapshot = message.frame.snapshot,
       config = snapshot.participants[0]!.character.config;
@@ -284,19 +295,23 @@ function validCharacter(body: CharacterSnapshot) {
 }
 /** 'stale' is a valid trimmed frame whose full frame has not arrived yet. */
 export function decodePeerMessage(
-  text: string,
+  data: string | ArrayBuffer | Uint8Array,
   base: PeerFrame | null = null,
 ): PeerMessage | { type: 'stale' } | null {
-  if (text.length > MAX_PEER_MESSAGE) return null;
+  const size = typeof data === 'string' ? data.length : data.byteLength;
+  if (size > MAX_PEER_MESSAGE) return null;
   try {
-    const m = JSON.parse(text);
-    if (m?.version !== PEER_VERSION) return null;
+    const packed =
+      typeof data === 'string' ? null : unpackFrame(data, PEER_VERSION);
+    const m = JSON.parse(packed ? packed.rest : (data as string));
+    // Binary frames carry the version in their header.
+    if (packed ? m?.type !== 'frame' : m?.version !== PEER_VERSION) return null;
     if (m.type === 'settings') {
       validateRoomSettings(m.settings);
       return m;
     }
     if (m.type === 'input' || m.type === 'action') {
-      if (!Number.isSafeInteger(m.epoch) || m.epoch < 1 || text.length > 2000)
+      if (!Number.isSafeInteger(m.epoch) || m.epoch < 1 || size > 2000)
         return null;
       validateInput(m.input);
       return m;
@@ -316,6 +331,8 @@ export function decodePeerMessage(
       !Number.isSafeInteger(frame?.revision) ||
       frame.revision < 0 ||
       typeof frame.full !== 'boolean' ||
+      // Trimmed frames are always binary, full ones never are.
+      frame.full === !!packed ||
       (m.type === 'start' && !frame.full)
     )
       return null;
@@ -323,7 +340,7 @@ export function decodePeerMessage(
       return { type: 'stale' };
     const s: TrainingSnapshot = frame.full
         ? frame.snapshot
-        : restoreSnapshot(frame.snapshot, base!.snapshot),
+        : restoreSnapshot(frame.snapshot, base!.snapshot, packed!.poses),
       config: CharacterConfig = frame.full
         ? frame.config
         : base!.snapshot.participants[0]!.character.config;

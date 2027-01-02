@@ -86,6 +86,7 @@ function buildNavigation(layout: FactoryLayout) {
   }
   return {
     canTraverse,
+    canStand: (at: Vector3) => layout.walkable(at.x, at.z, at.y - 0.7, 0.35),
     nodes,
     links,
     height: (x: number, z: number) => layout.height(x, z),
