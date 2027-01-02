@@ -318,41 +318,6 @@ export function createVaivenView(scene: THREE.Scene, layout: FactoryLayout) {
     return { cannon, pipe, ball, lane, lanePaint };
   });
 
-  // Over the local carrier, pointing at the open end.
-  const guidePaint = material(
-    new THREE.MeshBasicMaterial({ depthTest: false, transparent: true }),
-  );
-  const outline = material(
-    new THREE.MeshBasicMaterial({
-      color: '#1d1822',
-      depthTest: false,
-      transparent: true,
-    }),
-  );
-  const arrowShape = new THREE.Shape();
-  arrowShape.moveTo(0.62, 0);
-  for (const [x, y] of [
-    [0.1, 0.42],
-    [0.1, 0.17],
-    [-0.5, 0.17],
-    [-0.5, -0.17],
-    [0.1, -0.17],
-    [0.1, -0.42],
-  ] as const)
-    arrowShape.lineTo(x, y);
-  const arrowGeometry = geometry(
-    new THREE.ShapeGeometry(arrowShape).rotateX(-Math.PI / 2),
-  );
-  const guide = group();
-  for (const [paint, size, order] of [
-    [outline, 1.22, 20],
-    [guidePaint, 1, 21],
-  ] as const) {
-    const mesh = new THREE.Mesh(arrowGeometry, paint);
-    mesh.scale.setScalar(size);
-    mesh.renderOrder = order;
-    guide.add(mesh);
-  }
   // Over the loot, seen through walls from anywhere.
   const markerPaint = material(
     new THREE.MeshBasicMaterial({
@@ -479,17 +444,6 @@ export function createVaivenView(scene: THREE.Scene, layout: FactoryLayout) {
       const self = snapshot.participants[0]!;
       const item = snapshot.loot!.items[0]!;
       const mine = item.carrierId === self.id && !self.respawning;
-      const target = ends.find((e) => e.id === info.active)!;
-      guide.visible = mine;
-      if (mine) {
-        const p = self.character.body.position;
-        guide.position.set(p.x, p.y + 1.75 + 0.06 * Math.sin(time * 5), p.z);
-        guide.rotation.y = Math.atan2(
-          -(target.position.z - p.z),
-          target.position.x - p.x,
-        );
-        guidePaint.color.copy(info.warning && blink ? WHITE : target.color);
-      }
       const carrier = snapshot.participants.find(
         (p) => p.id === item.carrierId,
       );

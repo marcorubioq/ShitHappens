@@ -4,7 +4,7 @@
 
 - Cuarto mapa de El Botín, a partir del dibujo de Adrian: centro giratorio con la caca, trampolines, ascensores, lanzadores y un baño en cada extremo.
 - Solo un baño está abierto a la vez. Cambia con cada entrega o a los 25 s, con aviso de 5 s: cartel, cuenta regresiva, sonido y parpadeo del baño que viene.
-- Ayudas: rayo de luz y letra de color en el baño abierto, tapa que se abre y se cierra, flechas en las rampas, flecha sobre quien lleva la caca y marca sobre la caca.
+- Ayudas: rayo de luz y letra de color en el baño abierto, tapa que se abre y se cierra, flechas en las rampas y marca sobre la caca.
 - Sonidos propios generados por código (cambio a A, cambio a B, aviso, lanzador y ascensor).
 - Modelo hecho en Blender con un script reproducible (`scripts/assets/vaiven-model.py`), sin texturas.
 - La barra y la hélice giran suaves también para los invitados, en todos los mapas.

@@ -54,7 +54,7 @@ export function LootHud({
         ? `¡Caca depositada! +${NORMAL_LOOT_POINTS} puntos`
         : item.carrierId === actor.id
           ? open
-            ? `Sigue la flecha: lleva la caca al baño ${open.letter}`
+            ? `Lleva la caca al baño ${open.letter}`
             : 'Lleva la caca al inodoro norte o sur'
           : item.state === 'recovery_pending'
             ? `Recuperando caca - ${item.recoveryRemaining.toFixed(1)} s`
