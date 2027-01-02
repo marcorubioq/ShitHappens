@@ -7,6 +7,7 @@ import {
 } from './menu-controls';
 import { captureMouse } from './camera-controls';
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 test('two WebRTC peers share authority, controls, rounds, rematch and host disconnect', async ({
   browser,
@@ -241,5 +242,60 @@ test('two peers tolerate delayed state packets with bots and return cleanly to t
   } finally {
     await a.close();
     await b.close();
+  }
+});
+
+test('a match goes on when the room server disappears', async ({ browser }) => {
+  test.setTimeout(90000);
+  const contexts = [await browser.newContext(), await browser.newContext()];
+  const errors: string[] = [];
+  const cut: (() => Promise<void>)[] = [];
+  try {
+    const pages = [];
+    for (const context of contexts) {
+      const page = await context.newPage();
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.routeWebSocket('**/signal', (socket) => {
+        socket.connectToServer();
+        cut.push(() => socket.close({ code: 1001, reason: 'Restart' }));
+      });
+      await page.goto('/');
+      await readyPlayers(page);
+      pages.push(page);
+    }
+    const [host, guest] = pages as [Page, Page];
+    await host.getByRole('button', { name: 'CREAR SALA', exact: true }).click();
+    await expect(host.getByTestId('room-code')).toHaveText(/^[A-F0-9]{6}$/);
+    await guest
+      .getByLabel('Código de sala', { exact: true })
+      .fill(await host.getByTestId('room-code').innerText());
+    await guest.getByRole('button', { name: 'UNIRSE', exact: true }).click();
+    await expect(
+      host.locator('[data-testid="lobby-slot"][data-human="true"]'),
+    ).toHaveCount(2, { timeout: 25000 });
+    await expect(host.getByTestId('peer-status')).toContainText('Sala lista', {
+      timeout: 25000,
+    });
+    await selectBots(host, 0);
+    await selectArena(host, 'flat');
+    await startMatch(host);
+    await guest.getByLabel('Estado de partida', { exact: true }).waitFor();
+    await guest.keyboard.press('KeyH');
+    for (const close of cut) await close();
+    const tick = async () =>
+      Number(await guest.getByTestId('tick').innerText());
+    const before = await tick();
+    await expect.poll(tick, { timeout: 15000 }).toBeGreaterThan(before + 60);
+    await guest.keyboard.press('Space');
+    await expect(guest.getByTestId('jumps')).toHaveText('1');
+    // The guest leaving is still noticed, without the server telling.
+    await contexts[1]!.close();
+    await host.keyboard.press('KeyH');
+    await expect(
+      host.locator('[data-testid="participant"][data-bot="true"]'),
+    ).toHaveCount(1, { timeout: 20000 });
+    expect(errors).toEqual([]);
+  } finally {
+    for (const context of contexts) await context.close();
   }
 });

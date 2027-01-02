@@ -55,13 +55,21 @@ const rawStatus = (target, host = url.host) =>
 assert.equal(await rawStatus('/%2e%2e%5cLEEME.txt'), 403);
 assert.equal(await rawStatus('/', 'outside.invalid'), 403);
 
-const browser = await chromium.launch();
+const browser = await chromium.launch(
+  process.env.BROWSER_CHANNEL
+    ? { channel: process.env.BROWSER_CHANNEL }
+    : process.env.BROWSER_PATH
+      ? { executablePath: process.env.BROWSER_PATH }
+      : {},
+);
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const errors = [],
   external = [];
 page.on('pageerror', (error) => errors.push(error.message));
 await page.route('**/*', (route) => {
   const target = new URL(route.request().url());
+  // Waking the shared room server is the only request that leaves the PC.
+  if (target.pathname === '/health') return route.abort();
   if (target.origin !== url.origin) {
     external.push(target.href);
     return route.abort();
@@ -70,33 +78,19 @@ await page.route('**/*', (route) => {
 });
 try {
   await page.goto(base);
-  assert.equal(
-    await page
-      .getByRole('radio', { name: '12 bots', exact: true })
-      .getAttribute('aria-checked'),
-    'true',
-  );
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
-  if (await page.locator('.game-ui.ui-hidden').count())
-    await page.keyboard.press('KeyH');
-  await page.getByTestId('state').waitFor();
+  await page.getByRole('button', { name: 'JUGAR', exact: true }).click();
+  await page.getByRole('radio', { name: 'El Botín', exact: true }).click();
+  const next = page.getByRole('button', { name: 'CONTINUAR ›', exact: true });
+  await next.click();
+  await page.getByLabel('Bots disponibles', { exact: true }).fill('12');
+  for (let step = 0; step < 3; step++) await next.click();
+  await page.getByRole('button', { name: '¡A JUGAR!', exact: true }).click();
+  await page.getByLabel('Estado de partida', { exact: true }).waitFor();
+  await page.keyboard.press('KeyH');
   assert.equal(await page.getByTestId('participant').count(), 13);
   assert.equal(await page.getByTestId('bot-count').innerText(), '12');
-  await page.screenshot({
-    path: process.argv[3].replace('.png', '-12bots.png'),
-  });
-  await page.keyboard.press('Escape');
-  await page.getByRole('radio', { name: '0 bots', exact: true }).click();
-  await page.getByRole('button', { name: 'Empezar partida' }).click();
-  if (await page.locator('.game-ui.ui-hidden').count())
-    await page.keyboard.press('KeyH');
-  await page.getByTestId('state').waitFor();
-  await page.waitForFunction(
-    () =>
-      globalThis.document
-        .querySelector('[data-testid="state"]')
-        ?.getAttribute('data-state') === 'grounded',
-  );
+  // The three second countdown ignores the controls.
+  await page.waitForTimeout(4000);
   await page.keyboard.press('Shift');
   await page.waitForFunction(
     () =>

@@ -15,10 +15,14 @@ import { createPlayerInput } from './input/player-input';
 import { App } from './ui/App';
 import type { LabController, LabMetrics } from './ui/controller';
 import { savedLook, saveLook } from './look';
+import { wakeSignalServer } from './networking/signal-url';
 import { PeerGame } from './networking/peer-game';
 import { createGamepadControls } from './input/gamepad-controls';
 import { createTouchControls, enterFullscreen } from './input/touch-controls';
 import { toggleFullscreenKey } from './input/fullscreen-key';
+
+/** Guests glide to each new state over the usual gap between two of them. */
+const REMOTE_BLEND_MS = 50;
 
 async function start() {
   const container = document.querySelector<HTMLElement>('#scene');
@@ -107,9 +111,17 @@ async function start() {
         paused = false;
         input.clear();
         previousSnapshot = frame.snapshot;
-      } else previousSnapshot = currentSnapshot;
-      currentSnapshot = frame.snapshot;
+      }
       const receivedAt = performance.now();
+      // Continue from what is on screen: states never arrive perfectly spaced,
+      // and starting from the last one would make everybody jump.
+      if (!start)
+        previousSnapshot = interpolateTraining(
+          previousSnapshot,
+          currentSnapshot,
+          Math.min(1, (receivedAt - receipt) / REMOTE_BLEND_MS),
+        );
+      currentSnapshot = frame.snapshot;
       if (start || remotePaused || frame.paused || menu || document.hidden) {
         sampleRemoteFrames = sampleRemoteGapMs = 0;
       } else {
@@ -479,6 +491,7 @@ async function start() {
   }
   window.addEventListener('blur', windowBlur);
   window.addEventListener('focus', windowFocus);
+  wakeSignalServer();
   const sound = gameSound(controller.network);
   root.render(<App controller={controller} />);
   function visibilityChanged() {
@@ -565,7 +578,7 @@ async function start() {
             controller.isPaused()
               ? 1
               : remoteMode
-                ? Math.min(1, (performance.now() - receipt) / 50)
+                ? Math.min(1, (performance.now() - receipt) / REMOTE_BLEND_MS)
                 : stepper.alpha,
           ),
           Math.min(elapsed, 0.1),
